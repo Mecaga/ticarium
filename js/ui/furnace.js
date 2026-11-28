@@ -12,7 +12,7 @@ import { loadAt, saveAt, canStore } from '../game/store.js';
 // Eritilenler: girdi → çıktı
 export const SMELT = {};   // content.js doldurur
 // Yakıt: kaç eşya eritir
-const FUEL = { [N.KOMUR]: 8, [N.TAHTA]: 1.5, [N.ODUN]: 1.5, [N.HUS_ODUN]: 1.5, [N.CUBUK]: 0.5 };
+export const FUEL = { [N.KOMUR]: 8, [N.TAHTA]: 1.5, [N.ODUN]: 1.5, [N.HUS_ODUN]: 1.5, [N.CUBUK]: 0.5 };
 const TIME = 3;   // eşya başına saniye
 
 const st = document.createElement('style');
