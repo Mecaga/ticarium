@@ -1,5 +1,7 @@
 import { N } from '../world/idtable.js';
-import { TYPES } from '../world/world.js';
+import { TYPES, CATS } from '../world/world.js';
+import { FACE_TILES, tileOf, addFlat, isFlat } from '../world/textures.js';
+import { eco } from './economy.js';
 import { RECIPES, LOG, WOOLANY } from './recipes.js';
 import { iconHTML } from '../ui/ui.js';
 import * as FURN from '../ui/furnace.js';
@@ -7,213 +9,291 @@ import * as CONTENT from './content.js';
 import * as ARM from './armor.js';
 import * as GEAR from './gear.js';
 
-// ---------- 1) Kitaplar (yapılışları aynı kaldı) ----------
-// LOG: herhangi bir odun. WOOLANY: herhangi bir yün.
-const BOOK_DEF = [
-  { id: N.YEMEK_KITABI, tab: 'Yemek', r: [LOG, LOG, WOOLANY], desc: 'Yemek tarifleri ve yenen yiyeceklerin açlık değerleri' },
-  { id: N.CRAFT_KITABI, tab: 'Craft', r: [N.TAHTA, N.TAHTA, WOOLANY], desc: 'Blok, yapı, ulaşım, mekanizma, boya ve malzeme tarifleri' },
-  { id: N.ALET_KITABI, tab: 'Alet', r: [N.TAHTA, N.TAHTA, N.CUBUK], desc: 'Kazma, balta, kürek, çapa, kılıç, makas, olta, yay, ok ve kaplar' },
-  { id: N.ZIRH_KITABI, tab: 'Zırh', r: [N.TAHTA, N.TAHTA, N.DEMIR_KULCE], desc: 'Deri, demir ve elmas zırh tarifleri, koruma ve dayanıklılık' },
-  { id: N.FIRIN_KITABI, tab: 'Fırın', r: [LOG, LOG, N.KOMUR], desc: 'Ocakta ısıtılarak elde edilenler ve yakıt değerleri' },
-  { id: N.REHBER_KITABI, tab: 'Rehber', r: [N.TOPRAK], desc: 'Kitapların nasıl yapıldığı ve ne içerdiği' }
-];
-const BOOK_IDS = BOOK_DEF.map(b => b.id);
-BOOK_DEF.forEach(b => RECIPES.push({ out: [b.id, 1], shapeless: b.r }));
-export const isBook = t => BOOK_IDS.includes(t);
+/* ===== 1) Tek ortak kitap: Ansiklopedi ===== */
+const ANS = N.ANSIKLOPEDI;
+// Eski kitaplar artık yapılamaz. Çantada kalanlar açılınca ansiklopedi açılır, listede gizlenir.
+const LEGACY = [N.YEMEK_KITABI, N.CRAFT_KITABI, N.ALET_KITABI, N.ZIRH_KITABI, N.FIRIN_KITABI, N.REHBER_KITABI];
 
-// ---------- 2) Kategoriler (eşya adlarıyla) ----------
-// Listede olmayan tarif "📦 Diğer" bölümüne düşer, hiçbir tarif kaybolmaz.
-const ids = (...keys) => keys.map(k => N[k]).filter(v => v !== undefined);
-const flat = secs => [].concat(...secs.map(s => s[1]));
+function reg(id, name, tile, base) {
+  TYPES[id] = { name, color: 0x7846a0, base };
+  const t = tileOf(tile);
+  FACE_TILES[id] = [t, t, t];
+  if (eco.inv[id] === undefined) eco.inv[id] = 0;
+  eco.raw[id] = base;
+  eco.trend[id] = 0;
+  addFlat(id);
+}
+reg(ANS, 'Ansiklopedi', 'book5', 40);
+if (!CATS[4][1].includes(ANS)) CATS[4][1].push(ANS);
+RECIPES.push({ out: [ANS, 1], shapeless: [N.TOPRAK] });   // tarif: ızgaraya tek toprak
+LEGACY.forEach((id, i) => reg(id, 'Eski tarif kitabı', 'book' + i, 10));
 
-const FOOD_CRAFT = ids('EKMEK', 'CIGKOFTE', 'HAMUR', 'KEK', 'SALATALIK_SALATASI', 'MARUL_SALATASI',
-  'PANCAR_CORBASI', 'DOMATES_CORBASI', 'SEBZE_CORBASI', 'KOFTE_PATATES');
+export const isBook = t => t === ANS || LEGACY.includes(t);
 
-const TOOL_SECTIONS = [
-  ['⛏️ Kazmalar', ids('AHSAP_KAZMA', 'TAS_KAZMA', 'DEMIR_KAZMA', 'ELMAS_KAZMA')],
-  ['🪓 Baltalar', ids('AHSAP_BALTA', 'TAS_BALTA', 'DEMIR_BALTA', 'ELMAS_BALTA')],
-  ['🥄 Kürekler', ids('AHSAP_KUREK', 'TAS_KUREK', 'DEMIR_KUREK', 'ELMAS_KUREK')],
-  ['🌾 Çapalar', ids('AHSAP_CAPA', 'TAS_CAPA', 'DEMIR_CAPA', 'ELMAS_CAPA')],
-  ['⚔️ Kılıçlar', ids('AHSAP_KILIC', 'TAS_KILIC', 'DEMIR_KILIC', 'ELMAS_KILIC')],
-  ['🎣 Olta, yay, ok', ids('OLTA', 'YAY', 'OK')],
-  ['🪣 Kaplar ve diğer', ids('KOVA', 'SU_KOVASI', 'LAV_KOVASI', 'TUVAL', 'MAKAS', 'CAKMAK_TASI')]
-];
-const ARMOR_SECTIONS = [
-  ['🟫 Deri', ids('DERI_MIGFER', 'DERI_ZIRH', 'DERI_PANTOLON', 'DERI_BOT')],
-  ['⬜ Demir', ids('DEMIR_MIGFER', 'DEMIR_ZIRH', 'DEMIR_PANTOLON', 'DEMIR_BOT')],
-  ['💎 Elmas', ids('ELMAS_MIGFER', 'ELMAS_ZIRH', 'ELMAS_PANTOLON', 'ELMAS_BOT')],
-  ['🟨 Altın', ids('ALTIN_MIGFER', 'ALTIN_ZIRH', 'ALTIN_PANTOLON', 'ALTIN_BOT')]
-];
-const CRAFT_SECTIONS = [
-  ['🪵 Ahşap', ids('TAHTA', 'SPRUCE_TAHTA', 'CIT_MESE', 'CIT_HUS', 'CIT_SPRUCE', 'KAPI_CIT_MESE', 'KAPI_CIT_HUS',
-    'KAPI_CIT_SPRUCE', 'TUZAK_MESE', 'TUZAK_HUS', 'TUZAK_SPRUCE', 'BASAMAK_MESE', 'BASAMAK_HUS', 'SPRUCE_BASAMAK',
-    'KOSELI_MESE', 'KOSELI_HUS', 'KOSELI_SPRUCE', 'TIRMANMA_MERDIVEN', 'KAPI_BASI', 'YATAK_BASI')],
-  ['🧱 Taş ve blok', ids('TUGLA', 'KIL_BLOK', 'KOSELI_TAS', 'BASAMAK_TAS', 'DEMIR_BLOK', 'ELMAS_BLOK', 'ALTIN_BLOK',
-    'KOMUR_BLOK', 'CALISMA_MASASI', 'OCAK', 'SANDIK')],
-  ['🏠 Yapı şemaları', ids('KALE_EYA', 'KOYLU_TARLA_EYA', 'VILLA_EYA', 'DEV_EV_EYA', 'DAG_KARAKOL_EYA',
-    'MADEN_GIRIS_EYA', 'MALIKANE_EYA', 'SEMA_BLOGU')],
-  ['🚂 Ulaşım', ids('RAY', 'VAGON', 'KAYIK')],
-  ['⚙️ Mekanizma ve süs', ids('SALTER', 'REDSTONE_BLOK', 'HUNI', 'TNT', 'MUZIK_KUTUSU', 'DISK_1', 'DISK_2', 'DISK_3')],
-  ['🎨 Boya ve yün', ids('MOR_BOYA', 'SARI_BOYA', 'KIRMIZI_BOYA', 'MAVI_BOYA', 'TURUNCU_BOYA', 'PEMBE_BOYA',
-    'YESIL_BOYA', 'BEYAZ_BOYA', 'YUN', 'MOR_YUN', 'SARI_YUN', 'KIRMIZI_YUN', 'MAVI_YUN', 'TURUNCU_YUN',
-    'PEMBE_YUN', 'YESIL_YUN', 'BEYAZ_YUN')],
-  ['🐣 Mob yumurtaları', ids('INEK_YUMURTASI', 'KOYUN_YUMURTASI', 'TAVUK_YUMURTASI', 'ORUMCEK_YUMURTASI')],
-  ['🧪 Malzeme', ids('CUBUK', 'DEMIR_KULCE', 'ALTIN_KULCE', 'ELMAS', 'KOMUR', 'KEMIK_TOZU')]
-];
-const TOOL_OUT = flat(TOOL_SECTIONS), ARMOR_OUT = flat(ARMOR_SECTIONS);
-const otherBook = o => FOOD_CRAFT.includes(o) || TOOL_OUT.includes(o) || ARMOR_OUT.includes(o) || BOOK_IDS.includes(o);
-
-// Yenen yiyecekler: temel değerler (actions.js ile aynı) + content.js'e sonradan eklenenler
-const RAW_EAT = { [N.ET]: 6, [N.ELMA]: 4, [N.EKMEK]: 5, [N.PISMIS_ET]: 10, [N.PATATES]: 3, [N.HAVUC]: 4,
-  [N.DOMATES]: 3, [N.BIBER]: 2, [N.SOGAN]: 2, [N.CIGKOFTE]: 14 };
-
-// ---------- 3) Yardımcılar ----------
+/* ===== 2) Veri yardımcıları ===== */
+const SET = (...k) => new Set(k.map(n => N[n]).filter(v => v !== undefined));
+const KEY_OF = {};
+for (const k in N) KEY_OF[N[k]] = k;
+const RAW_EAT = {   // actions.js FOOD değerlerinin kopyası (FOOD dışa açık değil)
+  [N.ET]: 6, [N.ELMA]: 4, [N.EKMEK]: 5, [N.PISMIS_ET]: 10, [N.PATATES]: 3, [N.HAVUC]: 4,
+  [N.DOMATES]: 3, [N.BIBER]: 2, [N.SOGAN]: 2, [N.CIGKOFTE]: 14
+};
+const eatVal = id => (CONTENT.FOODX || {})[id] || RAW_EAT[id] || 0;
+const armor = () => ARM.ARMOR || {};
+const maxdur = () => GEAR.MAXDUR || {};
+const smelt = () => FURN.SMELT || {};
+const FUEL = FURN.FUEL || { [N.KOMUR]: 8, [N.TAHTA]: 1.5, [N.ODUN]: 1.5, [N.HUS_ODUN]: 1.5, [N.CUBUK]: 0.5 };
+const SLOT = { head: 'Miğfer', chest: 'Gövde', legs: 'Pantolon', feet: 'Bot' };
 const nm = id => (TYPES[id] ? TYPES[id].name : 'Eşya ' + id);
-const head = t => '<div class="bk-h">' + t + '</div>';
-const pool = pred => RECIPES.filter(r => r.out && TYPES[r.out[0]] && pred(r.out[0]));
-const EMPTY = '<div class="bk-p">Eşleşen tarif yok.</div>';
-let QUERY = '', CUR = 0;
-const match = r => !QUERY || nm(r.out[0]).toLowerCase().includes(QUERY);
+const lc = s => String(s).toLocaleLowerCase('tr');
+const byName = (a, b) => nm(a).localeCompare(nm(b), 'tr');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
-const cellHTML = t => (!t ? '<span class="bk-e"></span>' : iconHTML(t === LOG ? N.ODUN : t === WOOLANY ? N.YUN : t));
+// Eşyaya özel kullanım notları (anahtar: idtable adı)
+const NOTE = {
+  ANSIKLOPEDI: "Elinde tut, 🧎 ile eğil ve Koy'a bas. Eğilmeden açılmaz.",
+  KAPI_BASI: 'İki blok yüksek. Kapıya bakıp Koy ile açılır ya da kapanır.',
+  YATAK_BASI: 'İki blok uzunluğunda. Geceleyin yatağa bakıp Koy ile yatarsın.',
+  SANDIK: 'Koy ile yere konur. İçindeki eşyalar herkese aynı görünür.',
+  OCAK: 'Koy ile açılır. Pişirilecek eşyayı ve yakıtı koy.',
+  KOVA: "Suya ya da lava bakıp Koy ile doldurursun. Boş kovayla ineğe bakıp Koy'a basıp 1,5 sn beklersen süt alırsın.",
+  OLTA: 'Suya bakıp Koy ile atılır. Balık ısırınca yine Koy ile toplarsın.',
+  YAY: 'Seçiliyken Koy ile ok atar. Her atışta bir ok harcanır.',
+  CAKMAK_TASI: "TNT'ye bakıp Koy ile yakarsın. 3 saniye sonra patlar.",
+  TNT: "Çakmaktaşı ile yakılır. Patlayınca yanındaki TNT'leri de tetikler.",
+  RAY: 'Baktığın yöne göre konur. Üstüne vagon konabilir.',
+  VAGON: 'Rayın üstüne koy, vagona bakıp Koy ile bin. İleri tuşu ilerletir.',
+  KAYIK: 'Suya bakıp Koy ile koyarsın. Binince bakış yönüne süzülür.',
+  TIRMANMA_MERDIVEN: 'Bir duvara bakarak koy. İleri tuşuyla tırmanırsın.',
+  SALTER: 'Koy ile açılıp kapanır. Yakındaki kapıları da açar ya da kapatır.',
+  HUNI: 'Üstündeki sandıktan eşya alır, altındaki sandığa aktarır.'
+};
 
-function gridOf(r) {
-  if (r.pat) {
-    const cols = Math.max(1, ...r.pat.map(row => row.length)), cells = [];
-    for (const row of r.pat) for (let c = 0; c < cols; c++) cells.push(row[c] === undefined ? 0 : row[c]);
-    return { cols, cells, shaped: true, size: r.pat.length <= 2 && cols <= 2 ? '2×2' : '3×3' };
+// Listelenmeyen numaralar: dünyadaki görünüm blokları ve yapı blokları (eşyaları listelenir)
+const HIDE = new Set([
+  ...SET('KAR_1', 'KAR_2', 'KAR_3', 'YATAK_SONU', 'KAYIK_BLOK', 'KALE_BLOK', 'KOYLU_TARLA_BLOK',
+    'VILLA_BLOK', 'DEV_EV_BLOK', 'DAG_KARAKOL_BLOK', 'MADEN_GIRIS_BLOK', 'MALIKANE_BLOK'),
+  75, 76, 78, 156, 157, 158, 159, 162, 163, 167, 168, 169,
+  ...LEGACY
+]);
+const shown = () => Object.keys(TYPES).map(Number).filter(id => TYPES[id] && !HIDE.has(id));
+
+/* ===== 3) Bölüm kuralları (eşya -> bölüm) ===== */
+const YAPI = SET('CIM', 'TOPRAK', 'TAS', 'KUM', 'CAKIL', 'KAR', 'CAM', 'TUGLA', 'KIL_BLOK', 'OBSIDIYEN', 'ODUN', 'YAPRAK',
+  'HUS_ODUN', 'HUS_YAPRAK', 'AKASYA_ODUN', 'AKASYA_YAPRAK', 'BUYUK_ORMAN_ODUN', 'BUYUK_ORMAN_YAPRAK', 'SPRUCE_ODUN',
+  'SPRUCE_YAPRAK', 'TAHTA', 'SPRUCE_TAHTA', 'BASAMAK_MESE', 'BASAMAK_HUS', 'BASAMAK_TAS', 'SPRUCE_BASAMAK', 'KOSELI_MESE',
+  'KOSELI_HUS', 'KOSELI_SPRUCE', 'KOSELI_TAS', 'CIT_MESE', 'CIT_HUS', 'CIT_SPRUCE', 'KAPI_CIT_MESE', 'KAPI_CIT_HUS',
+  'KAPI_CIT_SPRUCE', 'TUZAK_MESE', 'TUZAK_HUS', 'TUZAK_SPRUCE', 'KAPI_BASI', 'YATAK_BASI', 'CALISMA_MASASI', 'SANDIK',
+  'SAMANLIK', 'ALTIN_BLOK', 'DEMIR_BLOK', 'ELMAS_BLOK', 'KOMUR_BLOK', 'KOMUR_CEVHERI', 'DEMIR_CEVHERI', 'ALTIN_CEVHERI',
+  'ELMAS_CEVHERI', 'REDSTONE_CEVHERI');
+const SEMA = SET('KALE_EYA', 'KOYLU_TARLA_EYA', 'VILLA_EYA', 'DEV_EV_EYA', 'DAG_KARAKOL_EYA', 'MADEN_GIRIS_EYA',
+  'MALIKANE_EYA', 'SEMA_BLOGU');
+const MEK = SET('SALTER', 'REDSTONE_BLOK', 'YENILEYICI', 'HUNI', 'TNT', 'RAY', 'VAGON', 'KAYIK', 'TIRMANMA_MERDIVEN');
+const TARIM = SET('FIDAN', 'LAVANTA', 'PAPATYA', 'GELINCIK', 'MAVI_GELINCIK', 'TURUNCU_LALE', 'PEMBE_LALE', 'BEYAZ_LALE',
+  'AMBER', 'BUGDAY_TOHUMU', 'BUGDAY', 'KEMIK_TOZU', 'INEK_YUMURTASI', 'KOYUN_YUMURTASI', 'TAVUK_YUMURTASI', 'ORUMCEK_YUMURTASI');
+const FIRIN = SET('OCAK', 'KOMUR', 'DEMIR_KULCE', 'ALTIN_KULCE', 'PISMIS_TUGLA');
+const BOYA = SET('MOR_BOYA', 'SARI_BOYA', 'KIRMIZI_BOYA', 'MAVI_BOYA', 'TURUNCU_BOYA', 'PEMBE_BOYA', 'YESIL_BOYA',
+  'BEYAZ_BOYA', 'YUN', 'MOR_YUN', 'SARI_YUN', 'KIRMIZI_YUN', 'MAVI_YUN', 'TURUNCU_YUN', 'PEMBE_YUN', 'YESIL_YUN',
+  'BEYAZ_YUN', 'MUZIK_KUTUSU', 'DISK_1', 'DISK_2', 'DISK_3', 'TUVAL');
+const MALZ = SET('CUBUK', 'IP', 'DERI', 'KEMIK', 'KIL', 'HAMUR', 'SUT_KOVASI', 'YUMURTA', 'ELMAS', 'KAR_TOPU', 'ANSIKLOPEDI');
+const ALET_X = SET('OK', 'KOVA', 'SU_KOVASI', 'LAV_KOVASI');
+const YIYECEK_X = SET('KIRPI_BALIGI');   // yenmez ama yiyecek ailesinden
+
+const BOLUM = [
+  { key: 'yapi', tab: '🧱 Yapı', title: '🧱 Yapı ve Bloklar', has: id => YAPI.has(id),
+    use: 'Çoğu koyularak yere konur. Kırılınca kendisi ya da bir eşya düşer.' },
+  { key: 'sema', tab: '🏠 Şemalar', title: '🏠 Yapı Şemaları', has: id => SEMA.has(id),
+    use: 'Yere konunca blok olur. Bloğa bakıp Koy ile malzeme verirsin, Kur ile dikilir.' },
+  { key: 'mek', tab: '⚙️ Mekanizma', title: '⚙️ Mekanizma ve Ulaşım', has: id => MEK.has(id),
+    use: 'Şalter, huni, ray, vagon, kayık, TNT ve merdiven gibi parçalar.' },
+  { key: 'yiyecek', tab: '🍎 Yiyecek', title: '🍎 Yiyecek', has: id => eatVal(id) > 0 || YIYECEK_X.has(id),
+    use: 'Elinde tutup Koy ile yersin. Sayılar açlık puanıdır.' },
+  { key: 'tarim', tab: '🌾 Tarım', title: '🌾 Tarım ve Doğa', has: id => TARIM.has(id),
+    use: 'Tohumu tarlaya ekersin. Mob yumurtaları yere konunca hayvan çıkarır.' },
+  { key: 'firin', tab: '🔥 Fırın', title: '🔥 Fırın ve Yakıt', has: id => FIRIN.has(id),
+    use: 'Ocağa eşyayı ve yakıtı koyarsın. Her eşya 3 saniyede pişer.' },
+  { key: 'alet', tab: '⚔️ Alet', title: '⚔️ Alet ve Silah', has: id => !armor()[id] && (!!maxdur()[id] || ALET_X.has(id)),
+    use: 'Kullandıkça dayanıklılığı azalır, bitince kırılır.' },
+  { key: 'zirh', tab: '🛡️ Zırh', title: '🛡️ Zırh ve Savunma', has: id => !!armor()[id],
+    use: 'Giyilen zırh hasarı azaltır. Koruma değeri büyüdükçe az hasar alırsın.' },
+  { key: 'boya', tab: '🎨 Boya', title: '🎨 Boya ve Süs', has: id => BOYA.has(id),
+    use: 'Boyalar, yünler, müzik kutusu ve diskler.' },
+  { key: 'malz', tab: '🧪 Malzeme', title: '🧪 Malzeme ve Ara Ürünler', has: id => MALZ.has(id),
+    use: 'Tariflerde kullanılan ara malzemeler ve ansiklopedinin kendisi.' },
+  { key: 'diger', tab: '📦 Diğer', title: '📦 Sınıflanmamış', has: () => true,
+    use: 'Yukarıdaki bölümlere girmeyen eşyalar. Bu bölüm boş olmalı.' }
+];
+
+function buckets() {
+  const b = {};
+  BOLUM.forEach(c => { b[c.key] = []; });
+  for (const id of shown()) b[BOLUM.find(c => c.has(id)).key].push(id);
+  for (const k in b) b[k].sort(byName);
+  return b;
+}
+
+/* ===== 4) Tarif ve kart çizimi ===== */
+const recipesOf = id => RECIPES.filter(r => r.out && r.out[0] === id);
+const tokHit = (t, id) => t === id || (t === LOG && (id === N.ODUN || id === N.HUS_ODUN)) ||
+  (t === WOOLANY && (id === N.YUN || (id >= N.MOR_YUN && id <= N.BEYAZ_YUN)));
+const usesOf = id => {
+  const out = new Set();
+  for (const r of RECIPES) {
+    const toks = r.pat ? [].concat(...r.pat) : (r.shapeless || []);
+    if (r.out && toks.some(t => t && tokHit(t, id))) out.add(r.out[0]);
   }
-  const n = r.shapeless.length;
-  return { cols: n <= 3 ? Math.max(1, n) : n === 4 ? 2 : 3, cells: r.shapeless, shaped: false, size: n <= 4 ? '2×2' : '3×3' };
-}
+  return [...out].filter(o => TYPES[o] && !HIDE.has(o));
+};
+const cell = t => (t ? iconHTML(t === LOG ? N.ODUN : t === WOOLANY ? N.YUN : t) : '<span class="an-e0"></span>');
 
-function rowHTML(r, note) {
-  const g = gridOf(r), o = r.out, tags = [g.shaped ? 'Şekilli' : 'Sırasız', g.size + ' ızgara'];
-  if (g.cells.includes(LOG)) tags.push('herhangi odun');
-  if (g.cells.includes(WOOLANY)) tags.push('herhangi yün');
-  if (o[2]) tags.push(nm(o[2]) + ' geri gelir');
-  const extra = note ? note(o[0]) : '';
-  if (extra) tags.push(extra);
-  return '<div class="bk-r"><div class="bk-g" style="grid-template-columns:repeat(' + g.cols + ',26px)">' +
-    g.cells.map(cellHTML).join('') + '</div><div class="bk-a">→</div>' +
-    '<div class="bk-o">' + (o[1] > 1 ? o[1] + '× ' : '') + iconHTML(o[0]) + ' ' + nm(o[0]) + '</div>' +
-    '<div class="bk-n">' + tags.join(' · ') + '</div></div>';
-}
-
-function sectioned(sections, list, note) {
-  const left = list.filter(match), used = new Set();
-  let h = '';
-  for (const [title, members] of sections) {
-    const rs = left.filter(r => members.includes(r.out[0]) && !used.has(r));
-    rs.forEach(r => used.add(r));
-    if (rs.length) h += head(title) + rs.map(r => rowHTML(r, note)).join('');
+function rowHTML(r) {
+  const shaped = !!r.pat;
+  let cols, cells, size;
+  if (shaped) {
+    cols = Math.max(1, ...r.pat.map(row => row.length));
+    cells = [];
+    for (const row of r.pat) for (let c = 0; c < cols; c++) cells.push(row[c] || 0);
+    size = r.pat.length <= 2 && cols <= 2 ? '2×2' : '3×3';
+  } else {
+    const n = r.shapeless.length;
+    cells = r.shapeless;
+    cols = n <= 3 ? Math.max(1, n) : n === 4 ? 2 : 3;
+    size = n <= 4 ? '2×2' : '3×3';
   }
-  const rest = left.filter(r => !used.has(r));
-  if (rest.length) h += head('📦 Diğer') + rest.map(r => rowHTML(r, note)).join('');
-  return h || EMPTY;
+  const tags = [shaped ? 'Şekilli' : 'Sırasız', size + ' ızgara'];
+  if (cells.includes(LOG)) tags.push('herhangi odun');
+  if (cells.includes(WOOLANY)) tags.push('herhangi yün');
+  if (r.out[2]) tags.push(nm(r.out[2]) + ' geri gelir');
+  return '<div class="an-r"><div class="an-g" style="grid-template-columns:repeat(' + cols + ',24px)">' +
+    cells.map(c => cell(c)).join('') + '</div><span class="an-a">→</span><span class="an-o">' +
+    (r.out[1] > 1 ? r.out[1] + '× ' : '') + iconHTML(r.out[0]) + ' ' + nm(r.out[0]) +
+    '</span><div class="an-t">' + tags.join(' · ') + '</div></div>';
 }
 
-// ---------- 4) Kitap sayfaları ----------
-const eatChips = () => {
-  const eat = Object.assign({}, RAW_EAT, CONTENT.FOODX || {});
-  return Object.keys(eat).map(Number).filter(id => TYPES[id]).sort((a, b) => eat[b] - eat[a])
-    .map(id => '<span class="bk-chip">' + iconHTML(id) + nm(id) + ' <b>+' + eat[id] + '</b></span>').join('');
-};
-const foodBody = () => head('🍳 Yemek tarifleri') +
-  (pool(o => FOOD_CRAFT.includes(o)).filter(match).map(r => rowHTML(r)).join('') || EMPTY) +
-  head('🍖 Doğrudan yenenler') + eatChips() +
-  '<div class="bk-p">Sayılar açlık puanıdır. Yiyeceği elinde tutup Koy ile yersin.</div>' +
-  '<div class="bk-p">Yenmezler: kirpi balığı, hamur, süt kovası, yumurta. Tariflerde kullanılırlar.</div>';
-const craftBody = () => sectioned(CRAFT_SECTIONS, pool(o => !otherBook(o)));
-const toolNote = o => (GEAR.MAXDUR && GEAR.MAXDUR[o] ? 'dayanıklılık ' + GEAR.MAXDUR[o] : '');
-const toolBody = () => sectioned(TOOL_SECTIONS, pool(o => TOOL_OUT.includes(o)), toolNote);
-const armorNote = o => {
-  const a = (ARM.ARMOR || {})[o], d = GEAR.MAXDUR ? GEAR.MAXDUR[o] : 0;
-  return [a ? '🛡 koruma +' + a[1] : '', d ? 'dayanıklılık ' + d : ''].filter(Boolean).join(' · ');
-};
-const armorBody = () => sectioned(ARMOR_SECTIONS, pool(o => ARMOR_OUT.includes(o)), armorNote);
-const furnaceBody = () => {
-  const SM = FURN.SMELT || {};
-  const FUEL = FURN.FUEL || { [N.KOMUR]: 8, [N.TAHTA]: 1.5, [N.ODUN]: 1.5, [N.HUS_ODUN]: 1.5, [N.CUBUK]: 0.5 };
-  const rows = Object.keys(SM).map(Number)
-    .filter(i => TYPES[i] && TYPES[SM[i]] && (match({ out: [i] }) || match({ out: [SM[i]] })))
-    .map(i => '<div class="bk-r"><div class="bk-o">' + iconHTML(i) + ' ' + nm(i) + '</div><div class="bk-a">→</div>' +
-      '<div class="bk-o">' + iconHTML(SM[i]) + ' ' + nm(SM[i]) + '</div></div>').join('');
-  const fuel = Object.keys(FUEL).map(Number).filter(i => TYPES[i])
-    .map(i => '<span class="bk-chip">' + iconHTML(i) + nm(i) + ' <b>1 adet = ' + String(FUEL[i]).replace('.', ',') + ' eşya</b></span>').join('');
-  return head('🔥 Ocakta ısıtılanlar') + (rows || EMPTY) + head('⛽ Yakıtlar') + fuel +
-    '<div class="bk-p">Her eşya 3 sn sürer. Ocak kapalıyken de çalışır. Ocak kırılınca içindekiler düşer.</div>';
-};
-const guideBody = () => head('📚 Kitapların tarifi') + pool(o => BOOK_IDS.includes(o)).map(r => rowHTML(r)).join('') +
-  head('📖 İçerikler') + BOOK_DEF.map(b => '<div class="bk-p"><b>' + nm(b.id) + ':</b> ' + b.desc + '</div>').join('') +
-  head('👀 Nasıl açılır') + '<div class="bk-p">Kitabı elinde tut, 🧎 ile eğil ve Koy\'a bas. Eğilmeden Koy kitabı açmaz.</div>' +
-  head('🔲 Izgara') + '<div class="bk-p">2×2 ızgarada 4 kutu, çalışma masasında 9 kutu vardır. Şekilli tariflerde yerleşim önemlidir, sırasız tariflerde önemli değildir.</div>' +
-  head('🪣 Kova') + '<div class="bk-p">Hamur ve kek tariflerindeki kova, tarif bitince geri gelir.</div>';
-const BODY = {
-  [N.YEMEK_KITABI]: foodBody, [N.CRAFT_KITABI]: craftBody, [N.ALET_KITABI]: toolBody,
-  [N.ZIRH_KITABI]: armorBody, [N.FIRIN_KITABI]: furnaceBody, [N.REHBER_KITABI]: guideBody
-};
-function body(id) {
-  try { return BODY[id](); }
-  catch (e) { console.error(e); return '<div class="bk-p">Kitap yüklenemedi: ' + e.message + '</div>'; }
+function entryHTML(id, food) {
+  const a = armor()[id], d = maxdur()[id], e = eatVal(id), sm = smelt();
+  const recs = recipesOf(id), ins = Object.keys(sm).map(Number).filter(k => sm[k] === id), uses = usesOf(id);
+  const tag = a ? '🛡 +' + a[1] : e ? '+' + e + ' açlık' : d ? 'Alet' : isFlat(id) ? 'Eşya' : 'Blok';
+  const L = [];
+  if (NOTE[KEY_OF[id]]) L.push('<div class="an-n">' + NOTE[KEY_OF[id]] + '</div>');
+  if (recs.length) L.push('<div class="an-l">🛠 Tarif</div>' + recs.map(r => rowHTML(r)).join(''));
+  else if (!ins.length) L.push('<div class="an-l">🌍 Tarifi yok: doğada bulunur ya da yaratıktan düşer.</div>');
+  if (sm[id] !== undefined) L.push('<div class="an-l">🔥 Fırında → ' + iconHTML(sm[id]) + ' ' + nm(sm[id]) + '</div>');
+  if (ins.length) L.push('<div class="an-l">🔥 Fırında elde edilir: ' + ins.map(k => iconHTML(k) + ' ' + nm(k)).join(', ') + '</div>');
+  if (e) L.push('<div class="an-l">🍖 Yiyecek: +' + e + ' açlık</div>');
+  else if (food) L.push('<div class="an-l">🚫 Yenmez, sadece tariflerde kullanılır.</div>');
+  if (FUEL[id]) L.push('<div class="an-l">⛽ Yakıt: 1 adet ocakta ' + String(FUEL[id]).replace('.', ',') + ' eşya pişirir.</div>');
+  if (d) L.push('<div class="an-l">🔧 Dayanıklılık: ' + d + '</div>');
+  if (a) L.push('<div class="an-l">🛡 Koruma: +' + a[1] + ' (' + (SLOT[a[0]] || a[0]) + ')</div>');
+  if (uses.length) L.push('<div class="an-l">🧩 Kullanıldığı tarifler: ' + uses.slice(0, 18).map(u => iconHTML(u)).join('') + '</div>');
+  return '<details class="an-e"><summary>' + iconHTML(id) + '<b>' + nm(id) + '</b><small>' + tag + '</small></summary>' +
+    '<div class="an-d">' + L.join('') + '</div></details>';
 }
 
-// ---------- 5) Gösterim ----------
-const st = document.createElement('style');
-st.textContent =
-  '#lbP{position:fixed;inset:0;background:#000c;z-index:27;display:none;align-items:center;justify-content:center;padding:8px;box-sizing:border-box}' +
-  '#lbB{background:#1d2330;color:#fff;border-radius:14px;padding:12px;width:min(96vw,460px);max-height:92vh;overflow:auto;box-sizing:border-box;font-size:13px}' +
-  '#lbB h3{margin:4px 0 2px}' +
-  '.bk-tabs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}' +
-  '.bk-tab{flex:1 1 30%;padding:7px 4px;border:0;border-radius:8px;background:#2b3345;color:#cfd8ea;font-size:12px;font-weight:700}' +
-  '.bk-tab.on{background:#1565c0;color:#fff}' +
-  '.bk-h{margin:12px 0 4px;color:#9ec3ff;font-weight:700}' +
-  '.bk-p{font-size:12px;opacity:.85;margin:4px 0;line-height:1.35}' +
-  '.bk-r{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0;padding:6px;background:#0004;border-radius:8px}' +
-  '.bk-g{display:grid;gap:2px}' +
-  '.bk-g img,.bk-o img,.bk-chip img{width:26px;height:26px;image-rendering:pixelated;vertical-align:middle}' +
-  '.bk-chip img{width:22px;height:22px}' +
-  '.bk-e{display:inline-block;width:26px;height:26px}' +
-  '.bk-a{opacity:.7;font-size:16px}' +
-  '.bk-o{flex:1 1 120px;min-width:0}' +
-  '.bk-n{width:100%;opacity:.7;font-size:11px}' +
-  '.bk-chip{display:inline-flex;align-items:center;gap:4px;margin:3px;padding:4px 6px;background:#0004;border-radius:8px;font-size:12px}' +
-  '#lbB .bk-x{width:100%;margin-top:12px;padding:11px;border:0;border-radius:8px;background:#b3261e;color:#fff;font-weight:700}';
-document.head.appendChild(st);
+const chip = (id, extra) => '<span class="an-c">' + iconHTML(id) + ' ' + nm(id) + (extra ? ' <b>' + extra + '</b>' : '') + '</span>';
+function extraHTML(key) {
+  if (key === 'firin') {
+    return '<div class="an-h">⛽ Yakıtlar</div>' +
+      Object.keys(FUEL).map(Number).filter(i => TYPES[i]).map(i => chip(i, String(FUEL[i]).replace('.', ','))).join('');
+  }
+  if (key === 'yiyecek') {
+    return '<div class="an-h">🍖 Açlık değerleri</div>' +
+      shown().filter(i => eatVal(i) > 0).sort((a, b) => eatVal(b) - eatVal(a)).map(i => chip(i, '+' + eatVal(i))).join('');
+  }
+  return '';
+}
+
+function guideHTML() {
+  const h = t => '<div class="an-h">' + t + '</div>', p = t => '<div class="an-p">' + t + '</div>';
+  return h('📖 Ansiklopedi nedir?') +
+    p('Blokların, eşyaların, aletlerin, zırhların, yiyeceklerin ve fırın bilgilerinin tek kitapta toplandığı yer. Bir bölüm seç, bir eşyaya dokununca tarifi ve özellikleri açılır.') +
+    h('🛠 Nasıl yapılır?') + recipesOf(ANS).map(r => rowHTML(r)).join('') +
+    p('Tek toprağı ızgaranın herhangi bir yerine koyman yeterli.') +
+    h('👀 Nasıl açılır?') + p("Elinde tut, 🧎 ile eğil ve Koy'a bas. Eğilmeden açılmaz.") +
+    h('🔎 Arama') + p('Üstteki kutuya yazınca tüm bölümlerdeki eşyalar tek listede çıkar.') +
+    h('🔲 Izgara') + p('2×2 ya da 3×3 ızgara. Şekilli tariflerde kutuların yeri önemlidir, sırasız tariflerde önemli değildir. "Geri gelir" yazan tariflerde ilgili eşya boş olarak geri verilir.') +
+    h('📚 Eski kitaplar') + p('Eski yemek, craft, alet, zırh, fırın ve rehber kitapları artık yapılamaz. Çantanda kalanlar da bu ansiklopediyi açar.');
+}
+
+/* ===== 5) Kabuk, sekmeler ve arama ===== */
+let TAB = 'yapi', QUERY = '';
+const tabBtn = (k, label) => '<button class="an-tab' + (TAB === k ? ' on' : '') + '" data-t="' + k + '">' + label + '</button>';
+const tabsHTML = () => BOLUM.map(c => tabBtn(c.key, c.tab)).join('') + tabBtn('rehber', '📖 Rehber');
+
+function bodyHTML() {
+  if (QUERY) {
+    const hits = shown().filter(id => lc(nm(id)).includes(QUERY)).sort(byName);
+    return '<div class="an-h">🔎 "' + esc(QUERY) + '" · ' + hits.length + ' sonuç</div>' +
+      (hits.map(id => entryHTML(id, false)).join('') || '<div class="an-p">Eşleşen eşya yok.</div>');
+  }
+  if (TAB === 'rehber') return guideHTML();
+  const cat = BOLUM.find(c => c.key === TAB) || BOLUM[0], ids = buckets()[cat.key];
+  return '<div class="an-h">' + cat.title + ' · ' + ids.length + '</div><div class="an-p">' + cat.use + '</div>' +
+    extraHTML(cat.key) +
+    (ids.map(id => entryHTML(id, cat.key === 'yiyecek')).join('') || '<div class="an-p">Bu bölümde eşya yok.</div>');
+}
 
 const el = document.createElement('div');
-el.id = 'lbP';
+el.id = 'anP';
 document.body.appendChild(el);
 
-const closeBook = () => { el.style.display = 'none'; el.innerHTML = ''; };
-
-function show(id) {
-  const b = BOOK_DEF.find(x => x.id === id);
-  if (!b) return;
-  CUR = id; QUERY = '';
-  const search = id === N.REHBER_KITABI ? '' :
-    '<input class="bk-q" placeholder="Eşya ara..." style="width:100%;box-sizing:border-box;margin:6px 0;padding:8px;border-radius:8px;border:0;font-size:14px">';
-  el.style.display = 'flex';
-  el.innerHTML = '<div id="lbB"><div class="bk-tabs">' +
-    BOOK_DEF.map(x => '<button class="bk-tab' + (x.id === id ? ' on' : '') + '" data-b="' + x.id + '">' + x.tab + '</button>').join('') +
-    '</div><h3>📖 ' + nm(id) + '</h3><div class="bk-p">' + b.desc + '</div>' + search +
-    '<div id="lbBody">' + body(id) + '</div><button class="bk-x" data-x="1">Kapat</button></div>';
-}
-function refresh() {
-  const box = el.querySelector('#lbBody');
-  if (box) box.innerHTML = body(CUR);
+function shell() {
+  return '<div id="anB"><div class="an-top"><b>📖 Ansiklopedi</b> <small>Tarif Kitabı</small></div>' +
+    '<div class="an-tabs" id="anTabs">' + tabsHTML() + '</div>' +
+    '<input id="anQ" class="an-q" placeholder="Eşya ara..." value="' + esc(QUERY) + '">' +
+    '<div class="an-body" id="anBody">' + bodyHTML() + '</div>' +
+    '<button class="an-x" data-x="1">Kapat</button></div>';
 }
 
 el.addEventListener('click', e => {
-  if (e.target === el) return closeBook();
-  const tab = e.target.closest('[data-b]');
-  if (tab) return show(+tab.dataset.b);
-  if (e.target.closest('[data-x]')) closeBook();
+  if (e.target === el || e.target.closest('[data-x]')) { el.style.display = 'none'; return; }
+  const t = e.target.closest('[data-t]');
+  if (!t) return;
+  TAB = t.dataset.t; QUERY = '';
+  el.querySelector('#anQ').value = '';
+  el.querySelector('#anTabs').innerHTML = tabsHTML();
+  const body = el.querySelector('#anBody');
+  body.innerHTML = bodyHTML();
+  body.scrollTop = 0;
 });
 el.addEventListener('input', e => {
-  if (!e.target.classList || !e.target.classList.contains('bk-q')) return;
-  QUERY = e.target.value.trim().toLowerCase();
-  refresh();
+  if (e.target.id !== 'anQ') return;
+  QUERY = lc(e.target.value.trim());
+  el.querySelector('#anBody').innerHTML = bodyHTML();
 });
 
-export function openBook(t) { show(+t); }
+export function openBook() {
+  const left = buckets().diger;
+  if (left.length) console.warn('Ansiklopedi sınıflanmamış eşya: ' + left.map(id => nm(id)).join(', '));
+  QUERY = '';
+  el.innerHTML = shell();
+  el.style.display = 'flex';
+}
+
+/* ===== 6) Stil ===== */
+const st = document.createElement('style');
+st.textContent =
+  '#anP{position:fixed;inset:0;background:#000c;z-index:27;display:none;align-items:center;justify-content:center;padding:8px;box-sizing:border-box}' +
+  '#anB{background:#1d2330;color:#fff;border-radius:14px;width:min(96vw,480px);max-height:92vh;display:flex;flex-direction:column;box-sizing:border-box;padding:10px;font-size:13px}' +
+  '.an-top{font-size:16px}.an-top small{opacity:.7}' +
+  '.an-tabs{display:flex;gap:4px;overflow-x:auto;padding:6px 0;flex:0 0 auto}' +
+  '.an-tab{flex:0 0 auto;padding:7px 9px;border:0;border-radius:8px;background:#2b3345;color:#cfd8ea;font-size:12px;font-weight:700}' +
+  '.an-tab.on{background:#1565c0;color:#fff}' +
+  '.an-q{flex:0 0 auto;width:100%;box-sizing:border-box;margin:2px 0 4px;padding:9px;border-radius:8px;border:0;font-size:14px}' +
+  '.an-body{flex:1 1 auto;min-height:0;overflow:auto}' +
+  '.an-h{margin:10px 0 2px;color:#9ec3ff;font-weight:700}' +
+  '.an-p{font-size:12px;opacity:.85;margin:4px 0;line-height:1.35}' +
+  '.an-e{background:#0004;border-radius:8px;margin:5px 0;padding:6px 8px}' +
+  '.an-e>summary{cursor:pointer;display:flex;align-items:center;gap:6px;list-style:none}' +
+  '.an-e>summary::-webkit-details-marker{display:none}' +
+  '.an-e>summary small{margin-left:auto;opacity:.7;font-size:11px}' +
+  '.an-e img,.an-g img,.an-o img,.an-c img{width:24px;height:24px;image-rendering:pixelated;vertical-align:middle}' +
+  '.an-d{margin-top:6px;padding-top:6px;border-top:1px solid #fff2}' +
+  '.an-n{margin:4px 0 6px;padding:6px;background:#2b3345;border-radius:6px;font-size:12px}' +
+  '.an-l{margin:5px 0;font-size:12px}' +
+  '.an-r{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:5px 0;padding:5px;background:#0003;border-radius:6px}' +
+  '.an-g{display:grid;gap:2px}.an-e0{display:inline-block;width:24px;height:24px}' +
+  '.an-a{opacity:.7}.an-o{flex:1 1 110px;min-width:0}.an-t{width:100%;opacity:.7;font-size:11px}' +
+  '.an-c{display:inline-flex;align-items:center;gap:4px;margin:3px;padding:4px 6px;background:#0004;border-radius:8px;font-size:12px}' +
+  '.an-x{flex:0 0 auto;margin-top:8px;padding:11px;border:0;border-radius:8px;background:#b3261e;color:#fff;font-weight:700}';
+document.head.appendChild(st);
