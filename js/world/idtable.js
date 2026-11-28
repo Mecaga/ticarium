@@ -100,4 +100,6 @@ Object.assign(N, {
   KOSELI_MESE: 136, KOSELI_HUS: 137, KOSELI_SPRUCE: 138, KOSELI_TAS: 139     // köşeli merdiven
 });
 
+Object.assign(N, { ANSIKLOPEDI: 322 });   // tek ortak kitap (eşya, 256+)
+
 export const ESKI = {};
