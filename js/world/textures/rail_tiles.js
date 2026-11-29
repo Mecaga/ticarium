@@ -1,20 +1,23 @@
 import { hash } from './util.js';
 
-// Ray ve vagon dokuları (16x16). Üst yüz eşlemesi: görüntünün alt satırı kuzey,
-// üst satırı güney, sol batı, sağ doğu. Köşeler yarıçapı 4 ve 12 piksel olan yaylardan oluşur.
+// Ray ve vagon dokuları (16x16). Görüntünün alt satırı kuzey, üst satırı güney, sol batı, sağ doğu.
+// Düz raylar: kenarda x 3-4 ve 11-12. Travers: 2 piksel dolu, 2 piksel boş.
+// Köşeler: pivotu köşe olan 4 ve 12 piksel yarıçaplı yaylar. Yaylar düz rayların kenar noktalarında biter.
+// Yay boyunca travers aralığı düz rayla aynıdır (yay uzunluğu piksel cinsinden, aynı 2-2 ritim).
 const RAIL = [196, 196, 204], TIE = [122, 88, 50];
+
 const railNS = (x, y) => {
   if (x === 3 || x === 4 || x === 11 || x === 12) return [RAIL[0], RAIL[1], RAIL[2], 1];
   if ((y % 4 === 0 || y % 4 === 1) && x >= 2 && x <= 13) return [TIE[0], TIE[1], TIE[2], 0.92 + hash(x, y, 310) * 0.14];
   return null;
 };
 const railEW = (x, y) => railNS(y, x);
+
 const corner = (cx, cy) => (x, y) => {
-  const ax = Math.abs(x + 0.5 - cx), ay = Math.abs(y + 0.5 - cy), d = Math.hypot(ax, ay);
-  if (Math.abs(d - 4) < 0.9 || Math.abs(d - 12) < 0.9) return [RAIL[0], RAIL[1], RAIL[2], 1];
-  if (d > 4.9 && d < 11.1 && Math.floor(Math.atan2(ay, ax) / (Math.PI / 2) * 4) % 2 === 0) {
+  const dx = Math.abs(x + 0.5 - cx), dy = Math.abs(y + 0.5 - cy), r = Math.hypot(dx, dy);
+  if (Math.abs(r - 4) < 1 || Math.abs(r - 12) < 1) return [RAIL[0], RAIL[1], RAIL[2], 1];
+  if (r > 2.5 && r < 13.5 && Math.floor((Math.atan2(dy, dx) * 8) / 2) % 2 === 1)
     return [TIE[0], TIE[1], TIE[2], 0.92 + hash(x, y, 311) * 0.14];
-  }
   return null;
 };
 
