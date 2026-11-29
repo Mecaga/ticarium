@@ -108,16 +108,19 @@ function applyPvp(v) {
 }
 
 function sendPvp(victim, d, ox, oz) {
-  push(ref(db, 'rooms/' + G.room.code + '/phits/' + victim), { d, ax: ox, az: oz, by: userName || 'Oyuncu', t: Date.now() });
+  push(ref(db, 'rooms/' + G.room.code + '/phits/' + victim), { d, ax: ox, az: oz, by: userName || 'Oyuncu', t: Date.now() })
+    .catch(() => toast('⚔️ Vuruş iletilemedi (Firebase kuralı?)'));
 }
 function sendMob(key, d) {
-  push(ref(db, 'rooms/' + G.room.code + '/mhits'), { to: key, d, t: Date.now() });
+  push(ref(db, 'rooms/' + G.room.code + '/mhits'), { to: key, d, t: Date.now() })
+    .catch(() => toast('⚔️ Vuruş iletilemedi (Firebase kuralı?)'));
 }
 
 let lastSwing = 0;
-// ⚔️ ve F: hedefi bul ve vur. Hedef yoksa hayvana bakar.
+// ⚔️ ve F: hedefi bul ve vur. Vuramazsa sebebini ekranda yazar.
 export function swing() {
-  if (!G.room || P.ghost || isDead()) return;
+  if (!G.room) return toast('⚔️ Dünyada değilsin');
+  if (P.ghost || isDead()) return toast('⚔️ Bu durumda vuramazsın');
   const now = performance.now();
   if (now - lastSwing < COOLDOWN) return;
   lastSwing = now;
@@ -139,10 +142,14 @@ export function swing() {
       else G.online?.sendMobHit?.(m.id, d, P.x, P.z);
     }
   }
-  if (hit) {
-    sfx.hit?.();
-    if (held && GEAR.isGear?.(held) && GEAR.wear?.(held, 1)) toast('💥 ' + (TYPES[held] ? TYPES[held].name : 'Eşya') + ' kırıldı!');
+  if (!hit) {
+    const all = candidates();
+    if (!all.length) return toast('⚔️ Hedef yok: hayvana 4 blok içinde nişan al');
+    const near = Math.min(...all.map(q => Math.hypot(q.x - P.x, q.z - P.z)));
+    return toast('⚔️ Nişan tutmuyor (uzak ya da duvar). En yakın hedef ' + near.toFixed(1) + ' blok');
   }
+  sfx.hit?.();
+  if (held && GEAR.isGear?.(held) && GEAR.wear?.(held, 1)) toast('💥 ' + (TYPES[held] ? TYPES[held].name : 'Eşya') + ' kırıldı!');
 }
 
 // ---- Dinleyiciler: oda değişince eskisini kapatır ----
