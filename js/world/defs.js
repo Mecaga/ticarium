@@ -50,8 +50,6 @@ const L = [
   ['SALATALIK_SALATASI', 'Salatalık salatası', 0xd23c32, 25], ['MARUL_SALATASI', 'Marul salatası', 0x82c85a, 22],
   ['PANCAR_CORBASI', 'Pancar çorbası', 0x961e46, 28], ['DOMATES_CORBASI', 'Domates çorbası', 0xd74628, 28],
   ['SEBZE_CORBASI', 'Sebze çorbası', 0xe69632, 32], ['PATATES_KIZARTMASI', 'Patates kızartması', 0xebbe46, 30],
-  ['YEMEK_KITABI', 'Yemek kitabı', 0xc83232, 40], ['CRAFT_KITABI', 'Craft kitabı', 0x3c9650, 40], ['FIRIN_KITABI', 'Fırın kitabı', 0xeb7d19, 40],
-  ['ALET_KITABI', 'Alet kitabı', 0x3c78d2, 40], ['ZIRH_KITABI', 'Zırh kitabı', 0xa0a5b4, 40], ['REHBER_KITABI', 'Rehber kitabı', 0x8c50be, 40],
   ['SANDIK', 'Sandık', 0x9a6a30, 50], ['MAKAS', 'Makas', 0xd8d8d8, 60], ['MUZIK_KUTUSU', 'Müzik kutusu', 0x6b4423, 60],
   ['DISK_1', 'Disk: Neşe', 0x222222, 40], ['DISK_2', 'Disk: Gece', 0x6a2040, 50], ['DISK_3', 'Disk: Macera', 0xd4a020, 70],
   ['SEMA_BLOGU', 'Şema bloğu (ev)', 0x4a90e2, 50], ['DEMIR_BLOK', 'Demir blok', 0xd8d8de, 150], ['ELMAS_BLOK', 'Elmas blok', 0x50e1d7, 500],
@@ -93,6 +91,6 @@ export const CATS = [
     'DEMIR_MIGFER', 'DEMIR_ZIRH', 'DEMIR_PANTOLON', 'DEMIR_BOT', 'ELMAS_MIGFER', 'ELMAS_ZIRH', 'ELMAS_PANTOLON', 'ELMAS_BOT'])],
   ['💎 Malzemeler', K(['CUBUK', 'KOMUR', 'DEMIR_KULCE', 'ALTIN_KULCE', 'ELMAS', 'YUMURTA', 'SUT_KOVASI',
     'MOR_BOYA', 'SARI_BOYA', 'KIRMIZI_BOYA', 'MAVI_BOYA', 'TURUNCU_BOYA', 'PEMBE_BOYA', 'YESIL_BOYA', 'BEYAZ_BOYA',
-    'DISK_1', 'DISK_2', 'DISK_3', 'YEMEK_KITABI', 'CRAFT_KITABI', 'FIRIN_KITABI', 'ALET_KITABI', 'ZIRH_KITABI', 'REHBER_KITABI',
+    'DISK_1', 'DISK_2', 'DISK_3',
     'INEK_YUMURTASI', 'KOYUN_YUMURTASI', 'TAVUK_YUMURTASI'])]
 ];
