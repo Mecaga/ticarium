@@ -1,4 +1,4 @@
-import { N } from '../world/idtable.js';
+import { N, EMEKLI } from '../world/idtable.js';
 import { TYPES, CATS } from '../world/world.js';
 import { FACE_TILES, tileOf, addFlat, isFlat } from '../world/textures.js';
 import { eco } from './economy.js';
@@ -9,26 +9,15 @@ import * as CONTENT from './content.js';
 import * as ARM from './armor.js';
 import * as GEAR from './gear.js';
 
-/* ===== 1) Tek ortak kitap: Ansiklopedi ===== */
+/* ===== 1) Tek kitap: Ansiklopedi ===== */
 const ANS = N.ANSIKLOPEDI;
-// Eski kitaplar artık yapılamaz. Çantada kalanlar açılınca ansiklopedi açılır, listede gizlenir.
-const LEGACY = [N.YEMEK_KITABI, N.CRAFT_KITABI, N.ALET_KITABI, N.ZIRH_KITABI, N.FIRIN_KITABI, N.REHBER_KITABI];
-
-function reg(id, name, tile, base) {
-  TYPES[id] = { name, color: 0x7846a0, base };
-  const t = tileOf(tile);
-  FACE_TILES[id] = [t, t, t];
-  if (eco.inv[id] === undefined) eco.inv[id] = 0;
-  eco.raw[id] = base;
-  eco.trend[id] = 0;
-  addFlat(id);
-}
-reg(ANS, 'Ansiklopedi', 'book5', 40);
+TYPES[ANS] = { name: 'Ansiklopedi', color: 0x7846a0, base: 40 };
+eco.inv[ANS] = eco.inv[ANS] || 0; eco.raw[ANS] = 40; eco.trend[ANS] = 0;
+FACE_TILES[ANS] = [tileOf('book5'), tileOf('book5'), tileOf('book5')];
+addFlat(ANS);
 if (!CATS[4][1].includes(ANS)) CATS[4][1].push(ANS);
 RECIPES.push({ out: [ANS, 1], shapeless: [N.TOPRAK] });   // tarif: ızgaraya tek toprak
-LEGACY.forEach((id, i) => reg(id, 'Eski tarif kitabı', 'book' + i, 10));
-
-export const isBook = t => t === ANS || LEGACY.includes(t);
+export const isBook = t => t === ANS;
 
 /* ===== 2) Veri yardımcıları ===== */
 const SET = (...k) => new Set(k.map(n => N[n]).filter(v => v !== undefined));
@@ -69,16 +58,15 @@ const NOTE = {
   HUNI: 'Üstündeki sandıktan eşya alır, altındaki sandığa aktarır.'
 };
 
-// Listelenmeyen numaralar: dünyadaki görünüm blokları ve yapı blokları (eşyaları listelenir)
+// Dünya görünüm blokları ve yapı blokları listelenmez (yerine eşyaları listelenir)
 const HIDE = new Set([
-  ...SET('KAR_1', 'KAR_2', 'KAR_3', 'YATAK_SONU', 'KAYIK_BLOK', 'KALE_BLOK', 'KOYLU_TARLA_BLOK',
-    'VILLA_BLOK', 'DEV_EV_BLOK', 'DAG_KARAKOL_BLOK', 'MADEN_GIRIS_BLOK', 'MALIKANE_BLOK'),
-  75, 76, 78, 156, 157, 158, 159, 162, 163, 167, 168, 169,
-  ...LEGACY
+  ...SET('KAR_1', 'KAR_2', 'KAR_3', 'YATAK_SONU', 'KAYIK_BLOK', 'KALE_BLOK', 'KOYLU_TARLA_BLOK', 'VILLA_BLOK',
+    'DEV_EV_BLOK', 'DAG_KARAKOL_BLOK', 'MADEN_GIRIS_BLOK', 'MALIKANE_BLOK'),
+  75, 76, 78, 156, 157, 158, 159, 162, 163, 167, 168, 169
 ]);
 const shown = () => Object.keys(TYPES).map(Number).filter(id => TYPES[id] && !HIDE.has(id));
 
-/* ===== 3) Bölüm kuralları (eşya -> bölüm) ===== */
+/* ===== 3) Bölümler (eşya -> bölüm) ===== */
 const YAPI = SET('CIM', 'TOPRAK', 'TAS', 'KUM', 'CAKIL', 'KAR', 'CAM', 'TUGLA', 'KIL_BLOK', 'OBSIDIYEN', 'ODUN', 'YAPRAK',
   'HUS_ODUN', 'HUS_YAPRAK', 'AKASYA_ODUN', 'AKASYA_YAPRAK', 'BUYUK_ORMAN_ODUN', 'BUYUK_ORMAN_YAPRAK', 'SPRUCE_ODUN',
   'SPRUCE_YAPRAK', 'TAHTA', 'SPRUCE_TAHTA', 'BASAMAK_MESE', 'BASAMAK_HUS', 'BASAMAK_TAS', 'SPRUCE_BASAMAK', 'KOSELI_MESE',
@@ -97,7 +85,7 @@ const BOYA = SET('MOR_BOYA', 'SARI_BOYA', 'KIRMIZI_BOYA', 'MAVI_BOYA', 'TURUNCU_
   'BEYAZ_YUN', 'MUZIK_KUTUSU', 'DISK_1', 'DISK_2', 'DISK_3', 'TUVAL');
 const MALZ = SET('CUBUK', 'IP', 'DERI', 'KEMIK', 'KIL', 'HAMUR', 'SUT_KOVASI', 'YUMURTA', 'ELMAS', 'KAR_TOPU', 'ANSIKLOPEDI');
 const ALET_X = SET('OK', 'KOVA', 'SU_KOVASI', 'LAV_KOVASI');
-const YIYECEK_X = SET('KIRPI_BALIGI');   // yenmez ama yiyecek ailesinden
+const YIYECEK_X = SET('KIRPI_BALIGI');
 
 const BOLUM = [
   { key: 'yapi', tab: '🧱 Yapı', title: '🧱 Yapı ve Bloklar', has: id => YAPI.has(id),
@@ -212,7 +200,7 @@ function guideHTML() {
     h('👀 Nasıl açılır?') + p("Elinde tut, 🧎 ile eğil ve Koy'a bas. Eğilmeden açılmaz.") +
     h('🔎 Arama') + p('Üstteki kutuya yazınca tüm bölümlerdeki eşyalar tek listede çıkar.') +
     h('🔲 Izgara') + p('2×2 ya da 3×3 ızgara. Şekilli tariflerde kutuların yeri önemlidir, sırasız tariflerde önemli değildir. "Geri gelir" yazan tariflerde ilgili eşya boş olarak geri verilir.') +
-    h('📚 Eski kitaplar') + p('Eski yemek, craft, alet, zırh, fırın ve rehber kitapları artık yapılamaz. Çantanda kalanlar da bu ansiklopediyi açar.');
+    h('📚 Eski kitaplar') + p('Eski yemek, craft, alet, zırh, fırın ve rehber kitapları oyundan kaldırıldı. Eski kayıtlarda kalan kopyalar ansiklopediye dönüştürülür.');
 }
 
 /* ===== 5) Kabuk, sekmeler ve arama ===== */
@@ -227,10 +215,10 @@ function bodyHTML() {
       (hits.map(id => entryHTML(id, false)).join('') || '<div class="an-p">Eşleşen eşya yok.</div>');
   }
   if (TAB === 'rehber') return guideHTML();
-  const cat = BOLUM.find(c => c.key === TAB) || BOLUM[0], ids = buckets()[cat.key];
-  return '<div class="an-h">' + cat.title + ' · ' + ids.length + '</div><div class="an-p">' + cat.use + '</div>' +
+  const cat = BOLUM.find(c => c.key === TAB) || BOLUM[0], list = buckets()[cat.key];
+  return '<div class="an-h">' + cat.title + ' · ' + list.length + '</div><div class="an-p">' + cat.use + '</div>' +
     extraHTML(cat.key) +
-    (ids.map(id => entryHTML(id, cat.key === 'yiyecek')).join('') || '<div class="an-p">Bu bölümde eşya yok.</div>');
+    (list.map(id => entryHTML(id, cat.key === 'yiyecek')).join('') || '<div class="an-p">Bu bölümde eşya yok.</div>');
 }
 
 const el = document.createElement('div');
@@ -270,7 +258,27 @@ export function openBook() {
   el.style.display = 'flex';
 }
 
-/* ===== 6) Stil ===== */
+/* ===== 6) Eski kitap dönüşümü ===== */
+const fixSlot = s => {
+  if (typeof s === 'number') return EMEKLI.includes(s) ? ANS : s;
+  if (s && typeof s === 'object' && EMEKLI.includes(s.t)) s.t = ANS;
+  return s;
+};
+const fixAll = arr => { if (Array.isArray(arr)) for (let i = 0; i < arr.length; i++) arr[i] = fixSlot(arr[i]); };
+function migrate() {
+  let n = 0;
+  for (const id of EMEKLI) {
+    const c = eco.inv[id] || 0;
+    if (c > 0) { eco.inv[ANS] = (eco.inv[ANS] || 0) + c; delete eco.inv[id]; n += c; }
+  }
+  fixAll(eco.hotbar); fixAll(eco.layout);
+  if (EMEKLI.includes(eco.sel)) eco.sel = ANS;
+  if (n) console.log('Eski kitap dönüşümü: ' + n + ' kopya ansiklopediye çevrildi');
+}
+migrate();
+setInterval(migrate, 500);
+
+/* ===== 7) Stil ===== */
 const st = document.createElement('style');
 st.textContent =
   '#anP{position:fixed;inset:0;background:#000c;z-index:27;display:none;align-items:center;justify-content:center;padding:8px;box-sizing:border-box}' +
