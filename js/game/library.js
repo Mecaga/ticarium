@@ -259,6 +259,7 @@ export function openBook() {
 }
 
 /* ===== 6) Eski kitap dönüşümü ===== */
+// Çantadaki, kısayoldaki ya da seçili eşyadaki eski kitap kopyaları ansiklopediye çevrilir. Hiçbir eşya kaybolmaz.
 const fixSlot = s => {
   if (typeof s === 'number') return EMEKLI.includes(s) ? ANS : s;
   if (s && typeof s === 'object' && EMEKLI.includes(s.t)) s.t = ANS;
