@@ -1,6 +1,7 @@
+import { N } from '../idtable.js';
 import { hash } from './util.js';
 
-// Disk, baskı şeması ve ansiklopedi dokuları. Eski kitap dokuları kaldırıldı.
+// Disk, şema bloğu ve ansiklopedi dokuları. Numaralar N üzerinden okunur, sayı yazılmaz.
 const ANS_C = [140, 80, 190];
 export const tiles = {
   disc: { c: [30, 30, 36], spr: true, px: (x, y) => {
@@ -23,5 +24,10 @@ export const tiles = {
     return (x === 5 && y >= 4 && y <= 8) ? [250, 230, 150] : ANS_C;
   } }
 };
-export const faces = { 143: 'disc', 144: 'disc', 145: 'disc', 146: 'bprint' };
-export const flat = [143, 144, 145];
+
+export const faces = {
+  [N.DISK_1]: 'disc', [N.DISK_2]: 'disc', [N.DISK_3]: 'disc',
+  [N.SEMA_BLOGU]: 'bprint',
+  [N.ANSIKLOPEDI]: 'book5'
+};
+export const flat = [N.DISK_1, N.DISK_2, N.DISK_3, N.ANSIKLOPEDI];
