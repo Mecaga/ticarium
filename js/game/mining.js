@@ -40,6 +40,7 @@ const HARD = {
   [157]: [0.4, 'pick', 0],
   [158]: [0.4, 'pick', 0]
 };
+HARD[N.YENILEYICI] = [0.5, 'pick', 0];
 HARD[N.TABELA] = [1, 'axe', 0];
 HARD[N.KALE_BLOK] = [2, 'pick', 0]; HARD[N.KOYLU_TARLA_BLOK] = [1, 'shovel', 0]; HARD[N.VILLA_BLOK] = [2, 'axe', 0];
 HARD[N.DEV_EV_BLOK] = [2, 'axe', 0];
