@@ -28,8 +28,7 @@ export const N = {
   SOMON: 110, HAMSI: 111, KIRPI_BALIGI: 112, BALON_BALIGI: 113, PISMIS_SOMON: 114, PISMIS_HAMSI: 115, PISMIS_BALON_BALIGI: 116,
   
   // --- Kitaplar 125-132 ---
-  YEMEK_KITABI: 125, CRAFT_KITABI: 126, FIRIN_KITABI: 127, ALET_KITABI: 128, ZIRH_KITABI: 129,
-  REHBER_KITABI: 130, RENK_KITABI: 131, DEFTER: 132,
+  DEFTER: 132,
   
   // --- Mekanik 140-155 ---
   SANDIK: 140, MAKAS: 141, MUZIK_KUTUSU: 142, DISK_1: 143, DISK_2: 144, DISK_3: 145, SEMA_BLOGU: 146,
@@ -103,3 +102,6 @@ Object.assign(N, {
 Object.assign(N, { ANSIKLOPEDI: 322 });   // tek ortak kitap (eşya, 256+)
 
 export const ESKI = {};
+
+// Emekli numaralar: eski kitaplar. Bu numaralar başka eşyaya verilmez; eski kayıtlardaki kopyalar ansiklopediye çevrilir.
+export const EMEKLI = [125, 126, 127, 128, 129, 130, 131];
