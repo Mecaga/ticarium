@@ -23,5 +23,5 @@ export const tiles = {
     return (x === 5 && y >= 4 && y <= 8) ? [250, 230, 150] : ANS_C;
   } }
 };
-export const faces = { 102: 'disc', 103: 'disc', 104: 'disc', 107: 'bprint' };
-export const flat = [102, 103, 104];
+export const faces = { 143: 'disc', 144: 'disc', 145: 'disc', 146: 'bprint' };
+export const flat = [143, 144, 145];
