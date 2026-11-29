@@ -37,7 +37,7 @@ import { hitUndead, useBoneMeal, sendUndeadHit } from './undead.js'; // 🧟 Pak
 import { useRod, useFlint, isCasting } from './fishing.js';
 import { shoot } from './bow.js';
 import { placeRail, useCart } from './rails.js';
-import { placeLever, isLever, toggleLever } from './redstone.js';
+import { placeLever, placeRepeater, isLever, toggleLever } from './redstone.js';
 import { placeStair, isSlab, LADDER } from './stairs.js';
 import { placeBoat, rideBoat, isBoat } from './boat.js';
 import { placeStructure, openStruct, isStructBlock, isStructItem, structDrops } from './structures.js';
@@ -460,6 +460,7 @@ export function placeBlock() {
   if (t === N.KAPI_BASI || t === DOOR) return placeDoor();
   if (t === N.YATAK_BASI || t === N.YATAK_SONU || t === BED) return placeBed();
   if (t === N.SALTER) return placeLever();
+  if (t === N.YENILEYICI) return placeRepeater();
   if (t === SHEARS) return useShears();
   if (isDisc(t)) return toast('Diski müzik kutusuna bakıp Koy ile yerleştir');
 
