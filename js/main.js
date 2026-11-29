@@ -63,6 +63,7 @@ import './game/gmgrant.js';
 
 // Paket 21: Ek doku yükleyici
 import './game/looks2.js';
+import './game/migrate2.js';
 
 // Paket 22: Mini harita ve pusula modülü
 import './ui/minimap.js';
