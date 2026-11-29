@@ -100,6 +100,7 @@ Object.assign(N, {
 });
 
 Object.assign(N, { ANSIKLOPEDI: 322 });   // tek ortak kitap (eşya, 256+)
+Object.assign(N, { TABELA: 123, TABELA_EYA: 325 });   // 123 blok (boştu), 325 eşya
 
 export const ESKI = {};
 
