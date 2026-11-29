@@ -44,6 +44,7 @@ import { placeStructure, openStruct, isStructBlock, isStructItem, structDrops } 
 import * as content from './content.js';
 import { isFlat } from '../world/textures.js'; // ✨ Paket 22: Düz eşya kontrolü eklendi
 import { placeWood, toggleWood, isWood, isWoodToggle } from './woodvar.js';
+import { placeSign, editSign, isSign } from './sign.js';
 
 // Açlık puanları: et, elma, ekmek, pişmiş et, patates, havuç, domates, biber, soğan, çiğköfte vb.
 const FOOD = {
@@ -97,6 +98,7 @@ function afterWear(t, amt) {
 
 // Blok kırılınca düşen eşyalar [[eşya, adet], ...]
 function dropsOf(t) {
+  if (t === N.TABELA) return [[N.TABELA_EYA, 1]];
   if (t === N.KAYIK_BLOK) return [[N.KAYIK, 1]];
   if (t === 78) return [[N.SALTER, 1]]; // Açık şalter kırıldığında normal şalter eşyası düşer
   if (t === N.KIL_BLOK) return [[N.KIL, 4]]; // Kil blok kırılınca 4 adet kil eşyası düşer
@@ -440,12 +442,14 @@ export function placeBlock() {
     if (isLever(tb)) return toggleLever(target);
     if (isBoat(tb)) return rideBoat(target);
     if (isStructBlock(tb)) return openStruct(target[0], target[1], target[2], tb);
+    if (isSign(tb) && !P.sneak) return editSign(target);
     if (isWoodToggle(tb) && !P.sneak) return toggleWood(target);   // 🧎 ile eğilince üstüne ya da yanına koyulur
   }
 
   const t = eco.sel;
   if (!isCreative() && (eco.inv[t] || 0) < 1 && t !== N.KOVA) return;
 
+  if (t === N.TABELA_EYA) return placeSign();
   if (isStructItem(t)) return placeStructure(t);
   if (t === N.OLTA) return useRod();
   if (t === N.YAY) return shoot();
