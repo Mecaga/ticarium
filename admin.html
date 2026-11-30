@@ -8,16 +8,18 @@
   body { font-family: system-ui, -apple-system, sans-serif; background: #121212; color: #e0e0e0; margin: 0; padding: 20px; }
   h1 { color: #fff; border-bottom: 2px solid #333; padding-bottom: 8px; }
   .card { background: #1e1e1e; border-radius: 8px; padding: 16px; margin-bottom: 16px; box-shadow: 0 4px 6px rgba(0,0,0,0.3); }
-  button { background: #6200ee; color: white; border: none; padding: 8px 14px; border-radius: 4px; cursor: pointer; font-weight: bold; margin-right: 6px; }
+  button { background: #6200ee; color: #fff; border: none; padding: 8px 14px; border-radius: 4px; cursor: pointer; font-weight: bold; margin-right: 6px; }
   button:hover { background: #7c4dff; }
   button.danger { background: #b00020; }
   button.danger:hover { background: #cf6679; }
   table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-  th, td { text-align: left; padding: 10px; border-bottom: 1px solid #333; font-size: 14px; }
+  th, td { text-align: left; padding: 10px; border-bottom: 1px solid #333; font-size: 14px; vertical-align: top; }
   th { background: #252525; }
   .status { padding: 10px; border-radius: 4px; margin-bottom: 16px; font-weight: bold; }
   .success { background: #1b5e20; color: #e8f5e9; }
   .error { background: #b71c1c; color: #ffebee; }
+  .uid-sub { font-size: 11px; opacity: 0.55; word-break: break-all; }
+  .world-sub { opacity: 0.75; }
 </style>
 </head>
 <body>
@@ -26,7 +28,7 @@
   <div id="authStatus" class="status error">Oturum açılıyor...</div>
 
   <div class="card">
-    <button onclick="loadUsers()">Listeyi Yenile</button>
+    <button id="btnRefresh" type="button">Listeyi Yenile</button>
     <div id="userList" style="margin-top: 12px; overflow-x: auto;">
       <p style="opacity: 0.6;">Yükleniyor...</p>
     </div>
@@ -41,62 +43,88 @@
 
 <script type="module">
   import { db, ref, get, remove } from './js/core/firebase.js';
-  import { auth } from './js/core/firebase.js';
-  import { signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
   const statusEl = document.getElementById('authStatus');
+  const container = document.getElementById('userList');
+  const detail = document.getElementById('detailView');
+  const btnRefresh = document.getElementById('btnRefresh');
+  const auth = getAuth(db.app);
 
-  onAuthStateChanged(auth, async (user) => {
-    if (user) {
-      statusEl.className = 'status success';
-      statusEl.textContent = `✅ Admin Oturumu Açık (UID: ${user.uid})`;
-      loadUsers();
-    } else {
-      try {
-        await signInAnonymously(auth);
-      } catch (e) {
-        statusEl.textContent = `❌ Oturum açılamadı: ${e.message}`;
-      }
-    }
-  });
+  function setStatus(ok, text) {
+    statusEl.className = ok ? 'status success' : 'status error';
+    statusEl.textContent = text;
+  }
 
-  window.loadUsers = async function() {
-    const container = document.getElementById('userList');
-    container.innerHTML = 'Yükleniyor...';
+  async function loadUsers() {
+    container.textContent = 'Yükleniyor...';
     try {
       const snap = await get(ref(db, 'users'));
       if (!snap.exists()) {
         container.innerHTML = '<p>Kayıtlı kullanıcı bulunamadı.</p>';
         return;
       }
-      
-      let html = '<table><tr><th>Kullanıcı / UID</th><th>Dünya Bilgisi</th><th>İşlemler</th></tr>';
+
+      const table = document.createElement('table');
+      table.innerHTML = '<tr><th>Kullanıcı / UID</th><th>Dünya Bilgisi</th><th>İşlemler</th></tr>';
+
       snap.forEach(userSnap => {
         const uid = userSnap.key;
         const data = userSnap.val() || {};
         const profile = data.profile || {};
         const worlds = data.worlds || {};
         const name = profile.name || profile.username || 'İsimsiz Oyuncu';
-        const worldNames = Object.values(worlds).map(w => w.name || 'Dünya').join(', ') || 'Dünya yok';
+        const worldKeys = Object.keys(worlds);
+        const worldNames = Object.values(worlds).map(w => (w && w.name) || 'Dünya').join(', ') || 'Dünya yok';
 
-        html += `<tr>
-          <td><b>${name}</b><br><span style="font-size:11px;opacity:0.5">${uid}</span></td>
-          <td>${Object.keys(worlds).length} Dünya: <span style="opacity:0.7">${worldNames}</span></td>
-          <td>
-            <button onclick='inspectUser("${uid}")'>Dünyaları Gör</button>
-            <button class="danger" onclick='deleteUser("${uid}")'>Kullanıcıyı Sil</button>
-          </td>
-        </tr>`;
+        const tr = document.createElement('tr');
+
+        const tdUser = document.createElement('td');
+        const bName = document.createElement('b');
+        bName.textContent = name;
+        const br = document.createElement('br');
+        const spanUid = document.createElement('span');
+        spanUid.className = 'uid-sub';
+        spanUid.textContent = uid;
+        tdUser.append(bName, br, spanUid);
+
+        const tdWorlds = document.createElement('td');
+        const spanWorldNames = document.createElement('span');
+        spanWorldNames.className = 'world-sub';
+        spanWorldNames.textContent = worldNames;
+        tdWorlds.append(`${worldKeys.length} Dünya: `, spanWorldNames);
+
+        const tdActions = document.createElement('td');
+        const btnView = document.createElement('button');
+        btnView.type = 'button';
+        btnView.textContent = 'Dünyaları Gör';
+        btnView.dataset.action = 'view';
+        btnView.dataset.uid = uid;
+
+        const btnDel = document.createElement('button');
+        btnDel.type = 'button';
+        btnDel.className = 'danger';
+        btnDel.textContent = 'Kullanıcıyı Sil';
+        btnDel.dataset.action = 'delete';
+        btnDel.dataset.uid = uid;
+
+        tdActions.append(btnView, btnDel);
+        tr.append(tdUser, tdWorlds, tdActions);
+        table.appendChild(tr);
       });
-      html += '</table>';
-      container.innerHTML = html;
-    } catch (e) {
-      container.innerHTML = `<span style="color:#ff5252">Hata (Yetki yok): ${e.message}</span>`;
-    }
-  };
 
-  window.inspectUser = async function(uid) {
-    const detail = document.getElementById('detailView');
+      container.innerHTML = '';
+      container.appendChild(table);
+    } catch (e) {
+      container.innerHTML = '';
+      const errSpan = document.createElement('span');
+      errSpan.style.color = '#ff5252';
+      errSpan.textContent = `Hata (Yetki yok): ${e.message}`;
+      container.appendChild(errSpan);
+    }
+  }
+
+  async function inspectUser(uid) {
     detail.textContent = 'Dünyalar yükleniyor...';
     try {
       const snap = await get(ref(db, `users/${uid}/worlds`));
@@ -108,18 +136,42 @@
     } catch (e) {
       detail.textContent = `Hata: ${e.message}`;
     }
-  };
+  }
 
-  window.deleteUser = async function(uid) {
+  async function deleteUser(uid) {
     if (!confirm(`Bu kullanıcının (${uid}) tüm dünyalarını silmek istediğine emin misin?`)) return;
     try {
       await remove(ref(db, `users/${uid}`));
       alert('Kullanıcı ve tüm dünyaları silindi.');
-      loadUsers();
+      await loadUsers();
     } catch (e) {
       alert(`Hata: ${e.message}`);
     }
-  };
+  }
+
+  btnRefresh.addEventListener('click', loadUsers);
+
+  container.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-action]');
+    if (!btn) return;
+    const { action, uid } = btn.dataset;
+    if (!uid) return;
+    if (action === 'view') inspectUser(uid);
+    if (action === 'delete') deleteUser(uid);
+  });
+
+  onAuthStateChanged(auth, async (user) => {
+    if (user) {
+      setStatus(true, `✅ Admin Oturumu Açık (UID: ${user.uid})`);
+      await loadUsers();
+    } else {
+      try {
+        await signInAnonymously(auth);
+      } catch (e) {
+        setStatus(false, `❌ Oturum açılamadı: ${e.message}`);
+      }
+    }
+  });
 </script>
 
 </body>
