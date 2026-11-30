@@ -1,237 +1,100 @@
-import { eco, startPriceTicker } from './game/economy.js';
-import { generate, initRender, rebuild, updateTarget, isWater, updateChunks, chunksReady, get, target } from './world/world.js';
-import { P, updatePlayer, jump } from './entities/player.js';
-import { initInput } from './ui/input.js';
-import { drawHud, drawMarket, toggleMarket, isMarketOpen, hooks, MARKET_ON } from './ui/ui.js';
-import { toggleBag, isBagOpen } from './ui/bag.js';
-import { initMenu, showMenu, isMenuOpen } from './ui/menu.js';
-import { initItems, updateItems, dropFromInventory } from './entities/items.js';
-import { killNow, tickHealth, isDead, hp } from './entities/health.js';
-import { initSky, updateSky, setLights, gameClock } from './world/sky.js';
-import { initMobs, updateMobs } from './entities/mobs.js';
-import { initGravity, updateGravity } from './world/gravity.js';
-import { G } from './core/state.js';
-import { initAutosave } from './game/progress.js';
-import './game/fishing.js'; // Sıralama kuralı: actions.js'ten Önce yüklenmeli
-import { initActions, breakBlock, placeBlock, attack } from './game/actions.js';
-import { swing } from './game/combat.js';
-import { initMining, breakDown, breakUp, updateMining } from './game/mining.js';
-import { initDeath, toSpawn } from './game/death.js';
-import { enterGame, leave, requestLeave } from './game/session.js';
-import { applyRoomUI, drawHearts, panelOpen, toggleSettings, togglePlayers, phooks } from './ui/panels.js';
-import { initChat, isChatOpen, toggleChat } from './ui/chat.js';
-import { tickHunger, canRegen } from './entities/hunger.js';
-import { sfx } from './core/sound.js';
-import { updateFluids } from './world/fluids.js';
-import { initPaints, updatePaints } from './world/paints.js';
-import { isDrawOpen } from './ui/draw.js';
-import { isCraftOpen } from './ui/craft.js';
-import { updateFurnace, isFurnaceOpen } from './ui/furnace.js';
-import { isChestOpen } from './game/chests.js';
-import { isStructOpen } from './game/structures.js';
-import { tickVitals } from './entities/vitals.js';
-import { initPack } from './world/texturepack.js';
-import { preloadBlocks, onBlockLoad } from './world/textures/blockmap.js';
-import { clearIcons } from './world/textures.js';
-import './game/looks.js';
-import './game/modes.js';
-import './game/content.js'; // İçerik tanımlarının erkenden yüklenmesini sağlar
-import './world/ids.js';
-
-// Ek içerik ve sistem modülleri (sıralı yükleme)
-import './game/eggs.js';
-import './game/library.js';
-import './game/chests.js';
-import './game/spider.js';
-import './game/arms.js'; // Kol/ekipman modülü
-import './game/bow.js';  // Yay ve ok modülü
-import { isCartBlock, rideCart } from './game/rails.js'; // Ray ve vagon modülü
-import './game/boat.js';
-import './game/structures.js';
-import './game/doors.js'; // 🚪 Kapı ve Yatak Modülü
-import './game/redstone.js'; // 🔌 Şalter ve Redstone Bloğu Modülü
-import './game/hopper.js'; // 🔄 Huni Modülü
-import './game/clay.js'; // 🧱 Kil ve Tuğla Modülü
-import './game/stairs.js'; // 🪜 Basamak ve Merdiven Modülü
-import './game/woodvar.js';
-import './game/extra_blocks.js';
-import './game/undead.js'; // 🧟 Zombi ve İskelet Modülü (Paket 17)
-
-// Admin Paneli ve Oda Sahibi GM Modülü
-import './ui/admin.js';
-import './game/gmgrant.js';
-
-// Paket 21: Ek doku yükleyici
-import './game/looks2.js';
-import './game/migrate2.js';
-
-// Paket 22: Mini harita ve pusula modülü
-import './ui/minimap.js';
+import { P } from '../entities/player.js';
+import { hp } from '../entities/health.js';
+import { isCreative, setCreative } from './creative.js';
+import { G } from '../core/state.js';
+import { clock } from '../world/sky.js';
+import { toast } from '../ui/ui.js';
+import { tgtOpts } from '../world/world.js';
+import { toSpawn } from './death.js';
+import { db, ref, update } from '../core/firebase.js';
+import { socialCmd } from './social.js';
+import { weatherCmd } from './weather.js';
 
 const $ = id => document.getElementById(id);
-
-const scene = new THREE.Scene();
-G.scene = scene;
-scene.background = new THREE.Color(0x87ceeb);
-scene.fog = new THREE.Fog(0x87ceeb, 36, 72);
-const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 140);
-camera.rotation.order = 'YXZ';
-const renderer = new THREE.WebGLRenderer({ antialias: false });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.setSize(innerWidth, innerHeight);
-document.body.prepend(renderer.domElement);
-const amb = new THREE.AmbientLight(0xffffff, 0.7);
-scene.add(amb);
-const sunL = new THREE.DirectionalLight(0xffffff, 0.55);
-sunL.position.set(0.5, 0.75, 0.4);
-scene.add(sunL);
-setLights(amb, sunL);
-
-addEventListener('resize', () => {
-  camera.aspect = innerWidth / innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
-});
-
-if (!MARKET_ON) {
-  $('bMarket').style.display = 'none';
-  $('coins').style.display = 'none';
+function mk(id, txt, css) {
+  const b = document.createElement('div');
+  b.className = 'btn'; b.id = id; b.textContent = txt; b.style.cssText = css;
+  document.body.appendChild(b);
+  return b;
 }
+const tap = (b, fn) => {
+  b.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); fn(); }, { passive: false });
+  b.addEventListener('mousedown', e => { e.stopPropagation(); fn(); });
+};
+const hold = (b, on, off) => {
+  const dn = e => { e.preventDefault(); e.stopPropagation(); on(); };
+  const up = () => off();
+  b.addEventListener('touchstart', dn, { passive: false });
+  b.addEventListener('touchend', up); b.addEventListener('touchcancel', up);
+  b.addEventListener('mousedown', dn); b.addEventListener('mouseup', up); b.addEventListener('mouseleave', up);
+};
 
-const bDrop = document.createElement('div');
-bDrop.className = 'btn';
-bDrop.id = 'bDrop';
-bDrop.textContent = '⬇️';
-document.body.appendChild(bDrop);
+const sneakB = mk('bSneak', '🧎', 'right:18px;bottom:306px;font-size:22px');
+const flyB = mk('bFly', '🕊', 'right:18px;bottom:378px;font-size:22px;display:none');
+const upB = mk('bUp', '⬆', 'right:92px;bottom:378px;font-size:22px;display:none');
+const dnB = mk('bDn', '⬇', 'right:92px;bottom:306px;font-size:22px;display:none');
+P.sneak = false; P.fly = false; P.ghost = false; P.up = false; P.down = false;
 
-// 🚃 Vagon için "Otur" Düğmesi
-const sitB = document.createElement('div');
-sitB.className = 'btn';
-sitB.textContent = '🚃 Otur';
-sitB.style.cssText = 'right:92px;bottom:216px;display:none';
-document.body.appendChild(sitB);
+export function setSneak(v) { P.sneak = v; tgtOpts.sneak = v; sneakB.style.background = v ? '#1565c0cc' : ''; }
+export function setFly(v) {
+  if (v && !isCreative() && !P.ghost) return toast('Uçmak için /gm1');
+  P.fly = v; P.up = P.down = false;
+  flyB.style.background = v ? '#1565c0cc' : '';
+  upB.style.display = dnB.style.display = v ? 'flex' : 'none';
+}
+export function setGhost(v) {
+  if (P.ghost === v) return;
+  P.ghost = v;
+  const hide = v ? 'none' : '';
+  ['hotbar', 'bJump', 'bBreak', 'bPlace', 'bAttack', 'bDrop'].forEach(i => { const e = $(i); if (e) e.style.display = hide; });
+  if (v) { hp.god = true; setFly(true); } 
+  if (G.online) G.online.setDead(v);
+}
+export function clearModes() { setGhost(false); }
+
+tap(sneakB, () => setSneak(!P.sneak));
+tap(flyB, () => setFly(!P.fly));
+hold(upB, () => { P.up = true; }, () => { P.up = false; });
+hold(dnB, () => { P.down = true; }, () => { P.down = false; });
+
 setInterval(() => {
-  const on = G.room && target && isCartBlock(get(target[0], target[1], target[2]));
-  sitB.style.display = on ? 'flex' : 'none';
-}, 150);
-sitB.addEventListener('touchstart', e => { e.preventDefault(); if (target) rideCart(target); }, { passive: false });
-sitB.addEventListener('mousedown', () => { if (target) rideCart(target); });
+  if (!G.room) { if (P.ghost) setGhost(false); if (P.fly) setFly(false); if (P.sneak) setSneak(false); }
+  if (!isCreative() && !P.ghost && P.fly) setFly(false);
+  flyB.style.display = (G.room && (isCreative() || P.ghost)) ? 'flex' : 'none';
+  if (!G.room) { upB.style.display = dnB.style.display = 'none'; }
+}, 300);
 
-const loadEl = document.createElement('div');
-loadEl.textContent = '🌍 Dünya yükleniyor...';
-loadEl.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:#000a;color:#fff;font-size:20px;font-weight:700;display:none;align-items:center;justify-content:center;z-index:9;pointer-events:none';
-document.body.appendChild(loadEl);
-
-function bindBtn(id, fn) {
-  const el = $(id);
-  if (!el) return;
-  el.addEventListener('touchstart', e => { e.preventDefault(); e.stopPropagation(); fn(); }, { passive: false });
-  el.addEventListener('mousedown', e => { e.stopPropagation(); fn(); });
+function confetti() {
+  const em = ['🎉', '🎊', '✨', '⭐', '🎈'];
+  for (let i = 0; i < 45; i++) {
+    const d = document.createElement('div');
+    d.textContent = em[i % em.length];
+    d.style.cssText = 'position:fixed;top:-40px;left:' + Math.random() * 100 + 'vw;font-size:' + (18 + Math.random() * 18) + 'px;z-index:40;pointer-events:none;transition:transform ' + (2 + Math.random() * 2) + 's linear';
+    document.body.appendChild(d);
+    setTimeout(() => { d.style.transform = 'translateY(110vh) rotate(' + (Math.random() * 720) + 'deg)'; }, 30 + Math.random() * 600);
+    setTimeout(() => d.remove(), 5000);
+  }
 }
 
-const panelsOpen = () => isDrawOpen() || isCraftOpen() || isFurnaceOpen() || isChestOpen() || isStructOpen();
+const setTime = hr => {
+  const off = (((hr - 6 + 24) % 24) / 24 * 480) - ((Date.now() / 1000) % 480);
+  clock.off = off;
+  const r = G.room;
+  if (r && !r.solo && r.code) update(ref(db, 'rooms/' + r.code + '/time'), { off }).catch(() => {});
+};
 
-hooks.bag = toggleBag;
-phooks.leave = leave;
-addEventListener('keydown', e => {
-  if (e.target.tagName === 'INPUT' || isMenuOpen() || panelsOpen()) return;
-  if (e.code === 'KeyB') toggleBag();
-  if (e.code === 'KeyF') swing();
-  if (e.code === 'KeyP') togglePlayers();
-  if (e.code === 'KeyT' && G.room) { e.preventDefault(); toggleChat(); }
-  if (e.code === 'KeyQ' && !isDead()) dropFromInventory(eco.sel, 1);
-});
-
-generate(1);
-initRender(scene);
-initPack();
-let iconT = 0;
-onBlockLoad(k => {
-  if (!k.endsWith('/icon')) return;
-  clearTimeout(iconT);
-  iconT = setTimeout(() => { clearIcons(); drawHud(); }, 200);
-});
-preloadBlocks();
-initItems(scene);
-initMobs(scene);
-initSky(scene);
-initGravity(scene);
-initPaints(scene);
-initActions();
-initMining(scene, breakBlock);
-initDeath();
-initAutosave();
-initChat();
-
-initInput(renderer.domElement, {
-  jump, breakDown, breakUp, placeBlock,
-  market: toggleMarket,
-  select: n => {
-    if (n < 1 || n > eco.hotbar.length) return;
-    eco.hsel = n - 1; eco.sel = eco.hotbar[n - 1]; drawHud();
+export function extraCmd(cmd) {
+  const sc = socialCmd(cmd); if (sc) return sc;
+  const wx = weatherCmd(cmd); if (wx) return wx;
+  if (cmd === '/gm2') {
+    if (!isCreative()) setCreative(true);
+    setGhost(true);
+    return ['👻 Hayalet modu: kimse seni göremez, her yerden geçersin.', 'Normale dönmek için /gm1 ya da /gm0'];
   }
-});
-
-bindBtn('bLeave', requestLeave);
-bindBtn('bSettings', toggleSettings);
-bindBtn('bPlayers', togglePlayers);
-bindBtn('bDrop', () => { if (!isDead()) dropFromInventory(eco.sel, 1); });
-bindBtn('bAttack', () => { if (!isMenuOpen() && !panelsOpen() && !isBagOpen() && !isChatOpen() && !panelOpen()) swing(); });
-
-initMenu(enterGame);
-showMenu();
-applyRoomUI();
-if (MARKET_ON) startPriceTicker(() => { if (isMarketOpen()) drawMarket(); });
-drawHud();
-drawHearts(20, 20);
-
-let last = performance.now(), lastCoord = '', lx = P.x, lz = P.z, wasWater = false;
-let fpsN = 0, fpsT = 0, fps = 0;
-function loop(now) {
-  requestAnimationFrame(loop);
-  const raw = (now - last) / 1000;
-  const dt = Math.min(0.05, raw);
-  last = now;
-  fpsN++; fpsT += raw;
-  if (fpsT >= 0.5) { fps = Math.round(fpsN / fpsT); fpsN = 0; fpsT = 0; }
-
-  const room = G.room;
-  let ready = true;
-  if (room) {
-    updateChunks(P.x, P.z, 6);
-    ready = chunksReady(P.x, P.z);
-  }
-  loadEl.style.display = room && !ready ? 'flex' : 'none';
-
-  const frozen = isMarketOpen() || isMenuOpen() || isBagOpen() || panelOpen() || isChatOpen() || panelsOpen() || isDead() || (!!room && !ready);
-  updatePlayer(dt, frozen);
-  if (!frozen && P.y < -15) { if (hp.god) toSpawn(); else killNow({ void: true }); }
-  if (room) {
-    const moved = Math.hypot(P.x - lx, P.z - lz) / Math.max(dt, 0.001) > 0.5;
-    tickHealth(dt, canRegen());
-    tickHunger(dt, moved, !isDead());
-    tickVitals(dt, !isDead());
-    updateMobs(dt, !!room.sim);
-    updateGravity(dt);
-    updateFluids(dt);
-    updatePaints(dt);
-    updateFurnace(dt);
-    if (P.inWater && !wasWater) sfx.splash();
-    const c = 'X ' + Math.floor(P.x) + '  Y ' + Math.floor(P.y) + '  Z ' + Math.floor(P.z) + '  ' + gameClock() + '  ' + fps + ' FPS';
-    if (c !== lastCoord) { $('coord').textContent = c; lastCoord = c; }
-  }
-  wasWater = P.inWater; lx = P.x; lz = P.z;
-  if (G.online) G.online.updateOthers(dt);
-  updateItems(dt, !frozen);
-  rebuild();
-  camera.position.set(P.x, P.y + (P.riding && P.seatH ? P.seatH : (P.sneak ? 1.3 : 1.6)), P.z);
-  camera.rotation.set(P.pitch, P.yaw, 0);
-  const uw = isWater(Math.floor(camera.position.x), Math.floor(camera.position.y), Math.floor(camera.position.z));
-  updateSky(dt, camera, uw);
-  updateTarget(camera);
-  updateMining(dt, !frozen && !!room && !P.ghost);
-  renderer.render(scene, camera);
+  if (cmd === '/gunduz') { setTime(12); return ['☀️ Gündüz oldu (herkeste)']; }
+  if (cmd === '/gece') { setTime(0); return ['🌙 Gece oldu (herkeste)']; }
+  if (cmd === '/ev') { toSpawn(); return ['🏠 Eve döndün']; }
+  if (cmd === '/hiz') { P.fast = !P.fast; return [P.fast ? '⚡ Hız 2 kat' : 'Hız normal']; }
+  if (cmd === '/konfeti') { confetti(); return ['🎉']; }
+  return null;
 }
-requestAnimationFrame(loop);
-
-window.P = P; window.eco = eco; window.G = G;
