@@ -47,7 +47,7 @@ export function setGhost(v) {
   P.ghost = v;
   const hide = v ? 'none' : '';
   ['hotbar', 'bJump', 'bBreak', 'bPlace', 'bAttack', 'bDrop'].forEach(i => { const e = $(i); if (e) e.style.display = hide; });
-  if (v) { hp.god = true; setFly(true); } 
+  if (v) { hp.god = true; setFly(true); }
   if (G.online) G.online.setDead(v);
 }
 export function clearModes() { setGhost(false); }
