@@ -7,22 +7,23 @@ import { P, knock } from '../entities/player.js';
 import { hurt, isDead } from '../entities/health.js';
 import * as MOB from '../entities/mobs.js';
 import * as GEAR from './gear.js';
+import * as SPD from './spider.js';
+import * as UND from './undead.js';
 import { eco } from './economy.js';
 import { isCreative } from './creative.js';
 import { toast } from '../ui/ui.js';
 import { sfx } from '../core/sound.js';
-import { spiderList, remoteSpiders, hitSpiderObj } from './spider.js';
-import { undeadList, remoteUndead, hitUndeadObj } from './undead.js';
 
-// Vuruş sistemi. ⚔️ butonu ve F tuşu buraya bağlanır (main.js).
-// Hedef sırası: örümcek, zombi/iskelet, oyuncu (PvP açıksa), hayvan.
-// Yerel canavarlar yönetici cihazda doğrudan vurulur. Uzak canavarlar ve oyuncular Firebase üzerinden iletilir:
-//   rooms/<kod>/mhits        uzak cihaz -> yönetici (canavar). Yönetici işler ve siler.
-//   rooms/<kod>/phits/<uid>  vuran -> vurulan (PvP). Vurulan işler ve siler.
+// Vuruş sistemi. actions.js içindeki attack() ve F tuşu buraya gelir.
+// Sıra: ışının çarptığı en yakın canavar ya da oyuncu, yoksa hayvan. İkisi de varsa en yakına vurulur.
+// Yönetici cihaz canavara doğrudan vurur. Diğer cihazlar Firebase üzerinden iletir:
+//   rooms/<kod>/mhits        uzak cihaz -> yönetici (canavar)
+//   rooms/<kod>/phits/<uid>  vuran -> vurulan (PvP)
+// SPD ve UND namespace import: köprü fonksiyonu eksikse oyun çökmez, yalnızca o hedef vurulamaz.
 
-const REACH = 4.2, COOLDOWN = 350, MAX_AGE = 4000;
+const REACH = 4.2, ANIMAL_RANGE = 4.8, COOLDOWN = 350;
 
-// Eşya başına hasar. Boş el ve diğer eşyalar 1.
+// Eşya başına hasar. Eşya yoksa (boş el) 1.
 const DMG = {};
 [[N.AHSAP_KILIC, 3], [N.TAS_KILIC, 4], [N.DEMIR_KILIC, 5], [N.ELMAS_KILIC, 6],
  [N.AHSAP_BALTA, 2], [N.TAS_BALTA, 3], [N.DEMIR_BALTA, 4], [N.ELMAS_BALTA, 5],
@@ -32,11 +33,14 @@ const DMG = {};
 const dmgOf = t => DMG[t] || 1;
 
 const owner = () => !!(G.room && (G.room.solo || G.room.sim));
-let plist = {};                    // uzak oyuncular: uid -> { x, y, z, dead, name, ... }
-const mSeen = new Set(), pSeen = new Set();
+const inRoom = () => !!(G.room && !G.room.solo && G.room.code);
+
+let plist = {};   // uzak oyuncular: uid -> { x, y, z, dead, name }
+let pvpMeta;      // oda meta'sındaki pvp (undefined: henüz okunmadı)
+// Yönetici kendi G.room.pvp değerini kullanır. Diğerleri meta'yı, yoksa G.room.pvp'yi.
+const pvpOn = () => inRoom() && (owner() ? !!G.room.pvp : (pvpMeta !== undefined ? !!pvpMeta : !!G.room.pvp));
 
 // Işın (göz, birim yön) ile dikey gövde arasında vuruş. Vurursa en yakın uzaklık, yoksa -1.
-// Gövde, taban (bx, by, bz) ile tepe arasında 7 noktayla taranır.
 function rayHits(ox, oy, oz, dx, dy, dz, bx, by, bz, h, r) {
   let best = -1;
   for (let i = 0; i <= 6; i++) {
@@ -59,21 +63,25 @@ function clearLine(ax, ay, az, bx, by, bz) {
   return true;
 }
 
-// Vurulabilecek her şey. Yönetici kendi listesini, diğerleri çizilen (uzak) canavarları görür.
+// Vurulabilecek canavarlar ve oyuncular
 function candidates() {
   const out = [];
   if (owner()) {
-    for (const s of spiderList()) out.push({ kind: 's', key: 's' + s.id, obj: s, x: s.x, y: s.y, z: s.z, h: 0.8, r: 0.5 });
-    for (const m of undeadList()) out.push({ kind: 'u', key: 'u' + m.id, obj: m, x: m.x, y: m.y, z: m.z, h: 1.8, r: 0.45 });
+    const sp = SPD.spiderList ? SPD.spiderList() : [];
+    const un = UND.undeadList ? UND.undeadList() : [];
+    for (const s of sp) out.push({ kind: 's', key: 's' + s.id, obj: s, name: 'Örümcek', x: s.x, y: s.y, z: s.z, h: 0.8, r: 0.5 });
+    for (const m of un) out.push({ kind: 'u', key: 'u' + m.id, obj: m, name: m.kind === 'iskelet' ? 'İskelet' : 'Zombi', x: m.x, y: m.y, z: m.z, h: 1.8, r: 0.45 });
   } else {
-    for (const [k, g] of remoteSpiders()) out.push({ kind: 's', key: k, x: g.position.x, y: g.position.y, z: g.position.z, h: 0.8, r: 0.5 });
-    for (const [k, g] of remoteUndead()) out.push({ kind: 'u', key: k, x: g.position.x, y: g.position.y, z: g.position.z, h: 1.8, r: 0.45 });
+    const rs = SPD.remoteSpiders ? SPD.remoteSpiders() : [];
+    const ru = UND.remoteUndead ? UND.remoteUndead() : [];
+    for (const [k, g] of rs) out.push({ kind: 's', key: k, name: 'Örümcek', x: g.position.x, y: g.position.y, z: g.position.z, h: 0.8, r: 0.5 });
+    for (const [k, g] of ru) out.push({ kind: 'u', key: k, name: 'Canavar', x: g.position.x, y: g.position.y, z: g.position.z, h: 1.8, r: 0.45 });
   }
-  if (G.room && G.room.pvp && !G.room.solo) {
+  if (pvpOn()) {
     for (const id in plist) {
       const v = plist[id];
-      if (v.dead || typeof v.x !== 'number' || typeof v.y !== 'number' || typeof v.z !== 'number') continue;
-      out.push({ kind: 'p', key: id, x: v.x, y: v.y, z: v.z, h: 1.7, r: 0.4 });
+      if (!v || v.dead || typeof v.x !== 'number' || typeof v.y !== 'number' || typeof v.z !== 'number') continue;
+      out.push({ kind: 'p', key: id, name: v.name || 'Oyuncu', x: v.x, y: v.y, z: v.z, h: 1.7, r: 0.4 });
     }
   }
   return out;
@@ -89,116 +97,159 @@ function nearest(ox, oy, oz, dx, dy, dz) {
   return best;
 }
 
-// Yerel canavara doğrudan vuruş (yalnızca yönetici cihazda)
-const hitObj = (c, d) => (c.kind === 's' ? hitSpiderObj(c.obj, d) : hitUndeadObj(c.obj, d));
+// Hayvanlar alçak. Nişan birkaç derece aşağı kaydırılarak da denenir.
+function animalAt(ox, oy, oz) {
+  if (typeof MOB.findMob !== 'function') return null;
+  for (const dp of [0, -0.1, -0.2, -0.32]) {
+    const pit = Math.max(-1.5, Math.min(1.5, P.pitch + dp)), cp = Math.cos(pit);
+    const m = MOB.findMob(ox, oy, oz, -Math.sin(P.yaw) * cp, Math.sin(pit), -Math.cos(P.yaw) * cp, ANIMAL_RANGE);
+    if (m) return m;
+  }
+  return null;
+}
+
+// Yönetici cihazda yerel canavara doğrudan vuruş
+function hitLocal(c, d) {
+  const fn = c.kind === 's' ? SPD.hitSpiderObj : UND.hitUndeadObj;
+  return typeof fn === 'function' && fn(c.obj, d) === true;
+}
+
+// Hayvana vuruş: yönetici doğrudan, diğerleri ağ üzerinden
+function hitAnimal(m, d) {
+  if (owner()) {
+    if (typeof MOB.hurtMob !== 'function') return false;
+    MOB.hurtMob(m.id, d, P.x, P.z);
+    return true;
+  }
+  if (!G.online || typeof G.online.sendMobHit !== 'function') return false;
+  G.online.sendMobHit(m.id, d, P.x, P.z);
+  return true;
+}
+
+function sendPvp(victim, d) {
+  push(ref(db, 'rooms/' + G.room.code + '/phits/' + victim), { d, ax: P.x, az: P.z, by: userName || 'Oyuncu' })
+    .catch(() => toast('⚔️ Vuruş iletilemedi (Firebase kuralını kontrol et)'));
+}
+function sendMob(key, d) {
+  push(ref(db, 'rooms/' + G.room.code + '/mhits'), { to: key, d })
+    .catch(() => toast('⚔️ Vuruş iletilemedi (Firebase kuralını kontrol et)'));
+}
+
+// Vurulan oyuncu: PvP açıksa hasar alır
+function applyPvp(v) {
+  if (!inRoom() || !pvpOn() || isDead() || P.ghost || isCreative()) return;
+  hurt(v.d || 1, { name: v.by || 'Oyuncu' });
+  if (typeof v.ax === 'number' && typeof v.az === 'number') knock(P.x - v.ax, P.z - v.az);
+  toast('⚔️ ' + (v.by || 'Bir oyuncu') + ' sana vurdu');
+}
 
 // Yönetici: uzak cihazdan gelen canavar vuruşunu uygular
 function applyMob(to, d) {
   if (typeof to !== 'string' || !to) return;
-  if (to[0] === 's') { const s = spiderList().find(q => 's' + q.id === to); if (s) hitSpiderObj(s, d); }
-  else if (to[0] === 'u') { const m = undeadList().find(q => 'u' + q.id === to); if (m) hitUndeadObj(m, d); }
-}
-
-// Vurulan oyuncu: PvP açıksa ve dünyadaysa hasar alır
-function applyPvp(v) {
-  if (!G.room || !G.room.pvp || G.room.solo || isDead() || P.ghost || isCreative()) return;
-  hurt(v.d || 1, { name: v.by || 'Oyuncu' });
-  if (typeof v.ax === 'number' && typeof v.az === 'number') knock(P.x - v.ax, P.z - v.az);
-  sfx.hurt?.();
-}
-
-function sendPvp(victim, d, ox, oz) {
-  push(ref(db, 'rooms/' + G.room.code + '/phits/' + victim), { d, ax: ox, az: oz, by: userName || 'Oyuncu', t: Date.now() })
-    .catch(() => toast('⚔️ Vuruş iletilemedi (Firebase kuralı?)'));
-}
-function sendMob(key, d) {
-  push(ref(db, 'rooms/' + G.room.code + '/mhits'), { to: key, d, t: Date.now() })
-    .catch(() => toast('⚔️ Vuruş iletilemedi (Firebase kuralı?)'));
+  const kind = to[0] === 's' ? 's' : 'u';
+  const list = kind === 's' ? (SPD.spiderList ? SPD.spiderList() : []) : (UND.undeadList ? UND.undeadList() : []);
+  const obj = list.find(q => kind + q.id === to);
+  if (obj) hitLocal({ kind, obj }, d);
 }
 
 let lastSwing = 0;
-// ⚔️ ve F: hedefi bul ve vur. Vuramazsa sebebini ekranda yazar.
+// ⚔️ ve F. Vuramazsa sebebini ekranda yazar.
 export function swing() {
-  if (!G.room) return toast('⚔️ Dünyada değilsin');
+  if (!G.room) return toast('⚔️ Önce bir dünyaya gir');
   if (P.ghost || isDead()) return toast('⚔️ Bu durumda vuramazsın');
   const now = performance.now();
   if (now - lastSwing < COOLDOWN) return;
   lastSwing = now;
+
   const held = (isCreative() || (eco.inv[eco.sel] || 0) > 0) ? eco.sel : 0;
   const d = dmgOf(held);
   const cp = Math.cos(P.pitch);
   const dx = -Math.sin(P.yaw) * cp, dy = Math.sin(P.pitch), dz = -Math.cos(P.yaw) * cp;
   const ox = P.x, oy = P.y + (P.sneak ? 1.3 : 1.6), oz = P.z;
-  let hit = false;
+
   const c = nearest(ox, oy, oz, dx, dy, dz);
-  if (c && c.kind === 'p') { sendPvp(c.key, d, ox, oz); hit = true; }
-  else if (c && owner()) hit = hitObj(c, d);
-  else if (c) { sendMob(c.key, d); hit = true; }
-  else {
-    const m = MOB.findMob ? MOB.findMob(ox, oy, oz, dx, dy, dz, 4.5) : null;
-    if (m) {
-      hit = true;
-      if (owner()) MOB.hurtMob?.(m.id, d, P.x, P.z);
-      else G.online?.sendMobHit?.(m.id, d, P.x, P.z);
-    }
+  const m = animalAt(ox, oy, oz);
+  const dc = c ? Math.hypot(c.x - P.x, c.z - P.z) : Infinity;
+  const dm = (m && Number.isFinite(m.x) && Number.isFinite(m.z)) ? Math.hypot(m.x - P.x, m.z - P.z) : Infinity;
+
+  let what = null, note = '';
+  if (m && (!c || dm <= dc)) {
+    if (hitAnimal(m, d)) what = 'Hayvan';
+    else note = ' (hayvan API eksik)';
   }
-  if (!hit) {
-    const all = candidates();
-    if (!all.length) return toast('⚔️ Hedef yok: hayvana 4 blok içinde nişan al');
-    const near = Math.min(...all.map(q => Math.hypot(q.x - P.x, q.z - P.z)));
-    return toast('⚔️ Nişan tutmuyor (uzak ya da duvar). En yakın hedef ' + near.toFixed(1) + ' blok');
+  if (!what && c) {
+    if (c.kind === 'p') { sendPvp(c.key, d); what = c.name + ' (PvP)'; }
+    else if (owner()) { if (hitLocal(c, d)) what = c.name; else note = ' (köprü eksik)'; }
+    else { sendMob(c.key, d); what = c.name; }
+  }
+  if (!what) {
+    if (!c && !m) return toast('⚔️ Yakında hedef yok: canavar, oyuncu ya da hayvana yaklaş');
+    return toast('⚔️ Vuramadım' + note + ': hedefe tam bak, 4 blok içinde ol');
+  }
+  let msg = '⚔️ ' + what + ' vuruldu';
+  if (held && GEAR.isGear && GEAR.isGear(held) && GEAR.wear && GEAR.wear(held, 1)) {
+    msg += ' · ' + (TYPES[held] ? TYPES[held].name : 'Eşya') + ' kırıldı!';
   }
   sfx.hit?.();
-  if (held && GEAR.isGear?.(held) && GEAR.wear?.(held, 1)) toast('💥 ' + (TYPES[held] ? TYPES[held].name : 'Eşya') + ' kırıldı!');
+  toast(msg);
 }
 
-// ---- Dinleyiciler: oda değişince eskisini kapatır ----
+// Firebase çocuk olaylarını dinler. Odaya girerken kalan eski kayıtlar işlenmez, silinir.
+function listen(path, onNew) {
+  const seen = new Set();
+  let first = true;
+  return onValue(ref(db, path), s => {
+    s.forEach(c => {
+      if (seen.has(c.key)) return;
+      seen.add(c.key);
+      remove(ref(db, path + '/' + c.key)).catch(() => {});
+      if (!first) onNew(c.val() || {});
+    });
+    first = false;
+  });
+}
+
 let roomKey = '', ownKey = '', unsubs = [], unsubOwn = null;
 function resubscribe() {
   const r = G.room;
-  const k = (r && !r.solo && r.code) ? r.code : '';
+  const k = (inRoom() && uid) ? r.code : '';
   if (k !== roomKey) {
     unsubs.forEach(u => u()); unsubs = [];
-    roomKey = k; plist = {}; pSeen.clear();
+    roomKey = k; plist = {}; pvpMeta = undefined;
     if (k) {
+      unsubs.push(onValue(ref(db, 'rooms/' + k + '/meta'), s => { pvpMeta = (s.val() || {}).pvp; }));
       unsubs.push(onValue(ref(db, 'rooms/' + k + '/players'), s => {
         const next = {};
         s.forEach(c => { if (c.key !== uid) next[c.key] = c.val() || {}; });
         plist = next;
       }));
-      unsubs.push(onValue(ref(db, 'rooms/' + k + '/phits/' + uid), s => {
-        s.forEach(c => {
-          const key = c.key, v = c.val();
-          if (pSeen.has(key)) return;
-          pSeen.add(key);
-          remove(ref(db, 'rooms/' + k + '/phits/' + uid + '/' + key)).catch(() => {});
-          if (v && Date.now() - (v.t || 0) < MAX_AGE) applyPvp(v);
-        });
-        if (pSeen.size > 200) pSeen.clear();
-      }));
+      unsubs.push(listen('rooms/' + k + '/phits/' + uid, v => applyPvp(v)));
     }
   }
-  // Yalnızca yönetici canavar vuruşlarını işler
-  const ok = (r && !r.solo && r.code && owner()) ? r.code : '';
+  const ok = (owner() && inRoom() && uid) ? r.code : '';
   if (ok !== ownKey) {
     if (unsubOwn) { unsubOwn(); unsubOwn = null; }
     ownKey = ok;
-    if (ok) unsubOwn = onValue(ref(db, 'rooms/' + ok + '/mhits'), s => {
-      s.forEach(c => {
-        const key = c.key, v = c.val();
-        if (mSeen.has(key)) return;
-        mSeen.add(key);
-        remove(ref(db, 'rooms/' + ok + '/mhits/' + key)).catch(() => {});
-        if (v && Date.now() - (v.t || 0) < MAX_AGE) applyMob(v.to, v.d);
-      });
-      if (mSeen.size > 200) mSeen.clear();
-    });
+    if (ok) unsubOwn = listen('rooms/' + ok + '/mhits', v => applyMob(v.to, v.d));
   }
 }
 setInterval(resubscribe, 1000);
 
-// Tanı (🐞 panelinde): hedef listesi ve uzak oyuncular
+// Tanı (🐞 panelinde): hangi bağlantı var, hangi hedefler görülüyor
 window.__combat = {
-  targets: () => candidates().map(c => c.kind + ':' + c.key),
-  players: () => Object.keys(plist)
+  swing,
+  info: () => ({
+    oda: G.room ? (G.room.solo ? 'solo' : G.room.code) : 'yok',
+    sahip: owner(),
+    pvpAktif: pvpOn(),
+    pvpLokal: G.room ? !!G.room.pvp : null,
+    pvpMeta: pvpMeta === undefined ? 'okunmadı' : !!pvpMeta,
+    hedefler: candidates().map(c => c.kind + ':' + c.key),
+    oyuncular: Object.keys(plist),
+    hayvanFindMob: typeof MOB.findMob === 'function',
+    hayvanHurtMob: typeof MOB.hurtMob === 'function',
+    joinerSendMobHit: !!(G.online && typeof G.online.sendMobHit === 'function'),
+    orumcekKopru: typeof SPD.hitSpiderObj === 'function',
+    zombiKopru: typeof UND.hitUndeadObj === 'function'
+  })
 };
