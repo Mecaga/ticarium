@@ -45,6 +45,7 @@ import * as content from './content.js';
 import { isFlat } from '../world/textures.js'; // ✨ Paket 22: Düz eşya kontrolü eklendi
 import { placeWood, toggleWood, isWood, isWoodToggle } from './woodvar.js';
 import { placeSign, editSign, isSign } from './sign.js';
+import { swing } from './combat.js';
 
 // Açlık puanları: et, elma, ekmek, pişmiş et, patates, havuç, domates, biber, soğan, çiğköfte vb.
 const FOOD = {
@@ -288,7 +289,7 @@ function milkCow(id) {
     const m = lookMob();
     if (!m || m.id !== id) return toast('Sağma yarıda kaldı');
     if (eco.inv[BUCKET] < 1) return;
-    take(BUCKET); give(190); sfx.splash(); drawHud();
+    take(BUCKET); give(N.SUT_KOVASI); sfx.splash(); drawHud();
     toast('🥛 Süt kovası doldu');
   }, 1500);
 }
@@ -518,7 +519,7 @@ export function placeBlock() {
   rebuild(); drawHud();
 }
 
-export function attack() {
+function attackOld() {
   const room = G.room;
   if (isDead() || uiOpen() || !room || P.ghost) return;
   const now = Date.now();
@@ -536,7 +537,7 @@ export function attack() {
   const has = isCreative() || (eco.inv[t] > 0);
   const tl = TOOLS[t];
   const isSword = !!tl && tl[0] === 'sword' && has;
-  
+
   // Hasar hesabı: Kılıçsa kılıç gücü, aletse hafif bonus, boş el/bloksa net 1 hasar!
   const bonus = isSword ? tl[1] : (tl ? 1 : 0);
   const finalDmg = 1 + bonus;
@@ -550,27 +551,27 @@ export function attack() {
     sendUndeadHit(dx, dy, dz, MOB_DMG + bonus);
   }
 
-  if (hitUndead(dx, dy, dz, MOB_DMG + bonus)) { 
-    sfx.hit(); 
-    if (isGear(t) && has) afterWear(t, isSword ? 1 : 2); 
-    return; 
+  if (hitUndead(dx, dy, dz, MOB_DMG + bonus)) {
+    sfx.hit();
+    if (isGear(t) && has) afterWear(t, isSword ? 1 : 2);
+    return;
   }
-  if (hitSpider(dx, dy, dz, MOB_DMG + finalDmg - 1)) { 
-    sfx.hit(); 
-    if (isGear(t) && has) afterWear(t, isSword ? 1 : 2); 
-    return; 
+  if (hitSpider(dx, dy, dz, MOB_DMG + finalDmg - 1)) {
+    sfx.hit();
+    if (isGear(t) && has) afterWear(t, isSword ? 1 : 2);
+    return;
   }
 
   const m = findMob(ex, ey, ez, dx, dy, dz, 4.5);
   const p = (o && room.pvp) ? o.findPlayer(ex, ey, ez, dx, dy, dz, 4.5) : null;
-  
+
   if (p && (!m || p.t <= m.t)) {
     o.hitPlayer(p.id, PVP_DMG + finalDmg - 1);
     sfx.hit();
     if (isGear(t) && has) afterWear(t, isSword ? 1 : 2);
     return toast('Vurdun!');
   }
-  
+
   if (m) {
     sfx.hit();
     const dmg = MOB_DMG + finalDmg - 1;
@@ -579,3 +580,6 @@ export function attack() {
     if (isGear(t) && has) afterWear(t, isSword ? 1 : 2);
   }
 }
+
+// ⚔️ ve F tuşu artık combat.js'teki vuruş sistemine gider
+export function attack() { swing(); }
