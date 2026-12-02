@@ -4,6 +4,7 @@ import { onChildAdded, onChildChanged, onChildRemoved, runTransaction, query, li
 import { set as setBlock, rebuild, TYPES, losBlocked } from '../world/world.js';
 import { P, knock } from '../entities/player.js';
 import { eco, net, clampRaw, priceOf } from '../game/economy.js';
+import { isCreative } from '../game/creative.js';
 import { hooks as ih, spawnItem, removeItem, clearItems } from '../entities/items.js';
 import { hurt, canHurt, hp } from '../entities/health.js';
 import { mhooks, spawnAnimals, applyRemote, hurtMob } from '../entities/mobs.js';
@@ -12,6 +13,7 @@ import { setPaint, removePaint } from '../world/paints.js';
 import { G } from '../core/state.js';
 import { mineHooks, makeCrack } from '../game/mining.js';
 import { showArmor } from '../entities/armorvis.js';
+import { showHand } from '../entities/handitem.js';
 
 const DMG = 4;
 const pvp = { on: false };
@@ -209,6 +211,7 @@ export function startOnline(sc, roomCode, opts = {}) {
       o.name = v.name || o.name;
       o.dead = !!v.dead;
       showArmor(o, v.arm);
+      showHand(o, v.h);
       o.sneak = !!v.sn;
       if (typeof v.x === 'number') {
         o.tx = v.x; o.ty = v.y; o.tz = v.z; o.tyaw = v.yaw || 0; o.tpitch = v.pitch || 0;
@@ -251,13 +254,14 @@ export function startOnline(sc, roomCode, opts = {}) {
 function sendPos() {
   if (!code || !uid) return;
   const r2 = n => Math.round(n * 100) / 100;
-  const d = { 
-    x: r2(P.x), 
-    y: r2(P.y), 
-    z: r2(P.z), 
-    yaw: r2(P.yaw), 
-    pitch: r2(P.pitch), 
+  const d = {
+    x: r2(P.x),
+    y: r2(P.y),
+    z: r2(P.z),
+    yaw: r2(P.yaw),
+    pitch: r2(P.pitch),
     arm: [eco.armor.head, eco.armor.chest, eco.armor.legs, eco.armor.feet].join(','),
+    h: (isCreative() || (eco.inv[eco.sel] || 0) > 0) ? eco.sel : 0,
     sn: P.sneak ? 1 : 0
   };
   const s = JSON.stringify(d);
@@ -368,7 +372,7 @@ export function updateOthers(dt) {
       if (o.crack) o.crack.show(o.mine.x, o.mine.y, o.mine.z, o.mine.s);
       if (o.swing <= 0) o.swing = 0.35;   // kazma sallar
     } else if (o.crack) o.crack.hide();
-    
+
     o.mesh.scale.y = o.sneak ? 0.88 : 1;
     if (hd) hd.position.z = o.sneak ? -0.12 : 0;
 
