@@ -147,9 +147,6 @@ const ctx = {
 };
 const N_TAS = 3;
 
-
-
-
 // ---- Komut tablosu ----
 const CMD = {};
 const usage = m => say('ℹ ' + m);   // yalnızca yazanın sohbetinde
@@ -403,8 +400,8 @@ document.addEventListener('keydown', e => {
 }, true);
 
 export function socialCmd(cmd) {
-  const w = String(cmd || '').trim().split(/\s+/)[0].toLowerCase();
+  const text = String(cmd || '').trim(), w = text.split(/\s+/)[0].toLowerCase();
   if (!CMD[w]) return null;
-  run(w);
+  run(text);
   return [];
-  }
+}
