@@ -42,13 +42,15 @@ function draw() {
   const mine = Object.keys(TYPES).map(Number).filter(t => (eco.inv[t] || 0) > 0);
   let h = '<div id="chBox"><h3>📦 Sandık</h3><small style="opacity:.7">Üstteki eşyaya dokun: çantana alırsın. Alttakine dokun: sandığa koyarsın. Herkes aynı sandığı görür.</small>';
   h += '<h4>Sandığın içi</h4><div class="chg">' + (Object.keys(cur).map(t => '<div class="chi" data-o="' + t + '">' + iconHTML(+t) + '<b>' + cnt(cur[t]) + '</b></div>').join('') || '<span style="opacity:.6;font-size:13px;padding:6px">Boş</span>') + '</div>';
-  h += '<h4>Çantan</h4><div class="chg">' + (mine.map(t => '<div class="chi" data-i="' + t + '">' + iconHTML(t) + '<b>' + eco.inv[t] + '</b></div>').join('') || '<span style="opacity:.6;font-size:13px;padding:6px">Boş</span>') + '</div>';
+  if (isCreative()) h += '<h4>🎨 Yaratıcı mod: sadece içeriği görürsün</h4>';
+  else h += '<h4>Çantan</h4><div class="chg">' + (mine.map(t => '<div class="chi" data-i="' + t + '">' + iconHTML(t) + '<b>' + eco.inv[t] + '</b></div>').join('') || '<span style="opacity:.6;font-size:13px;padding:6px">Boş</span>') + '</div>';
   h += '<div class="chq">Her dokunuşta: ' + [1, 8, 64].map(q => '<button data-q="' + q + '" class="' + (q === qty ? 'on' : '') + '">' + q + '</button>').join('') + '</div>';
   h += '<button class="chx" data-x="1">Kapat</button></div>';
   el.innerHTML = h;
 }
 
 function put(t) {
+  if (isCreative()) return toast('Yaratıcı modda eşya taşınmaz, sadece görürsün');
   if (cur[t] === undefined && Object.keys(cur).length >= 27) return toast('Sandık dolu');
   const n = Math.min(qty, eco.inv[t] || 0);
   if (n < 1) return;
@@ -58,6 +60,7 @@ function put(t) {
 }
 
 function take(t) {
+  if (isCreative()) return toast('Yaratıcı modda eşya taşınmaz, sadece görürsün');
   if (cur[t] === undefined) return;
   if (isGear(t)) {
     for (let k = 0; k < qty && cur[t].length; k++) {
@@ -86,7 +89,6 @@ el.addEventListener('click', e => {
 });
 
 export function openChest(p) {
-  if (isCreative()) return toast('Yaratıcı modda sandık gerekmez');
   if (!canStore()) return toast('Sandık sadece kayıtlı dünyada çalışır');
   pos = p.slice(0, 3); open = true; cur = {};
   el.style.display = 'flex';
