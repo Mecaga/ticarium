@@ -1,6 +1,7 @@
 import { G } from '../core/state.js';
 import { sfx } from '../core/sound.js';
 import { runCommand } from '../game/commands.js';
+import { socialCmd } from '../game/social.js';
 
 const st = document.createElement('style');
 st.textContent = `
@@ -74,6 +75,8 @@ function send() {
   if (!text) return;
   if (text[0] === '/') {   // komutlar sohbete gitmez
     inp.value = '';
+    const sc = socialCmd(text);
+    if (sc) return;   // social.js komutu kendisi çalıştırdı
     runCommand(text).forEach(t => addChat({ name: 'ⓘ', text: t, mine: false, live: true, sys: true }));
     return;
   }
@@ -107,3 +110,5 @@ export function initChat() {
     if (e.key === 'Escape') toggleChat();
   });
 }
+
+window.__chatLocal = msg => addChat({ name: 'ⓘ', text: String(msg), mine: false, live: true, sys: true });
