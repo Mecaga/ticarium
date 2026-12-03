@@ -1,3 +1,4 @@
+// DOSYA: js/main.js
 import { eco, startPriceTicker } from './game/economy.js';
 import { generate, initRender, rebuild, updateTarget, isWater, updateChunks, chunksReady, get, target } from './world/world.js';
 import { P, updatePlayer, jump } from './entities/player.js';
