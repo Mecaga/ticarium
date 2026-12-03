@@ -3,6 +3,7 @@ import { eco } from './economy.js';
 import { TYPES } from '../world/world.js';
 import { hp, healFull } from '../entities/health.js';
 import { drawHud } from '../ui/ui.js';
+import { syncLayout } from './inventory.js';
 
 const mode = { creative: false, saved: null, dur: null };
 export const isCreative = () => mode.creative;
@@ -16,6 +17,7 @@ export function setCreative(on) {
     for (const t in TYPES) eco.inv[t] = 64;
     hp.god = true;
     healFull();
+    mode.creative = true;
   } else {
     // Geri dönüş: gerçek çanta ve dayanıklılıklar yüklenir, elde olmayan eşya kalmaz
     for (const t in TYPES) eco.inv[t] = (mode.saved && mode.saved[t]) || 0;
@@ -24,8 +26,9 @@ export function setCreative(on) {
     hp.god = false;
     eco.layout = null;   // yerleşim sıfırlanır, syncLayout eşyaları ilk boş slota dizer
     eco.sel = eco.hotbar[eco.hsel];
+    mode.creative = false;
+    syncLayout();
   }
-  mode.creative = on;
   drawHud();
 }
 
