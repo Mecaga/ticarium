@@ -1,3 +1,4 @@
+// DOSYA: js/ui/ui.js
 import { TYPES } from '../world/world.js';
 import { iconURL } from '../world/textures.js';
 import { eco, sell, buy, priceOf, buyCost } from '../game/economy.js';
@@ -44,10 +45,15 @@ export function drawHud() {
     d.className = 'slot' + (i === eco.hsel ? ' sel' : '');
     const cnt = eco.inv[t] || 0;
     const have = cre || cnt > 0;
-    const label = cre ? '∞' : (isGear(t) && cnt <= 1 ? '' : cnt);
-    d.innerHTML = iconHTML(t) + '<b>' + label + '</b>' + durBarHTML(t, 0);
-    if (!have) d.style.opacity = 0.5;
-    const pick = e => { e.preventDefault(); e.stopPropagation(); eco.hsel = i; eco.sel = t; drawHud(); toast(TYPES[t].name); };
+    if (have) {
+      const label = cre ? '∞' : (isGear(t) && cnt <= 1 ? '' : cnt);
+      d.innerHTML = iconHTML(t) + '<b>' + label + '</b>' + durBarHTML(t, 0);
+    }
+    const pick = e => {
+      e.preventDefault(); e.stopPropagation();
+      eco.hsel = i; eco.sel = t; drawHud();
+      if (have) toast(TYPES[t].name);
+    };
     d.addEventListener('touchstart', pick, { passive: false });
     d.addEventListener('mousedown', pick);
     hb.appendChild(d);
