@@ -221,7 +221,39 @@ function boom(x, y, z) {
   }
   sfx.hit(); rebuild();
 }
-function fuse(x, y, z, sec) { setTimeout(() => boom(x, y, z), sec * 1000); }
+
+function fuse(x, y, z, sec) {
+  if (G.scene) {
+    const box = new THREE.Mesh(new THREE.BoxGeometry(1.02, 1.02, 1.02),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, fog: false }));
+    box.position.set(x + 0.5, y + 0.5, z + 0.5);
+    G.scene.add(box);
+    const sparks = [];
+    for (let i = 0; i < 6; i++) {
+      const s = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.08),
+        new THREE.MeshBasicMaterial({ color: 0xffc040, fog: false }));
+      G.scene.add(s); sparks.push(s);
+    }
+    const t0 = performance.now();
+    const iv = setInterval(() => {
+      const el = (performance.now() - t0) / 1000;
+      if (el >= sec || get(x, y, z) !== N.TNT) {
+        clearInterval(iv);
+        G.scene.remove(box); sparks.forEach(s => G.scene.remove(s));
+        return;
+      }
+      const on = Math.floor(el * 4) % 2 === 0;
+      box.material.color.setHex(on ? 0xffffff : 0xff3020);
+      const k = 1 + el * 0.04;
+      box.scale.setScalar(k);
+      sparks.forEach((s, i) => {
+        const a = el * 9 + i * 1.05, r = 0.25 + (el * 3 + i * 0.3) % 0.4;
+        s.position.set(x + 0.5 + Math.cos(a) * r, y + 1.1 + (el * 2.5 + i * 0.2) % 0.7, z + 0.5 + Math.sin(a) * r);
+      });
+    }, 50);
+  }
+  setTimeout(() => boom(x, y, z), sec * 1000);
+}
 
 // Çakmaktaşı ile TNT'ye bakıp Koy: 3 sn sonra patlar
 export function useFlint(tb) {
