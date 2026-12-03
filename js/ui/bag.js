@@ -1,3 +1,4 @@
+// DOSYA: js/ui/bag.js
 import { TYPES, CATS } from '../world/world.js';
 import { eco } from '../game/economy.js';
 import { drawHud, iconHTML, toast, durBarHTML } from './ui.js';
@@ -106,9 +107,12 @@ function draw() {
     }
     h += '<button class="craftBtn" data-craft="1">🔨 Üretim (2x2)</button>';
   }
-  h += '<h3>Hızlı slotlar</h3><div id="bagSlots">' + eco.hotbar.map((t, i) =>
-    '<div class="hs' + (i === eco.hsel ? ' act' : '') + '" data-i="' + i + '">' + iconHTML(t) +
-    '<b>' + (cre ? '∞' : ((eco.inv[t] || 0) > 1 ? eco.inv[t] : '')) + '</b>' + durBarHTML(t, 0) + '</div>').join('') + '</div></div>';
+  h += '<h3>Hızlı slotlar</h3><div id="bagSlots">' + eco.hotbar.map((t, i) => {
+    const cnt = eco.inv[t] || 0;
+    const have = cre || cnt > 0;
+    return '<div class="hs' + (i === eco.hsel ? ' act' : '') + '" data-i="' + i + '">' +
+      (have ? iconHTML(t) + '<b>' + (cre ? '∞' : (cnt > 1 ? cnt : '')) + '</b>' + durBarHTML(t, 0) : '') + '</div>';
+  }).join('') + '</div></div>';
   const keep = bag.querySelector('#bagScroll');
   const top = keep ? keep.scrollTop : 0;   // sekmeyi değiştirmeden yenilenince kaydırma yeri korunur
   bag.innerHTML = h;
