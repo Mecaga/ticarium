@@ -1,3 +1,4 @@
+// DOSYA: js/game/inventory.js
 import { eco } from './economy.js';
 import { TYPES } from '../world/world.js';
 import { isCreative } from './creative.js';
@@ -35,6 +36,7 @@ export function addItem(t, n = 1, d) {
     for (let k = 0; k < a; k++) l.push(d != null ? d : MAXDUR[t]);
   }
   eco.inv[t] = cur + a;
+  if (a > 0 && !isCreative()) syncLayout();
   return a;
 }
 
