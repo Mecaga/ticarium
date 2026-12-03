@@ -1,3 +1,4 @@
+// DOSYA: js/game/fishing.js
 import { N } from '../world/idtable.js';
 import { TYPES, CATS, get, set, rebuild, wtarget, WATER } from '../world/world.js';
 import { addFlat } from '../world/textures.js';
@@ -132,21 +133,92 @@ function tick() {
 }
 requestAnimationFrame(tick);
 
-// ---- TNT: çakmaktaşıyla yakılır, 3 sn sonra patlar, yanındaki TNT'leri de tetikler ----
+// ---- TNT: çakmaktaşıyla yakılır, 3 sn sonra patlar. Komşu TNT itilir ve zincirleme patlar ----
 const commit = (x, y, z, t) => { recordChange(x, y, z, t); if (G.online) G.online.sendBlock(x, y, z, t); };
+const fx = [];   // aktif görsel efektler
+
+function addBlast(x, y, z) {
+  if (!G.scene) return;
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 10),
+    new THREE.MeshBasicMaterial({ color: 0xffa020, transparent: true, opacity: 0.85, fog: false }));
+  ball.position.set(x + 0.5, y + 0.5, z + 0.5);
+  G.scene.add(ball);
+  const puffs = [];
+  for (let i = 0; i < 14; i++) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.25, 0.25),
+      new THREE.MeshBasicMaterial({ color: i % 2 ? 0x555555 : 0xffd060, transparent: true, opacity: 0.9, fog: false }));
+    m.position.copy(ball.position);
+    m.userData.v = new THREE.Vector3((Math.random() - 0.5) * 6, Math.random() * 5, (Math.random() - 0.5) * 6);
+    G.scene.add(m); puffs.push(m);
+  }
+  fx.push({ t: 0, ball, puffs });
+}
+function addFlying(x, y, z, dx, dz) {   // itilen TNT: havada uçan kutu
+  if (!G.scene) return null;
+  const m = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.9, 0.9), new THREE.MeshLambertMaterial({ color: 0xd03030 }));
+  m.position.set(x + 0.5, y + 0.5, z + 0.5);
+  G.scene.add(m);
+  const f = { t: 0, fly: true, m, v: new THREE.Vector3(dx * 5, 5, dz * 5) };
+  fx.push(f);
+  return f;
+}
+(function loop(prev) {
+  requestAnimationFrame(now => {
+    const dt = Math.min(0.1, (now - prev) / 1000);
+    for (let i = fx.length - 1; i >= 0; i--) {
+      const e = fx[i]; e.t += dt;
+      if (e.fly) {
+        e.v.y -= 14 * dt;
+        e.m.position.addScaledVector(e.v, dt);
+        e.m.rotation.x += dt * 5; e.m.rotation.z += dt * 4;
+        if (e.t > 0.5 && e.done) { G.scene.remove(e.m); fx.splice(i, 1); }
+        continue;
+      }
+      const k = e.t / 0.6;
+      e.ball.scale.setScalar(0.5 + k * 3.2);
+      e.ball.material.opacity = Math.max(0, 0.85 - k);
+      for (const p of e.puffs) {
+        p.position.addScaledVector(p.userData.v, dt);
+        p.userData.v.y -= 6 * dt;
+        p.material.opacity = Math.max(0, 0.9 - k);
+      }
+      if (k >= 1) {
+        G.scene.remove(e.ball);
+        e.puffs.forEach(p => G.scene.remove(p));
+        fx.splice(i, 1);
+      }
+    }
+    loop(now);
+  });
+})(performance.now());
+
 function boom(x, y, z) {
   if (get(x, y, z) !== N.TNT) return;
   set(x, y, z, 0); commit(x, y, z, 0);
+  addBlast(x, y, z);
   const R = 3;
   for (let dx = -R; dx <= R; dx++) for (let dy = -R; dy <= R; dy++) for (let dz = -R; dz <= R; dz++) {
     if (dx * dx + dy * dy + dz * dz > R * R + 1) continue;
     const bx = x + dx, by = y + dy, bz = z + dz, t = get(bx, by, bz);
     if (!t || t === N.KATMAN_KAYASI || t === N.OBSIDIYEN) continue;
-    if (t === N.TNT) { fuse(bx, by, bz, 0.4); continue; }
+    if (t === N.TNT) {
+      // Komşu TNT: bloktan kalkar, patlamadan uzağa fırlar, 0,5-1,2 sn sonra patlar
+      set(bx, by, bz, 0); commit(bx, by, bz, 0);
+      const l = Math.hypot(dx, dz) || 1, f = addFlying(bx, by, bz, dx / l, dz / l);
+      setTimeout(() => {
+        if (f) f.done = true;
+        const px = Math.round(bx + (dx / l) * 2), pz = Math.round(bz + (dz / l) * 2);
+        set(px, by, pz, N.TNT); boom(px, by, pz);
+      }, 500 + Math.random() * 700);
+      continue;
+    }
     set(bx, by, bz, 0); commit(bx, by, bz, 0);
   }
   const d = Math.hypot(P.x - x, P.y - y, P.z - z);
-  if (d < 6) hurt(Math.round((6 - d) * 2), { name: 'TNT' });
+  if (d < 6) {
+    hurt(Math.round((6 - d) * 2), { name: 'TNT' });
+    P.kx += (P.x - x) / (d || 1) * 6; P.kz += (P.z - z) / (d || 1) * 6; P.vy = Math.max(P.vy, 5);
+  }
   sfx.hit(); rebuild();
 }
 function fuse(x, y, z, sec) { setTimeout(() => boom(x, y, z), sec * 1000); }
