@@ -1,3 +1,4 @@
+// DOSYA: js/game/actions.js
 import { N } from '../world/idtable.js';
 import {
   get, set, rebuild, target, prev, wtarget, stgt, waterLvl, TYPES, H, inBounds, eachBlock, ph,
@@ -429,8 +430,12 @@ export function placeBlock() {
   if (isCasting() && eco.sel === N.OLTA) return useRod();
 
   // 1. Önce masaya, fırına, sandığa, kapıya, yatağa veya şaltere tıklama kontrolü
-  if (isBook(eco.sel)) { if (P.sneak) openBook(eco.sel); return; }
-  if (isEgg(eco.sel)) return useEgg(eco.sel);
+  if (isBook(eco.sel)) {
+    if (!isCreative() && (eco.inv[eco.sel] || 0) < 1) return toast('Kitap yok');
+    if (P.sneak) openBook(eco.sel);
+    return;
+  }
+  if (isEgg(eco.sel) && (isCreative() || (eco.inv[eco.sel] || 0) > 0)) return useEgg(eco.sel);
   if (target) {
     const tb = get(target[0], target[1], target[2]);
     if (tb === CRAFT) return openCraft(3);
