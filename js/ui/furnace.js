@@ -1,3 +1,4 @@
+// DOSYA: js/ui/furnace.js
 import { N } from '../world/idtable.js';
 import { eco } from '../game/economy.js';
 import { TYPES } from '../world/world.js';
@@ -77,6 +78,7 @@ function draw() {
 }
 
 function put(slot) {
+  if (isCreative()) return toast('Yaratıcı modda eşya taşınmaz');
   if (!sel) {
     const c = F[slot];
     if (!c) return;
@@ -99,6 +101,7 @@ function put(slot) {
 }
 
 function takeOut() {
+  if (isCreative()) return toast('Yaratıcı modda eşya taşınmaz');
   const o = F.out;
   if (!o) return;
   if (!canAdd(o.t, o.n)) return toast('🎒 Çanta dolu');
@@ -122,7 +125,6 @@ el.addEventListener('click', e => {
 const dat = f => ({ inp: f.inp || null, fuel: f.fuel || null, out: f.out || null, burn: f.burn || 0, prog: f.prog || 0, ts: Date.now() });
 
 export async function openFurnace(p) {
-  if (isCreative()) return toast('Yaratıcı modda ocak gerekmez');
   if (!canStore()) return toast('Ocak sadece kayıtlı dünyada çalışır');
   fpos = p.slice(0, 3);
   const d = await loadAt('f', fpos);
