@@ -431,7 +431,7 @@ export function placeBlock() {
 
   // 1. Önce masaya, fırına, sandığa, kapıya, yatağa veya şaltere tıklama kontrolü
   if (isBook(eco.sel)) {
-    if (!isCreative() && (eco.inv[eco.sel] || 0) < 1) return toast('Kitap yok');
+    if (!isCreative() && (eco.inv[eco.sel] || 0) < 1) return;
     if (P.sneak) openBook(eco.sel);
     return;
   }
