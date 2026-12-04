@@ -1,7 +1,9 @@
+// DOSYA: js/game/weather.js
 import { G } from '../core/state.js';
 import { P } from '../entities/player.js';
 import { db, ref, update, onValue } from '../core/firebase.js';
-import { eachBlock, set, rebuild, surfaceY, CROP_MIN, CROP_MAX, VCROP_MIN, VCROP_MAX } from '../world/world.js';
+import { N } from '../world/idtable.js';
+import { eachBlock, get, set, rebuild, surfaceY, SNOW_H, CROP_MIN, CROP_MAX, VCROP_MIN, VCROP_MAX } from '../world/world.js';
 import { hurt, isDead } from '../entities/health.js';
 import { recordChange } from './progress.js';
 import { isCreative } from './creative.js';
@@ -96,22 +98,25 @@ function ensureRain() {
   G.scene.add(rainLines);
   for (let i = 0; i < DROPS; i++) { resetDrop(i); oy[i] -= Math.random() * 18; }
 }
+const isCold = () => P.y >= SNOW_H - 1;
 function updateRain(dt) {
   if (!G.scene) return;
   const want = kind >= 1 && !!G.room;
   if (!rainLines) { if (!want) return; ensureRain(); }
   rainLines.visible = want;
   if (!want) return;
-  const storm = kind === 2, speed = storm ? 24 : 15, wind = storm ? 5 : 0.8;
-  rainMat.opacity = storm ? 0.7 : 0.5;
+  const cold = isCold(), storm = kind === 2;
+  const speed = cold ? 3.2 : (storm ? 24 : 15), wind = cold ? 0.9 : (storm ? 5 : 0.8), len = cold ? 0.14 : 0.7;
+  rainMat.color.setHex(cold ? 0xffffff : 0xbcd6f5);
+  rainMat.opacity = cold ? 0.9 : (storm ? 0.7 : 0.5);
   const a = rainGeo.attributes.position.array;
   for (let i = 0; i < DROPS; i++) {
     oy[i] -= speed * dt;
     ox[i] += wind * dt;
     if (oy[i] < -4 || Math.abs(ox[i]) > 14 || Math.abs(oz[i]) > 14) resetDrop(i);
     const x = P.x + ox[i], y = P.y + oy[i], z = P.z + oz[i], k = i * 6;
-    a[k] = x; a[k + 1] = y + 0.7; a[k + 2] = z;           // üst uç
-    a[k + 3] = x - wind * 0.05; a[k + 4] = y; a[k + 5] = z; // alt uç (rüzgârda eğik)
+    a[k] = x; a[k + 1] = y + len; a[k + 2] = z;
+    a[k + 3] = x - wind * 0.03; a[k + 4] = y; a[k + 5] = z;
   }
   rainGeo.attributes.position.needsUpdate = true;
 }
@@ -190,3 +195,30 @@ let last = performance.now();
   if (bolt) { boltT -= dt; if (boltT <= 0) clearBolt(); }
   if (kind === 2 && G.room && now > nextBolt) { strike(); nextBolt = now + 5000 + Math.random() * 9000; }
 })(last);
+
+// Kar birikmesi ve erimesi. Yalnızca yönetici hesaplar, bloklar normal yoldan herkese gider.
+const commitSnow = (x, y, z, t) => { set(x, y, z, t); recordChange(x, y, z, t); if (G.online) G.online.sendBlock(x, y, z, t); };
+const LAYER = t => t >= N.KAR_1 && t <= N.KAR_3;
+const BASE = new Set([N.CIM, N.TOPRAK, N.TAS, N.KAR, N.YAPRAK, N.HUS_YAPRAK, N.KUM]);
+
+function snowTick() {
+  if (!G.room || !owner()) return;
+  let changed = 0;
+  const tries = kind >= 1 ? 14 : 5;
+  for (let i = 0; i < tries; i++) {
+    const x = Math.floor(P.x + (Math.random() * 2 - 1) * 18), z = Math.floor(P.z + (Math.random() * 2 - 1) * 18);
+    const y = surfaceY(x, z);
+    if (y < 0) continue;
+    const t = get(x, y, z);
+    if (kind >= 1) {                                   // yağış: soğuk yerde biriktir
+      if (y < SNOW_H - 1) continue;
+      if (LAYER(t)) { if (t < N.KAR_3) { commitSnow(x, y, z, t + 1); changed++; } }
+      else if (BASE.has(t) && get(x, y + 1, z) === 0) { commitSnow(x, y + 1, z, N.KAR_1); changed++; }
+    } else if (LAYER(t) && Math.random() < 0.5) {      // açık hava: erit
+      commitSnow(x, y, z, t === N.KAR_1 ? 0 : t - 1);
+      changed++;
+    }
+  }
+  if (changed) rebuild(4);
+}
+setInterval(snowTick, 3000);
