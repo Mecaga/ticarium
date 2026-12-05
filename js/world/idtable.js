@@ -1,3 +1,4 @@
+// DOSYA: js/world/idtable.js
 // MERKEZİ NUMARA TABLOSU (sürüm 2: eşya numaraları yeniden düzenlendi)
 // Blok numaraları (1-255) değişmedi: dünya kayıtları ve sabit sayılar bunlara bağlı.
 // Eşya numaraları (256+) kategori aralıklarında. Yerde durmayan her şey 256 ve üstünde.
@@ -19,7 +20,7 @@ export const N = {
   TAHTA: 60, CALISMA_MASASI: 62,
 
   // ---- Blok: kil ve ocak ----
-  KIL_BLOK: 72, OCAK: 80,
+  KIL_BLOK: 72, OCAK: 80, MESALE: 126,
 
   // ---- Blok: çit, tabela, tuzak kapı, köşeli merdiven (117-139) ----
   CIT_MESE: 117, CIT_HUS: 118, CIT_SPRUCE: 119,
