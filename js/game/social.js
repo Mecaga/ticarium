@@ -1,3 +1,4 @@
+// DOSYA: js/game/social.js
 import { db, ref, get as fbGet, set as fbSet, update, remove, onValue } from '../core/firebase.js';
 import { uid, userName } from '../core/auth.js';
 import { G } from '../core/state.js';
@@ -44,7 +45,7 @@ function shout(msg) {
 
 // ---- Ağ ----
 function send(to, msg) {
-  fbSet(ref(db, rk('cmd/' + to)), { ...msg, t: Date.now() })
+  fbSet(ref(db, rk('cmd/' + to)), { ...msg, ts: Date.now() })
     .catch(() => say('⚠ Komut gönderilemedi (Firebase kuralını kontrol et)'));
 }
 let cache = [], cacheT = 0;
@@ -341,10 +342,10 @@ function startTp(x, y, z) {
 // ---- Gelen komutlar ----
 let lastT = 0, subKey = '', unsubCmd = null;
 function handle(k, v) {
-  if (!v || v.t === lastT) return;
-  lastT = v.t;
+  if (!v || v.ts === lastT) return;
+  lastT = v.ts;
   remove(ref(db, 'rooms/' + k + '/cmd/' + uid)).catch(() => {});
-  if (Date.now() - (v.t || 0) > 15000) return;
+  if (Date.now() - (v.ts || 0) > 15000) return;
   if (v.k === 'kil') hurt(9999, { name: 'Komut' });
   else if (v.k === 'hg') big('Hoşgeldin reis 😎');
   else if (v.k === 'duyuru') { big(String(v.m || '')); say('📢 ' + v.m); }
