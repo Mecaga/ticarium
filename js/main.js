@@ -57,6 +57,7 @@ import './game/stairs.js'; // 🪜 Basamak ve Merdiven Modülü
 import './game/woodvar.js';
 import './game/extra_blocks.js';
 import './game/undead.js'; // 🧟 Zombi ve İskelet Modülü (Paket 17)
+import './game/torch.js';
 
 // Admin Paneli ve Oda Sahibi GM Modülü
 import './ui/admin.js';
