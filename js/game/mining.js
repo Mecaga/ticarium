@@ -64,6 +64,9 @@ for (let i = N.MOR_YUN; i <= N.BEYAZ_YUN; i++) HARD[i] = [1.2, null, 0];
 for (let i = 170; i <= 172; i++) HARD[i] = [0.3, 'shovel', 0];
 for (let i = 240; i <= 255; i++) HARD[i] = [1.5, 'axe', 0];
 HARD[N.MESALE] = [0.05, null, 0];
+HARD[N.KAKTUS] = [0.6, null, 0];
+HARD[N.BUZ] = [0.8, 'pick', 0];
+HARD[N.CAMUR] = [0.8, 'shovel', 0];
 
 // Blok sertliği (aletin aşınıp aşınmayacağına karar vermek için)
 export const hardTime = t => (HARD[t] || [1])[0];
