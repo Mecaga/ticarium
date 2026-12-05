@@ -1,3 +1,4 @@
+// DOSYA: js/game/mining.js
 import { N } from '../world/idtable.js';
 import { target, get, BEDROCK } from '../world/world.js';
 import { hash } from '../world/textures.js';
@@ -62,6 +63,7 @@ for (let i = 204; i <= 235; i++) HARD[i] = [0.05, null, 0];
 for (let i = N.MOR_YUN; i <= N.BEYAZ_YUN; i++) HARD[i] = [1.2, null, 0];
 for (let i = 170; i <= 172; i++) HARD[i] = [0.3, 'shovel', 0];
 for (let i = 240; i <= 255; i++) HARD[i] = [1.5, 'axe', 0];
+HARD[N.MESALE] = [0.05, null, 0];
 
 // Blok sertliği (aletin aşınıp aşınmayacağına karar vermek için)
 export const hardTime = t => (HARD[t] || [1])[0];
