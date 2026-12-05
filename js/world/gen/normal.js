@@ -1,9 +1,16 @@
+// DOSYA: js/world/gen/normal.js
 import { N } from '../idtable.js';
 import { hash } from '../textures.js';
 import { BEDROCK, OBSIDIAN, LAVA, WATER, TALL } from '../defs.js';
+
 export function genNormal(c, X) {
   const { b, put, trees, x0, z0, CW, H, SEA, SNOW_H, seed, heightAt, oreAt, ruinAt, ruinCells, treeAt, treeCells, flowerAt, grassAt } = X;
   const hs = new Int16Array(CW * CW);
+  // Biyom: yumuşak sıcaklık gürültüsü. 0 normal, 1 çöl, 2 tundra, 3 bataklık
+  const biome = (x, z) => {
+    const t = hash(Math.floor(x / 48), Math.floor(z / 48), seed + 90);
+    return t < 0.18 ? 1 : t < 0.32 ? 2 : t < 0.42 ? 3 : 0;
+  };
   for (let lz = 0; lz < CW; lz++) for (let lx = 0; lx < CW; lx++) {
     const x = x0 + lx, z = z0 + lz, h = heightAt(x, z);
     hs[lz * CW + lx] = h;
@@ -11,8 +18,18 @@ export function genNormal(c, X) {
       let t;
       if (y === 0) t = BEDROCK;
       else if (y === 1 && hash(x, z, seed + 17) < 0.5) t = BEDROCK;
-      else if (y === h) t = h <= SEA ? N.KUM : h >= SNOW_H ? N.KAR : N.CIM;
-      else if (y >= h - 2) t = h <= SEA ? ((y === h - 2 && hash(x, z, seed + 40) < 0.5) ? N.KIL_BLOK : N.KUM) : N.TOPRAK; // 🧱 Paket 15: Su/göl tabanında kumun altında kil bloğu oluşumu
+      else if (y === h) {
+        const bm = biome(x, z);
+        t = h <= SEA ? (bm === 2 ? N.BUZ : N.KUM)
+          : h >= SNOW_H || bm === 2 ? N.KAR
+          : bm === 1 ? N.KUM
+          : bm === 3 && h <= SEA + 2 ? N.CAMUR : N.CIM;
+      }
+      else if (y >= h - 2) {
+        const bm = biome(x, z);
+        t = h <= SEA ? ((y === h - 2 && hash(x, z, seed + 40) < 0.5) ? N.KIL_BLOK : N.KUM)
+          : bm === 1 ? N.KUM : N.TOPRAK; // 🧱 Paket 15: Su/göl tabanında kumun altında kil bloğu oluşumu
+      }
       else {
         t = N.TAS;
         if (y >= 2 && y <= h - 3) {
@@ -34,13 +51,21 @@ export function genNormal(c, X) {
   }
   const list = [];
   for (let x = x0 - 2; x <= x0 + CW + 1; x++) for (let z = z0 - 2; z <= z0 + CW + 1; z++) {
-    const tr = treeAt(x, z);
+    const tr = biome(x, z) === 1 ? 0 : treeAt(x, z);
     if (tr) list.push(treeCells(x, heightAt(x, z) + 1, z, tr === 2));
   }
   trees(list);
   for (let lz = 0; lz < CW; lz++) for (let lx = 0; lx < CW; lx++) {
     const h = hs[lz * CW + lx];
     if (h <= SEA || h >= SNOW_H || h + 1 >= H) continue;
+    const bm = biome(x0 + lx, z0 + lz);
+    if (bm === 1) {   // çölde seyrek kaktüs
+      if (b[(h * CW + lz) * CW + lx] === N.KUM && hash(x0 + lx, z0 + lz, seed + 91) < 0.012) {
+        for (let k = 0; k < 2 + (hash(lx, lz, seed + 92) < 0.4 ? 1 : 0); k++) if (h + 1 + k < H) b[((h + 1 + k) * CW + lz) * CW + lx] = N.KAKTUS;
+      }
+      continue;
+    }
+    if (bm === 2) continue;
     const ix = ((h + 1) * CW + lz) * CW + lx;
     if (b[ix] !== 0 || b[(h * CW + lz) * CW + lx] !== N.CIM) continue;
     const f = flowerAt(x0 + lx, z0 + lz);
