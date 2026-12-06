@@ -31,3 +31,13 @@ export function showHand(o, id) {
   arm.add(mesh);
   o.handMesh = mesh;
 }
+
+const shGeo = new THREE.BoxGeometry(0.06, 0.42, 0.34), shMat = new THREE.MeshLambertMaterial({ color: 0x9a7040 });
+export function showShield(o, code) {
+  const arm = o.mesh && o.mesh.userData && o.mesh.userData.armL;
+  if (!arm) return;
+  if (!code) { if (o.shMesh) { arm.remove(o.shMesh); o.shMesh = null; } return; }
+  if (!o.shMesh) { o.shMesh = new THREE.Mesh(shGeo, shMat); arm.add(o.shMesh); }
+  o.shMesh.position.set(code === 2 ? 0.0 : -0.1, -0.6, code === 2 ? -0.28 : 0);
+  o.shMesh.rotation.y = code === 2 ? Math.PI / 2 : 0;
+}
