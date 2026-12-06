@@ -13,7 +13,8 @@ import { setPaint, removePaint } from '../world/paints.js';
 import { G } from '../core/state.js';
 import { mineHooks, makeCrack } from '../game/mining.js';
 import { showArmor } from '../entities/armorvis.js';
-import { showHand } from '../entities/handitem.js';
+import { showHand, showShield } from '../entities/handitem.js';
+import { shieldCode } from '../game/shield.js';
 
 const DMG = 4;
 const pvp = { on: false };
@@ -212,6 +213,7 @@ export function startOnline(sc, roomCode, opts = {}) {
       o.dead = !!v.dead;
       showArmor(o, v.arm);
       showHand(o, v.h);
+      showShield(o, v.sh || 0);
       o.sneak = !!v.sn;
       if (typeof v.x === 'number') {
         o.tx = v.x; o.ty = v.y; o.tz = v.z; o.tyaw = v.yaw || 0; o.tpitch = v.pitch || 0;
@@ -262,7 +264,8 @@ function sendPos() {
     pitch: r2(P.pitch),
     arm: [eco.armor.head, eco.armor.chest, eco.armor.legs, eco.armor.feet].join(','),
     h: (isCreative() || (eco.inv[eco.sel] || 0) > 0) ? eco.sel : 0,
-    sn: P.sneak ? 1 : 0
+    sn: P.sneak ? 1 : 0,
+    sh: shieldCode()
   };
   const s = JSON.stringify(d);
   if (s === last) return;
