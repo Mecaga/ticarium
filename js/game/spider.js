@@ -38,17 +38,32 @@ const ob = new THREE.Group();
 let spiders = [];
 const night = () => { const hr = (gamePhase() * 24 + 6) % 24; return hr >= 18 || hr < 6; };
 function mk(x, y, z) {
-  const g = new THREE.Group(), m = new THREE.MeshLambertMaterial({ color: 0x2a2a2e }), e = new THREE.MeshBasicMaterial({ color: 0xff2020 });
-  const b = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.4, 0.9), m); b.position.y = 0.35; g.add(b);
-  const h = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.35, 0.4), m); h.position.set(0, 0.4, -0.6); g.add(h);
-  for (const s of [-0.1, 0.1]) { const k = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.04), e); k.position.set(s, 0.45, -0.82); g.add(k); }
+  const g = new THREE.Group();
+  const m = new THREE.MeshLambertMaterial({ color: 0x2a2a2e }), m2 = new THREE.MeshLambertMaterial({ color: 0x3a1a1a });
+  const e = new THREE.MeshBasicMaterial({ color: 0xff2020 });
+  const bx = (w, h, d, mt, px, py, pz, p = g) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mt); b.position.set(px, py, pz); p.add(b); return b; };
+  bx(0.7, 0.45, 0.9, m, 0, 0.45, 0.35);          // karın
+  bx(0.45, 0.3, 0.45, m2, 0, 0.4, -0.2);         // gövde
+  bx(0.4, 0.34, 0.4, m, 0, 0.42, -0.58);         // kafa
+  for (const s of [-0.12, 0.12]) { bx(0.1, 0.1, 0.04, e, s, 0.5, -0.8); bx(0.06, 0.06, 0.04, e, s * 1.9, 0.44, -0.79); }
+  bx(0.06, 0.16, 0.06, m2, -0.08, 0.28, -0.78); bx(0.06, 0.16, 0.06, m2, 0.08, 0.28, -0.78);
+  g.userData.legs = [];
   for (let i = 0; i < 4; i++) for (const s of [-1, 1]) {
-    const l = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.06, 0.06), m);
-    l.position.set(s * 0.7, 0.25, -0.3 + i * 0.25); l.rotation.z = s * 0.4; g.add(l);
+    const piv = new THREE.Group(); piv.position.set(s * 0.22, 0.4, -0.3 + i * 0.2); piv.rotation.z = s * 0.7;
+    bx(0.6, 0.06, 0.06, m, s * 0.3, 0, 0, piv);
+    const low = new THREE.Group(); low.position.set(s * 0.6, 0, 0); low.rotation.z = -s * 1.2; piv.add(low);
+    bx(0.5, 0.05, 0.05, m, s * 0.25, 0, 0, low);
+    g.add(piv); g.userData.legs.push(piv);
   }
   g.position.set(x, y, z);
   ob.add(g);
   return { id: ++spSeq, g, x, y, z, hp: 5, cd: 0, climb: 0 };
+}
+function animSpider(g, active) {
+  const lg = g.userData && g.userData.legs;
+  if (!lg) return;
+  const mv = active ? Math.sin(performance.now() / 70) * 0.25 : 0;
+  lg.forEach((l, i) => { l.rotation.y = (i % 2 ? mv : -mv); });
 }
 function spawnOne() {
   const a = Math.random() * 6.28, d = 14 + Math.random() * 10;
@@ -109,6 +124,7 @@ function tick(now) {
         s.climb = 0;
       }
       s.g.position.set(s.x, s.y, s.z);
+      animSpider(s.g, nt && d < 20 && d > 0.9);
       s.cd -= dt;
       if (nt && d < 1.4 && s.cd <= 0 && Math.abs(P.y - s.y) < 2 && !P.ghost && !isCreativeS() && seesPlayer(s, 0.5)) {
         s.cd = 1;
@@ -214,10 +230,12 @@ setInterval(() => {   // diğer cihazlar: okur, çizer, oda değişince eski abo
   for (const g of remoteS.values()) {
     const u = g.userData;
     if (u.tx === undefined) continue;
+    const dist = Math.hypot(u.tx - g.position.x, u.tz - g.position.z);
     g.position.x += (u.tx - g.position.x) * a;
     g.position.y += (u.ty - g.position.y) * a;
     g.position.z += (u.tz - g.position.z) * a;
     g.rotation.y += Math.atan2(Math.sin(u.tr - g.rotation.y), Math.cos(u.tr - g.rotation.y)) * a;
+    animSpider(g, dist > 0.02);
   }
 })(lastSm);
 
