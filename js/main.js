@@ -60,6 +60,7 @@ import './game/undead.js'; // 🧟 Zombi ve İskelet Modülü (Paket 17)
 import './game/torch.js';
 import './game/biomeblocks.js';
 import './game/shield.js';
+import './game/xp.js';
 
 // Admin Paneli ve Oda Sahibi GM Modülü
 import './ui/admin.js';
