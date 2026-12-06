@@ -61,6 +61,7 @@ import './game/torch.js';
 import './game/biomeblocks.js';
 import './game/shield.js';
 import './game/xp.js';
+import './game/xpbottle.js';
 
 // Admin Paneli ve Oda Sahibi GM Modülü
 import './ui/admin.js';
