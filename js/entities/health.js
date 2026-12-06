@@ -1,3 +1,5 @@
+import { shieldDmg } from '../game/shield.js';
+
 export const hp = { cur: 20, max: 20, dead: false, protectUntil: 0, regen: 0, god: false };
 export const hhooks = { onChange: null, onHurt: null, onDeath: null, reduce: null };
 
@@ -13,11 +15,12 @@ export function resetHealth() {
 export function healFull() { hp.cur = hp.max; changed(); }
 
 // src: { name, id } | { fall } | { void } | { starve } | { lava } | { drown }
-// Zırh hasarı azaltır (reduce: game/armor.js)
+// Zırh hasarı azaltır (reduce: game/armor.js), eğilince kalkan hasarı yarıya indirir
 export function hurt(d, src = {}) {
   if (hp.dead || hp.god || d <= 0) return false;
   if (Date.now() < hp.protectUntil) return false;
   if (hhooks.reduce) d = Math.max(1, Math.round(hhooks.reduce(d, src)));
+  d = shieldDmg(d);
   hp.cur = Math.max(0, hp.cur - d);
   hp.regen = 0;
   changed();
