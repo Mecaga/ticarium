@@ -1,5 +1,6 @@
+// DOSYA: js/game/undead.js
 import { N } from '../world/idtable.js';
-import { TYPES, CATS, get, set, rebuild, surfaceY, isLoaded, target, stgt, sightClear } from '../world/world.js';
+import { TYPES, CATS, get, set, rebuild, surfaceY, isLoaded, target, stgt, sightClear, WATER } from '../world/world.js';
 import { FACE_TILES, tileOf, addFlat } from '../world/textures.js';
 import { eco } from './economy.js';
 import { RECIPES } from './recipes.js';
@@ -51,7 +52,7 @@ function spawn() {
   const x = Math.floor(P.x + Math.cos(a) * d), z = Math.floor(P.z + Math.sin(a) * d);
   if (!isLoaded(x, z)) return;
   const y = surfaceY(x, z);
-  if (y < 0) return;
+  if (y < 0 || get(x, y, z) === WATER || get(x, y + 1, z) === WATER) return;   // suya doğmaz
   const kind = Math.random() < 0.55 ? 'zombi' : 'iskelet', g = build(kind);
   g.position.set(x + 0.5, y + 1, z + 0.5);
   grp.add(g);
@@ -99,6 +100,10 @@ let last = performance.now();
   const nt = night(), calm = P.ghost || isCreative();
   if (nt && mobs.length < 5 && now - lastSpawn > 5000) { lastSpawn = now; spawn(); }
   for (const m of [...mobs]) {
+    if (get(Math.floor(m.x), Math.floor(m.y + 0.5), Math.floor(m.z)) === WATER) {   // suda yavaş boğulur
+      m.hp -= dt * 1.2;
+      if (m.hp <= 0) { die(m); continue; }
+    }
     if (!nt) { m.hp -= dt * 3; if (m.hp <= 0) { grp.remove(m.g); mobs = mobs.filter(k => k !== m); continue; } }
     const dx = P.x - m.x, dz = P.z - m.z, d = Math.hypot(dx, dz);
     m.cd -= dt;
