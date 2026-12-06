@@ -95,11 +95,15 @@ export function updatePlayer(dt, frozen) {
   if (k.KeyD) s += 1; if (k.KeyA) s -= 1;
   if (k.Space) jump();
 
-  const decay = Math.max(0, 1 - 5 * dt);
+  const under = get(wx, Math.floor(P.y - 0.1), wz);
+  const onIce = P.ground && under === N.BUZ;
+
+  const decay = Math.max(0, 1 - (get(Math.floor(P.x), Math.floor(P.y - 0.1), Math.floor(P.z)) === N.BUZ ? 1.2 : 5) * dt);
   P.kx *= decay; P.kz *= decay;
 
   let sp = P.fly ? (P.ghost ? 10 : 7) : P.inWater ? 2.6 : 4.5;
   if (P.fast) sp *= 2;
+  if (onIce && !P.sneak) sp *= 1.5;   // buzda hızlı, buzdan inince normal
   if (P.sneak && !P.fly) sp *= 0.4;
   const sn = Math.sin(P.yaw), cs = Math.cos(P.yaw);
   const vx = (-sn * f + cs * s) * sp + P.kx, vz = (-cs * f - sn * s) * sp + P.kz;
