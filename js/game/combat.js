@@ -1,3 +1,4 @@
+// DOSYA: js/game/combat.js
 import { N } from '../world/idtable.js';
 import { TYPES, solid } from '../world/world.js';
 import { db, ref, push, remove, onValue } from '../core/firebase.js';
@@ -13,6 +14,7 @@ import { eco } from './economy.js';
 import { isCreative } from './creative.js';
 import { toast } from '../ui/ui.js';
 import { sfx } from '../core/sound.js';
+import { shieldDmg } from './shield.js';
 
 // Vuruş sistemi. actions.js içindeki attack() ve F tuşu buraya gelir.
 // Sıra: ışının çarptığı en yakın canavar ya da oyuncu, yoksa hayvan. İkisi de varsa en yakına vurulur.
@@ -138,7 +140,7 @@ function sendMob(key, d) {
 // Vurulan oyuncu: PvP açıksa hasar alır
 function applyPvp(v) {
   if (!inRoom() || !pvpOn() || isDead() || P.ghost || isCreative()) return;
-  hurt(v.d || 1, { name: v.by || 'Oyuncu' });
+  hurt(shieldDmg(v.d || 1), { name: v.by || 'Oyuncu' });
   if (typeof v.ax === 'number' && typeof v.az === 'number') knock(P.x - v.ax, P.z - v.az);
   toast('⚔️ ' + (v.by || 'Bir oyuncu') + ' sana vurdu');
 }
