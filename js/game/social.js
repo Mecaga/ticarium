@@ -4,7 +4,7 @@ import { uid, userName } from '../core/auth.js';
 import { G } from '../core/state.js';
 import { P } from '../entities/player.js';
 import { hurt } from '../entities/health.js';
-import { TYPES, get as blockAt, set as setBlock, rebuild, isLoaded, surfaceY, target } from '../world/world.js';
+import { TYPES, get as blockAt, set as setBlock, rebuild, isLoaded, surfaceY, target, YMIN, H } from '../world/world.js';
 import { gameClock } from '../world/sky.js';
 import { eco } from './economy.js';
 import { addItem, canAdd } from './inventory.js';
@@ -112,7 +112,7 @@ function fillCheck(a, b, t) {
 function doFill(p1, p2, t, mode) {
   const x1 = Math.min(p1[0], p2[0]), x2 = Math.max(p1[0], p2[0]);
   const z1 = Math.min(p1[2], p2[2]), z2 = Math.max(p1[2], p2[2]);
-  const y1 = Math.max(0, Math.min(p1[1], p2[1])), y2 = Math.min(31, Math.max(p1[1], p2[1]));
+  const y1 = Math.max(YMIN, Math.min(p1[1], p2[1])), y2 = Math.min(H - 1, Math.max(p1[1], p2[1]));
   const cells = [];
   let skip = 0;
   for (let x = x1; x <= x2; x++) for (let y = y1; y <= y2; y++) for (let z = z1; z <= z2; z++) {
@@ -215,7 +215,7 @@ CMD['/setblock'] = () => {
     xyz: feet().join(' '),
     run: (c, t) => {
       const [x, y, z] = c;
-      if (!isLoaded(x, z) || y < 0 || y > 31) return say('⚠ Konum geçersiz ya da yüklü değil');
+      if (!isLoaded(x, z) || y < YMIN || y >= H) return say('⚠ Konum geçersiz ya da yüklü değil');
       if (t !== 0 && inPlayer(x, y, z)) return say('⚠ Oyuncunun içine blok konmaz');
       setBlock(x, y, z, t); recordChange(x, y, z, t);
       if (G.online) G.online.sendBlock(x, y, z, t);
