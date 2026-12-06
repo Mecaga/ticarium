@@ -15,6 +15,7 @@ import { isCreative } from './creative.js';
 import { toast } from '../ui/ui.js';
 import { sfx } from '../core/sound.js';
 import { shieldDmg } from './shield.js';
+import { addXp } from './xp.js';
 
 // Vuruş sistemi. actions.js içindeki attack() ve F tuşu buraya gelir.
 // Sıra: ışının çarptığı en yakın canavar ya da oyuncu, yoksa hayvan. İkisi de varsa en yakına vurulur.
@@ -188,6 +189,7 @@ export function swing() {
     if (!c && !m) return toast('⚔️ Yakında hedef yok: canavar, oyuncu ya da hayvana yaklaş');
     return toast('⚔️ Vuramadım' + note + ': hedefe tam bak, 4 blok içinde ol');
   }
+  addXp(what.includes('PvP') ? 0 : 3);
   let msg = '⚔️ ' + what + ' vuruldu';
   if (held && GEAR.isGear && GEAR.isGear(held) && GEAR.wear && GEAR.wear(held, 1)) {
     msg += ' · ' + (TYPES[held] ? TYPES[held].name : 'Eşya') + ' kırıldı!';
