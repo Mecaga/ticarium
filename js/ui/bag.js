@@ -8,6 +8,7 @@ import { slotInfo, swapSlots } from '../game/inventory.js';
 import { openCraft } from './craft.js';
 import { ARMOR, SLOTS4, isArmor, equip, unequip, defense } from '../game/armor.js';
 import { MAXDUR, barColor } from '../game/gear.js';
+import { isShield, setOffhand, hasShield } from '../game/shield.js';
 
 const TABS = ['📦', ...CATS.map(c => c[0].split(' ')[0])];   // 0: hepsi, 1..: kategoriler
 const ARMICON = { head: '⛑', chest: '🦺', legs: '👖', feet: '🥾' };
@@ -99,10 +100,12 @@ function draw() {
       const t = eco.armor[s];
       return '<div class="as" data-arm="' + s + '">' + (t ? iconHTML(t) + bar(eco.armDur[s] / MAXDUR[t]) : ARMICON[s]) + '</div>';
     }).join('') + '<span class="def">🛡 ' + defense() + '</span></div>';
+    h += '<div class="armRow"><div class="as" data-off="1">' + (hasShield() ? iconHTML(eco.off) : '🛡') + '</div><span class="def">İkinci el (eğilince kalkan açılır)</span></div>';
     if (pend >= 0 && info[pend]) {
       const pt = info[pend].t;
       h += '<div class="dropRow"><span>' + TYPES[pt].name + ':</span>' +
         (isArmor(pt) ? '<button data-equip="1" style="background:#2e7d32">🛡 Giy</button>' : '') +
+        (isShield(pt) ? '<button data-offset="1" style="background:#2e7d32">🛡 İkinci ele</button>' : '') +
         '<button data-drop="1">Bırak 1</button><button data-drop="all">Hepsi</button></div>';
     }
     h += '<button class="craftBtn" data-craft="1">🔨 Üretim (2x2)</button>';
@@ -153,6 +156,14 @@ bag.addEventListener('click', e => {
   if (e.target.closest('[data-craft]')) { toggleBag(); openCraft(2); return; }
   const tb = e.target.closest('[data-tab]');
   if (tb) { tab = +tb.dataset.tab; draw(); return; }
+  if (e.target.closest('[data-offset]') && pend >= 0) {
+    const s = slotInfo()[pend];
+    pend = -1;
+    if (s && isShield(s.t)) setOffhand(s.t);
+    draw(); drawHud();
+    return;
+  }
+  if (e.target.closest('[data-off]')) { setOffhand(0); draw(); drawHud(); return; }
   const eq = e.target.closest('[data-equip]');
   if (eq && pend >= 0) {
     const s = slotInfo()[pend];
