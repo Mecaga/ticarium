@@ -1,3 +1,4 @@
+// DOSYA: js/game/spider.js
 import { N } from '../world/idtable.js';
 import { TYPES, CATS, solid } from '../world/world.js';
 import { FACE_TILES, tileOf, addFlat } from '../world/textures.js';
@@ -55,7 +56,7 @@ function spawnOne() {
   import('../world/world.js').then(w => {
     if (!w.isLoaded(x, z)) return;
     const y = w.surfaceY(x, z);
-    if (y < 0) return;
+    if (y < 0 || w.get(x, y, z) === w.WATER || w.get(x, y + 1, z) === w.WATER) return;
     spiders.push(mk(x + 0.5, y + 1.05, z + 0.5));
   });
 }
@@ -72,16 +73,27 @@ function tick(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
   const nt = night();
   import('../world/world.js').then(w => {
-    for (const s of spiders) {
+    for (const s of [...spiders]) {
+      if (w.get(Math.floor(s.x), Math.floor(s.y + 0.4), Math.floor(s.z)) === w.WATER) {
+        s.hp -= dt * 1.2;
+        if (s.hp <= 0) { ob.remove(s.g); spiders = spiders.filter(k => k !== s); continue; }
+      }
       const dx = P.x - s.x, dz = P.z - s.z, d = Math.hypot(dx, dz);
       if (nt && d < 20 && d > 0.9 && !P.ghost && !isCreativeS() && seesPlayer(s, 0.5)) {   // gece ve yaratıcı/hayalet değilse: saldırır ve tırmanır
         const ux = dx / (d || 1), uz = dz / (d || 1);
         const fx = Math.floor(s.x + ux * 0.7), fz = Math.floor(s.z + uz * 0.7), fy = Math.floor(s.y);
         const wall = solid(fx, fy, fz);
-        const roof = solid(Math.floor(s.x), fy + 2, Math.floor(s.z)) || solid(fx, fy + 2, fz);
-        if (wall && !roof) {
-          s.climb = Math.min((s.climb || 0) + 3 * dt, 60);
-          s.y += 3 * dt;
+        const roof = solid(Math.floor(s.x), fy + 2, Math.floor(s.z));
+        if (wall && !roof && (s.climb || 0) < 6) {
+          // duvar boyunca çık: ön sütunda hâlâ katı blok varsa ve aşağıdan kesintisiz bağlıysa
+          let ok = true;
+          for (let k = 0; k <= 1; k++) if (!solid(fx, fy - k, fz) && k === 0) ok = false;
+          if (ok && solid(fx, Math.floor(s.y - 0.5), fz)) {
+            s.climb = Math.min((s.climb || 0) + 3 * dt, 6);
+            s.y += 3 * dt;
+          } else {
+            s.climb = 0;
+          }
         } else {
           s.x += ux * 2.4 * dt; s.z += uz * 2.4 * dt;
           if (!wall) s.climb = 0;
