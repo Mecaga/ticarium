@@ -48,6 +48,7 @@ import { placeWood, toggleWood, isWood, isWoodToggle } from './woodvar.js';
 import { placeSign, editSign, isSign } from './sign.js';
 import { swing } from './combat.js';
 import { placeTorch } from './torch.js';
+import { addXp, oreXp } from './xp.js';
 
 // Açlık puanları: et, elma, ekmek, pişmiş et, patates, havuç, domates, biber, soğan, çiğköfte vb.
 const FOOD = {
@@ -273,6 +274,7 @@ export function breakBlock(canDrop = true) {
   queueFall(x, y + 1, z);
   const sel = eco.sel;
   if (isGear(sel) && hardTime(t) >= 0.5) afterWear(sel, TOOLS[sel] && TOOLS[sel][0] === 'sword' ? 2 : 1);
+  const ox = oreXp(t); if (ox) addXp(ox);
   sfx.breakB();
   rebuild(); drawHud();
 }
