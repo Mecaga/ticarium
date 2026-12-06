@@ -22,6 +22,7 @@ import * as dev from './textures/devev_tiles.js';
 import * as kk from './textures/karakol_tiles.js';
 import * as mal from './textures/malikane_tiles.js';
 import * as sg from './textures/sign_tiles.js';
+import * as bt from './textures/biome_tiles.js';
 import { TOOL_MAP, toolImage } from './textures/map.js';
 import { iconTexture, PNG_NAME, ICON_ITEM } from './textures/blockmap.js';
 import * as wood from './textures/wood_icons.js';
@@ -43,7 +44,8 @@ const MODS = [
   ['devev_tiles', 'Dev ev', dev],
   ['karakol_tiles', 'Karakol ve maden', kk],
   ['malikane_tiles', 'Büyük malikâne', mal],
-  ['sign_tiles', 'Tabela', sg]
+  ['sign_tiles', 'Tabela', sg],
+  ['biome_tiles', 'Biyom blokları', bt]
 ];
 
 const TILE_NAMES = [], DEF = {}, CAT = {}, TI = {};
