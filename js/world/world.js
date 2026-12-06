@@ -1,3 +1,4 @@
+// DOSYA: js/world/world.js
 import { N } from './idtable.js';
 import { hash, atlas, FACE_TILES, T, initAtlas, tileOf } from './textures.js';
 import { faceTexture, PNG_NAME, onBlockLoad } from './textures/blockmap.js';
@@ -14,7 +15,7 @@ import { genNormal } from './gen/normal.js';
 
 export const tgtOpts = { sneak: false };
 export const BUILD = 23;
-export const CW = 25, H = 32, RD = 3, SEA = 7, SNOW_H = 19;
+export const CW = 25, H = 128, YMIN = -32, YO = 32, HT = 160, RD = 3, SEA = 10, SNOW_H = 32;
 
 const chunks = new Map();
 const mods = new Map();
@@ -29,17 +30,17 @@ function chunkAt(x, z) {
   return lc;
 }
 export const worldKind = () => _kind;
-export const inBounds = (x, y, z) => y >= 0 && y < H;
+export const inBounds = (x, y, z) => y >= YMIN && y < H;
 export const isLoaded = (x, z) => !!chunkAt(x, z);
 export const get = (x, y, z) => {
-  if (y < 0 || y >= H) return 0;
+  if (y < YMIN || y >= H) return 0;
   const c = chunkAt(x, z);
-  return c ? c.b[(y * CW + (z - c.cz * CW)) * CW + (x - c.cx * CW)] : 0;
+  return c ? c.b[((y + YO) * CW + (z - c.cz * CW)) * CW + (x - c.cx * CW)] : 0;
 };
 export const waterLvl = (x, y, z) => {
-  if (y < 0 || y >= H) return 0;
+  if (y < YMIN || y >= H) return 0;
   const c = chunkAt(x, z);
-  return c ? c.l[(y * CW + (z - c.cz * CW)) * CW + (x - c.cx * CW)] : 0;
+  return c ? c.l[((y + YO) * CW + (z - c.cz * CW)) * CW + (x - c.cx * CW)] : 0;
 };
 export const getRaw = (x, y, z) => {
   const t = get(x, y, z);
@@ -107,9 +108,9 @@ function markDirty(c, lx, lz) {
 }
 
 export const set = (x, y, z, t) => {
-  if (y < 0 || y >= H) return;
+  if (y < YMIN || y >= H) return;
   const cx = Math.floor(x / CW), cz = Math.floor(z / CW), k = ck(cx, cz);
-  const lx = x - cx * CW, lz = z - cz * CW, i = (y * CW + lz) * CW + lx;
+  const lx = x - cx * CW, lz = z - cz * CW, i = ((y + YO) * CW + lz) * CW + lx;
   let m = mods.get(k);
   if (!m) { m = new Map(); mods.set(k, m); }
   m.set(i, t);
@@ -121,6 +122,7 @@ export const set = (x, y, z, t) => {
   if (c.b[i] === tt && c.l[i] === lv && c.f[i] === fc) return;
   const old = c.b[i];
   c.b[i] = tt; c.l[i] = lv; c.f[i] = fc;
+  if (tt && i >= c.top) c.top = i + 1;
   markDirty(c, lx, lz);
   if (old && isPlant(old) && (tt === WATER || tt === LAVA) && ph.fn) ph.fn(x, y, z, old);
   if (wh.fn) wh.fn(x, y, z);
@@ -131,8 +133,8 @@ export function eachBlock(ids, fn) {
   for (const i of ids) m[i] = 1;
   for (const c of chunks.values()) {
     const b = c.b;
-    for (let i = 0; i < b.length; i++) {
-      if (m[b[i]]) fn(c.cx * CW + (i % CW), Math.floor(i / (CW * CW)), c.cz * CW + (Math.floor(i / CW) % CW), b[i]);
+    for (let i = 0; i < c.top; i++) {
+      if (m[b[i]]) fn(c.cx * CW + (i % CW), Math.floor(i / (CW * CW)) - YO, c.cz * CW + (Math.floor(i / CW) % CW), b[i]);
     }
   }
 }
@@ -146,15 +148,15 @@ function vn(x, z, s) {
 export function heightAt(x, z) {
   const f = 0.6 * vn(x / 38, z / 38, _seed) + 0.3 * vn(x / 17, z / 17, _seed + 1) + 0.1 * vn(x / 7, z / 7, _seed + 2);
   const g = Math.max(0, Math.min(1, 0.5 + (f - 0.5) * 1.7));
-  return Math.max(3, Math.min(H - 9, Math.floor(3 + g * 21)));
+  return Math.max(3, Math.min(H - 9, Math.floor(3 + g * 36)));
 }
 
 function oreAt(x, y, z) {
-  const cx = x >> 1, cy = y >> 1, cz = z >> 1;
-  if (y <= 6 && hash(cx * 7 + cy, cz * 5 + 3, _seed + 31) < 0.0030 && hash(x * 3 + y, z * 11, _seed + 35) < 0.7) return DIAMOND_ORE;
-  if (y <= 11 && hash(cx * 5 + cy * 3, cz * 7 + 1, _seed + 32) < 0.008 && hash(x * 5 + y * 2, z * 7, _seed + 36) < 0.7) return GOLD_ORE;
-  if (y <= 15 && hash(cx * 3 + cy * 5, cz * 11 + 2, _seed + 33) < 0.014 && hash(x * 7 + y, z * 5, _seed + 37) < 0.7) return IRON_ORE;
-  if (hash(cx * 11 + cy, cz * 3 + 4, _seed + 34) < 0.022 && hash(x * 2 + y * 3, z * 13, _seed + 38) < 0.7) return COAL_ORE;
+  const d = y + YO, cx = x >> 1, cy = d >> 1, cz = z >> 1;
+  if (y <= -14 && hash(cx * 7 + cy, cz * 5 + 3, _seed + 31) < 0.004 && hash(x * 3 + d, z * 11, _seed + 35) < 0.7) return DIAMOND_ORE;
+  if (y <= 10 && hash(cx * 5 + cy * 3, cz * 7 + 1, _seed + 32) < 0.014 && hash(x * 5 + d * 2, z * 7, _seed + 36) < 0.75) return GOLD_ORE;
+  if (y <= 22 && hash(cx * 3 + cy * 5, cz * 11 + 2, _seed + 33) < 0.026 && hash(x * 7 + d, z * 5, _seed + 37) < 0.75) return IRON_ORE;
+  if (hash(cx * 11 + cy, cz * 3 + 4, _seed + 34) < 0.022 && hash(x * 2 + d * 3, z * 13, _seed + 38) < 0.7) return COAL_ORE;
   return 0;
 }
 
@@ -212,7 +214,7 @@ export function skyTops() {
 }
 
 export function surfaceY(x, z) {
-  for (let y = H - 1; y >= 0; y--) {
+  for (let y = H - 1; y >= YMIN; y--) {
     const t = get(x, y, z);
     if (t && !isPlant(t) && t !== WATER && t !== LAVA) return y;
   }
@@ -254,20 +256,20 @@ export function losBlocked(ex, ey, ez, dx, dy, dz, t) {
 }
 
 function newChunk(cx, cz) {
-  return { cx, cz, b: new Uint8Array(CW * H * CW), l: new Uint8Array(CW * H * CW), f: new Uint8Array(CW * H * CW), dirty: 1, mt: null, mw: null, ml: null, mg: null };
+  return { cx, cz, b: new Uint8Array(CW * HT * CW), l: new Uint8Array(CW * HT * CW), f: new Uint8Array(CW * HT * CW), dirty: 1, top: 0, mt: null, mw: null, ml: null, mg: null };
 }
 
 function genChunk(c) {
   const b = c.b, x0 = c.cx * CW, z0 = c.cz * CW;
   const put = (x, y, z, t) => {
     const lx = x - x0, lz = z - z0;
-    if (y < 0 || y >= H || lx < 0 || lz < 0 || lx >= CW || lz >= CW) return;
-    b[(y * CW + lz) * CW + lx] = t;
+    if (y < YMIN || y >= H || lx < 0 || lz < 0 || lx >= CW || lz >= CW) return;
+    b[((y + YO) * CW + lz) * CW + lx] = t;
   };
   const at = (x, y, z) => {
     const lx = x - x0, lz = z - z0;
-    if (y < 0 || y >= H || lx < 0 || lz < 0 || lx >= CW || lz >= CW) return -1;
-    return b[(y * CW + lz) * CW + lx];
+    if (y < YMIN || y >= H || lx < 0 || lz < 0 || lx >= CW || lz >= CW) return -1;
+    return b[((y + YO) * CW + lz) * CW + lx];
   };
   const trees = list => {
     for (const tr of list) for (const l of tr.leaves) if (at(l[0], l[1], l[2]) === 0) put(l[0], l[1], l[2], l[3]);
@@ -275,7 +277,7 @@ function genChunk(c) {
   };
 
   const X = {
-    b, put, at, trees, x0, z0, CW, H, SEA, SNOW_H, seed: _seed, heightAt, oreAt, ruinAt, ruinCells,
+    b, put, at, trees, x0, z0, CW, H, YMIN, YO, SEA, SNOW_H, seed: _seed, heightAt, oreAt, ruinAt, ruinCells,
     treeAt, treeCells, flowerAt, grassAt, SKY_CUBES
   };
   if (_kind === 'sky') genSky(c, X);
@@ -294,6 +296,8 @@ function genChunk(c) {
       if (lv > 0) flows.push(i);
     });
   }
+  let top = b.length; while (top > 0 && !b[top - 1]) top--;
+  c.top = top;
   return flows;
 }
 
@@ -321,9 +325,9 @@ export function generate(seed = 1, kind = 'normal') {
 
 export function eachFlow(fn) {
   for (const c of chunks.values()) {
-    for (let i = 0; i < c.b.length; i++) {
+    for (let i = 0; i < c.top; i++) {
       if ((c.b[i] === WATER || c.b[i] === LAVA) && c.l[i] > 0) {
-        fn(c.cx * CW + (i % CW), Math.floor(i / (CW * CW)), c.cz * CW + (Math.floor(i / CW) % CW));
+        fn(c.cx * CW + (i % CW), Math.floor(i / (CW * CW)) - YO, c.cz * CW + (Math.floor(i / CW) % CW));
       }
     }
   }
@@ -345,7 +349,7 @@ export function updateChunks(px, pz, budgetMs = 6) {
       const flows = genChunk(c);
       chunks.set(k, c); lcK = -1;
       for (const [ax, az] of D4) { const n = chunks.get(ck(cx + ax, cz + az)); if (n) touch(n); }
-      if (wh.fn) for (const i of flows) wh.fn(cx * CW + (i % CW), Math.floor(i / (CW * CW)), cz * CW + (Math.floor(i / CW) % CW));
+      if (wh.fn) for (const i of flows) wh.fn(cx * CW + (i % CW), Math.floor(i / (CW * CW)) - YO, cz * CW + (Math.floor(i / CW) % CW));
       did++;
     } else if (c.dirty === 1) { buildChunk(c); did++; }
   }
@@ -552,8 +556,9 @@ function buildChunk(c) {
     }
   };
   const x0 = c.cx * CW, z0 = c.cz * CW;
-  for (let y = 0; y < H; y++) for (let lz = 0; lz < CW; lz++) for (let lx = 0; lx < CW; lx++) {
-    const raw = c.b[(y * CW + lz) * CW + lx];
+  for (let yi = 0, ytop = Math.ceil(c.top / (CW * CW)); yi < ytop; yi++) for (let lz = 0; lz < CW; lz++) for (let lx = 0; lx < CW; lx++) {
+    const y = yi - YO;
+    const raw = c.b[(yi * CW + lz) * CW + lx];
     if (!raw) continue;
     const x = x0 + lx, z = z0 + lz;
     const t = variantHook.fn ? variantHook.fn(raw, x, y, z) : raw;
@@ -582,10 +587,10 @@ function buildChunk(c) {
     if (t === GLASS) { glass(x, y, z); continue; }
 
     const bfn = BOXFN[t];
-    if (bfn) { const fv = c.f[(y * CW + lz) * CW + lx]; for (const bb of bfn(x, y, z, fv)) boxMesh(mq, FACE_TILES[t], bb, x, y, z); continue; }
+    if (bfn) { const fv = c.f[(yi * CW + lz) * CW + lx]; for (const bb of bfn(x, y, z, fv)) boxMesh(mq, FACE_TILES[t], bb, x, y, z); continue; }
 
     const mbx = MBOX[t];
-    if (mbx) { const fy = c.f[(y * CW + lz) * CW + lx]; for (const [bb, ftm] of mbx(x, y, z, fy)) boxMesh(mq, ftm, bb, x, y, z); continue; }
+    if (mbx) { const fy = c.f[(yi * CW + lz) * CW + lx]; for (const [bb, ftm] of mbx(x, y, z, fy)) boxMesh(mq, ftm, bb, x, y, z); continue; }
 
     if (BOXES[t] && FACE_TILES[t]) {
       const bn = PNG_NAME[t];
@@ -610,7 +615,7 @@ function buildChunk(c) {
     }
 
     const pn = PNG_NAME[t];
-    const fcur = c.f[(y * CW + lz) * CW + lx];
+    const fcur = c.f[(yi * CW + lz) * CW + lx];
 
     for (let a = 0; a < 3; a++) for (let s = -1; s <= 1; s += 2) {
       const b = [x, y, z]; b[a] += s;
@@ -740,7 +745,7 @@ export function placeVal(t) {
 }
 
 export const faceAt = (x, y, z) => {
-  if (y < 0 || y >= H) return 0;
+  if (y < YMIN || y >= H) return 0;
   const c = chunkAt(x, z);
-  return c ? c.f[(y * CW + (z - c.cz * CW)) * CW + (x - c.cx * CW)] : 0;
+  return c ? c.f[((y + YO) * CW + (z - c.cz * CW)) * CW + (x - c.cx * CW)] : 0;
 };
