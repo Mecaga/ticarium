@@ -37,16 +37,60 @@ let mobs = [], lastSpawn = 0;
 const night = () => { const h = (gamePhase() * 24 + 6) % 24; return h >= 18 || h < 6; };
 
 function build(kind) {
-  const g = new THREE.Group();
-  const skin = new THREE.MeshLambertMaterial({ color: kind === 'zombi' ? 0x5a8a4a : 0xdddddd });
-  const cloth = new THREE.MeshLambertMaterial({ color: kind === 'zombi' ? 0x3a4f8a : 0xbbbbbb });
-  const add = (w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); g.add(b); return b; };
-  add(0.6, 0.9, 0.35, cloth, 0, 0.85 + 0.45 - 0.45, 0);
-  add(0.4, 0.4, 0.4, skin, 0, 1.55, 0);
-  add(0.25, 0.8, 0.25, cloth, -0.15, 0.4, 0); add(0.25, 0.8, 0.25, cloth, 0.15, 0.4, 0);
-  add(0.2, 0.7, 0.2, skin, -0.42, 1.2, kind === 'zombi' ? -0.3 : 0); add(0.2, 0.7, 0.2, skin, 0.42, 1.2, kind === 'zombi' ? -0.3 : 0);
+  const g = new THREE.Group(), z = kind === 'zombi';
+  const M = c => new THREE.MeshLambertMaterial({ color: c });
+  const skin = M(z ? 0x5a8a4a : 0xe6e6dc), skinD = M(z ? 0x477038 : 0xb8b8ae);
+  const shirt = M(z ? 0x2f8a9a : 0xd8d8cc), pants = M(z ? 0x3a3f8a : 0xc4c4b8);
+  const dark = M(0x151515), eyeM = M(z ? 0x101010 : 0x0a0a0a);
+  const box = (w, h, d, m, x, y, zz, par = g) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, zz); par.add(b); return b; };
+  // gövde
+  if (z) box(0.5, 0.7, 0.26, shirt, 0, 1.05, 0);
+  else { box(0.4, 0.7, 0.2, skin, 0, 1.05, 0); for (const y of [0.85, 1.05, 1.25]) box(0.44, 0.05, 0.22, skinD, 0, y, 0); box(0.07, 0.7, 0.07, skinD, 0, 1.05, 0.02); }
+  // kafa
+  const head = new THREE.Group(); head.position.set(0, 1.4, 0); g.add(head);
+  box(0.46, 0.46, 0.46, skin, 0, 0.23, 0, head);
+  box(0.1, 0.07, 0.03, eyeM, -0.12, 0.28, -0.235, head); box(0.1, 0.07, 0.03, eyeM, 0.12, 0.28, -0.235, head);
+  box(0.16, 0.05, 0.03, dark, 0, 0.12, -0.235, head);
+  if (!z) box(0.2, 0.1, 0.03, skinD, 0, 0.05, -0.235, head);
+  // kollar (omuz ekseninden döner)
+  const mkArm = sx => {
+    const a = new THREE.Group(); a.position.set(sx * (z ? 0.37 : 0.31), 1.38, 0); g.add(a);
+    box(z ? 0.24 : 0.14, 0.7, z ? 0.24 : 0.14, z ? skin : skinD, 0, -0.33, 0, a);
+    if (z) box(0.24, 0.2, 0.24, shirt, 0, -0.05, 0, a);
+    return a;
+  };
+  const armL = mkArm(-1), armR = mkArm(1);
+  if (z) { armL.rotation.x = armR.rotation.x = -1.45; }
+  else {
+    armR.rotation.x = -1.35; armL.rotation.x = -0.4;
+    const bow = new THREE.Group(); bow.position.set(0, -0.62, -0.12); armR.add(bow);
+    box(0.04, 0.5, 0.04, M(0x7a5230), 0, 0, 0, bow); box(0.02, 0.5, 0.02, M(0xdddddd), 0.06, 0, 0, bow);
+  }
+  // bacaklar
+  const mkLeg = sx => {
+    const l = new THREE.Group(); l.position.set(sx * 0.12, 0.7, 0); g.add(l);
+    box(z ? 0.24 : 0.14, 0.7, z ? 0.24 : 0.14, z ? pants : skinD, 0, -0.35, 0, l);
+    if (z) box(0.26, 0.14, 0.26, M(0x222222), 0, -0.63, 0, l);
+    return l;
+  };
+  Object.assign(g.userData, { head, armL, armR, legL: mkLeg(-1), legR: mkLeg(1), z, ph: Math.random() * 6 });
   return g;
 }
+
+function animUndead(g, dt, moving, aimDx, aimDz) {
+  const u = g.userData;
+  if (!u || !u.legL || !u.legR) return;
+  u.ph += dt * (moving ? 7 : 0);
+  const sw = moving ? Math.sin(u.ph) * 0.7 : 0;
+  u.legL.rotation.x = sw;
+  u.legR.rotation.x = -sw;
+  if (!u.z) u.armL.rotation.x = -0.4 + sw * 0.3;
+  else { u.armL.rotation.x = -1.45 + sw * 0.1; u.armR.rotation.x = -1.45 - sw * 0.1; }
+  if (u.head && aimDx !== undefined && aimDz !== undefined) {
+    u.head.rotation.y = Math.max(-0.5, Math.min(0.5, Math.atan2(-aimDx, -aimDz) - g.rotation.y)) * 0.3;
+  }
+}
+
 function spawn() {
   const a = Math.random() * 6.28, d = 16 + Math.random() * 10;
   const x = Math.floor(P.x + Math.cos(a) * d), z = Math.floor(P.z + Math.sin(a) * d);
@@ -116,6 +160,7 @@ let last = performance.now();
     }
     if (isLoaded(Math.floor(m.x), Math.floor(m.z))) { const gy = surfaceY(Math.floor(m.x), Math.floor(m.z)); if (gy >= 0) m.y = gy + 1; }
     m.g.position.set(m.x, m.y, m.z);
+    animUndead(m.g, dt, d < 24 && d > 1, dx, dz);
     if (d > 70) { grp.remove(m.g); mobs = mobs.filter(k => k !== m); }
   }
   for (let i = arrows.length - 1; i >= 0; i--) {
@@ -193,10 +238,12 @@ setInterval(() => {   // diğer cihazlar: okur, çizer, oda değişince eski abo
   for (const g of remoteU.values()) {
     const u = g.userData;
     if (u.tx === undefined) continue;
+    const dist = Math.hypot(u.tx - g.position.x, u.tz - g.position.z);
     g.position.x += (u.tx - g.position.x) * a;
     g.position.y += (u.ty - g.position.y) * a;
     g.position.z += (u.tz - g.position.z) * a;
     g.rotation.y += Math.atan2(Math.sin(u.tr - g.rotation.y), Math.cos(u.tr - g.rotation.y)) * a;
+    animUndead(g, dt, dist > 0.02, P.x - g.position.x, P.z - g.position.z);
   }
 })(lastUm);
 
