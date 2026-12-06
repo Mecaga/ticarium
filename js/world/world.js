@@ -180,12 +180,19 @@ function treeAt(x, z) {
   return hash(x, z, _seed + 8) < 0.3 ? 2 : 1;
 }
 function flowerAt(x, z) {
-  const px = Math.floor(x / 8), pz = Math.floor(z / 8);
-  if (hash(px, pz, _seed + 9) > 0.22 || hash(x, z, _seed + 10) > 0.45) return 0;
-  return FLOWER_MIN + Math.floor(hash(px, pz, _seed + 11) * 7);
+  const px = Math.floor(x / 10), pz = Math.floor(z / 10);
+  if (hash(px, pz, _seed + 9) > 0.3) return 0;               // parçaların %30'unda çiçek var
+  const n = 2 + Math.floor(hash(px, pz, _seed + 12) * 3);    // 2-4 çiçek
+  const kind = FLOWER_MIN + Math.floor(hash(px, pz, _seed + 11) * 7);
+  for (let i = 0; i < n; i++) {
+    const fx = px * 10 + 1 + Math.floor(hash(px * 7 + i, pz, _seed + 13) * 8);
+    const fz = pz * 10 + 1 + Math.floor(hash(px, pz * 7 + i, _seed + 14) * 8);
+    if (fx === x && fz === z) return kind;
+  }
+  return 0;
 }
 function grassAt(x, z) {
-  return hash(x >> 1, z >> 1, _seed + 21) < 0.3 && hash(x, z, _seed + 22) < 0.65;
+  return hash(x >> 1, z >> 1, _seed + 21) < 0.22 && hash(x, z, _seed + 22) < 0.5;
 }
 function ruinAt(rx, rz) {
   if (hash(rx, rz, _seed + 12) > 0.22) return null;
