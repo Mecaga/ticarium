@@ -1,4 +1,4 @@
-// DOSYA: js/game/shield.js (yeni)
+// DOSYA: js/game/shield.js
 import { N } from '../world/idtable.js';
 import { TYPES, CATS } from '../world/world.js';
 import { FACE_TILES, tileOf, addFlat } from '../world/textures.js';
@@ -18,7 +18,13 @@ MAXDUR[T] = 336;
 if (!CATS[3][1].includes(T)) CATS[3][1].push(T);
 RECIPES.push({ out: [T, 1], pat: [[N.TAHTA, N.DEMIR_KULCE, N.TAHTA], [N.TAHTA, N.TAHTA, N.TAHTA], [0, N.TAHTA, 0]] });
 
-// Kalkan açık mı: elde ve eğilmiş
-export const shieldUp = () => P.sneak && eco.sel === T && (isCreative() || (eco.inv[T] || 0) > 0);
-// Gelen hasarı azaltır (yarıya)
+export const isShield = t => t === T;
+eco.off = eco.off || 0;   // ikinci el slotu: kalkan numarası ya da 0
+
+// İkinci el slotundaki kalkan envanterde var mı
+export const hasShield = () => isCreative() ? eco.off === T : (eco.off === T && (eco.inv[T] || 0) > 0);
+export const shieldUp = () => P.sneak && hasShield();
 export const shieldDmg = d => (shieldUp() ? Math.ceil(d / 2) : d);
+export const shieldCode = () => (hasShield() ? (P.sneak ? 2 : 1) : 0);   // ağ için: 0 yok, 1 kenarda, 2 açık
+
+export function setOffhand(t) { eco.off = (t === T) ? T : 0; }
