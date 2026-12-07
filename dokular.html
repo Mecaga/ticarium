@@ -114,14 +114,17 @@
     }
 
     /* Genişletilmiş kategori renk temaları */
-    .g-tools { --g-bg: rgba(88, 166, 255, 0.13);  --g-border: rgba(88, 166, 255, 0.36);  --g-accent: #58a6ff; }
-    .g-oak   { --g-bg: rgba(63, 185, 80, 0.13);   --g-border: rgba(63, 185, 80, 0.36);   --g-accent: #3fb950; }
-    .g-birch { --g-bg: rgba(46, 160, 140, 0.14);  --g-border: rgba(46, 160, 140, 0.38);  --g-accent: #39d353; }
-    .g-spruce{ --g-bg: rgba(20, 145, 110, 0.14);  --g-border: rgba(20, 145, 110, 0.38);  --g-accent: #2ea043; }
-    .g-ore   { --g-bg: rgba(210, 153, 34, 0.14);  --g-border: rgba(210, 153, 34, 0.38);  --g-accent: #e3b341; }
-    .g-util  { --g-bg: rgba(188, 140, 255, 0.14); --g-border: rgba(188, 140, 255, 0.36); --g-accent: #bc8cff; }
-    .g-wool  { --g-bg: rgba(247, 120, 186, 0.14); --g-border: rgba(247, 120, 186, 0.36); --g-accent: #f778ba; }
-    .g-other { --g-bg: rgba(255, 123, 114, 0.13); --g-border: rgba(255, 123, 114, 0.35); --g-accent: #ff7b72; }
+    .g-tools  { --g-bg: rgba(88, 166, 255, 0.13);  --g-border: rgba(88, 166, 255, 0.36);  --g-accent: #58a6ff; }
+    .g-oak    { --g-bg: rgba(63, 185, 80, 0.13);   --g-border: rgba(63, 185, 80, 0.36);   --g-accent: #3fb950; }
+    .g-birch  { --g-bg: rgba(46, 160, 140, 0.14);  --g-border: rgba(46, 160, 140, 0.38);  --g-accent: #39d353; }
+    .g-spruce { --g-bg: rgba(20, 145, 110, 0.14);  --g-border: rgba(20, 145, 110, 0.38);  --g-accent: #2ea043; }
+    .g-ore    { --g-bg: rgba(210, 153, 34, 0.14);  --g-border: rgba(210, 153, 34, 0.38);  --g-accent: #e3b341; }
+    .g-util   { --g-bg: rgba(188, 140, 255, 0.14); --g-border: rgba(188, 140, 255, 0.36); --g-accent: #bc8cff; }
+    .g-wool   { --g-bg: rgba(247, 120, 186, 0.14); --g-border: rgba(247, 120, 186, 0.36); --g-accent: #f778ba; }
+    .g-newblk { --g-bg: rgba(57, 211, 224, 0.13);  --g-border: rgba(57, 211, 224, 0.36);  --g-accent: #39d3e0; }
+    .g-newitm { --g-bg: rgba(255, 166, 87, 0.14);  --g-border: rgba(255, 166, 87, 0.36);  --g-accent: #ffa657; }
+    .g-armor  { --g-bg: rgba(163, 113, 247, 0.14); --g-border: rgba(163, 113, 247, 0.36); --g-accent: #a371f7; }
+    .g-other  { --g-bg: rgba(255, 123, 114, 0.13); --g-border: rgba(255, 123, 114, 0.35); --g-accent: #ff7b72; }
 
     .item {
       background: var(--card);
@@ -283,7 +286,7 @@
     summary { cursor: pointer; font-weight: 600; font-size: 13px; }
     textarea {
       width: 100%;
-      min-height: 150px;
+      min-height: 170px;
       margin-top: 8px;
       font-family: monospace;
       font-size: 12px;
@@ -292,7 +295,7 @@
 </head>
 <body>
   <h1>Eşya &amp; Blok Dokuları Durum Paneli</h1>
-  <div class="sub">Eklenen dokuların durumunu, kategori bazlı var/toplam sayılarını ve sitedeki ekli blokların 3D hallerini gösterir.</div>
+  <div class="sub">128×128 PNG dokuların (2D, 2.5D ikon ve 3D yüzeyler) durumunu, kategori bazlı sayıları ve ekli blokların 3D küp hallerini gösterir.</div>
 
   <div class="bar">
     <input id="q" type="search" placeholder="Türkçe ad, kategori veya dosya yolu ara..." />
@@ -332,7 +335,7 @@
 
   <details>
     <summary>Yol Listesini Düzenle / Yeni Yol Ekle</summary>
-    <textarea id="pathList">Aletler (20 dosya) | 5 alet türü ve 4 malzeme için envanter/elde alet görselleri
+    <textarea id="pathList">Aletler (20 dosya) | 5 alet türü ve 4 malzeme için 2D eşya / elde model görselleri
 js/world/textures/pick/wood.png
 js/world/textures/pick/stone.png
 js/world/textures/pick/iron.png
@@ -354,7 +357,7 @@ js/world/textures/hoe/stone.png
 js/world/textures/hoe/iron.png
 js/world/textures/hoe/diamond.png
 
-Meşe Ağacı (Kütük, Tahta, Basamak, Yaprak) | Meşe kütük, tahta, basamak ve yaprak dokuları
+Meşe Ağacı | Meşe odun, tahta, basamak ve yaprak dokuları
 js/world/textures/blocks/oak_log/icon.png
 js/world/textures/blocks/oak_log/side.png
 js/world/textures/blocks/oak_log/top.png
@@ -365,7 +368,7 @@ js/world/textures/blocks/oak_slab/side.png
 js/world/textures/blocks/oak_leaves/icon.png
 js/world/textures/blocks/oak_leaves/side.png
 
-Huş Ağacı (Kütük, Tahta, Basamak, Yaprak) | Huş kütük, tahta, basamak ve yaprak dokuları
+Huş Ağacı | Huş odun, tahta, basamak ve yaprak dokuları
 js/world/textures/blocks/birch_log/icon.png
 js/world/textures/blocks/birch_log/side.png
 js/world/textures/blocks/birch_log/top.png
@@ -376,7 +379,7 @@ js/world/textures/blocks/birch_slab/side.png
 js/world/textures/blocks/birch_leaves/icon.png
 js/world/textures/blocks/birch_leaves/side.png
 
-Çam Ağacı (Kütük, Tahta, Basamak, Yaprak) | Çam kütük, tahta, basamak ve yaprak dokuları
+Çam Ağacı | Çam odun, tahta, basamak ve yaprak dokuları
 js/world/textures/blocks/spruce_log/icon.png
 js/world/textures/blocks/spruce_log/side.png
 js/world/textures/blocks/spruce_log/top.png
@@ -387,7 +390,7 @@ js/world/textures/blocks/spruce_slab/side.png
 js/world/textures/blocks/spruce_leaves/icon.png
 js/world/textures/blocks/spruce_leaves/side.png
 
-Arazi, Maden Blokları, Cevherler ve Eşyalar | Kum, çakıl, tuğla, kar, maden blokları, cevher ve külçeler
+Arazi, Maden, Cevher ve Fırın Ürünleri | Arazi blokları, madenler, cevherler, külçeler ve fırın ürünleri
 js/world/textures/blocks/sand/icon.png
 js/world/textures/blocks/sand/side.png
 js/world/textures/blocks/gravel/icon.png
@@ -396,7 +399,6 @@ js/world/textures/blocks/brick/icon.png
 js/world/textures/blocks/brick/side.png
 js/world/textures/blocks/snow/icon.png
 js/world/textures/blocks/snow/side.png
-
 js/world/textures/blocks/coal_block/icon.png
 js/world/textures/blocks/coal_block/side.png
 js/world/textures/blocks/iron_block/icon.png
@@ -407,7 +409,6 @@ js/world/textures/blocks/diamond_block/icon.png
 js/world/textures/blocks/diamond_block/side.png
 js/world/textures/blocks/redstone_block/icon.png
 js/world/textures/blocks/redstone_block/side.png
-
 js/world/textures/blocks/coal_ore/icon.png
 js/world/textures/blocks/coal_ore/side.png
 js/world/textures/blocks/iron_ore/icon.png
@@ -416,36 +417,31 @@ js/world/textures/blocks/gold_ore/icon.png
 js/world/textures/blocks/gold_ore/side.png
 js/world/textures/blocks/diamond_ore/icon.png
 js/world/textures/blocks/diamond_ore/side.png
-
 js/world/textures/blocks/coal/icon.png
 js/world/textures/blocks/iron_ingot/icon.png
 js/world/textures/blocks/gold_ingot/icon.png
 js/world/textures/blocks/diamond/icon.png
 js/world/textures/blocks/redstone/icon.png
-
-Fırın Ürünleri ve Isınmış Haller | Fırında ısınmış metal ve işlenmiş eşya görselleri
 js/world/textures/blocks/iron_hot/icon.png
 js/world/textures/blocks/gold_hot/icon.png
 
-Sandık, Fırın ve Müzik Kutusu | Özel çok yüzlü etkileşim blokları
+Özel Yüzlü Bloklar | Sandık, fırın ve müzik kutusu çok yüzlü dokuları
 js/world/textures/blocks/chest/icon.png
 js/world/textures/blocks/chest/top.png
 js/world/textures/blocks/chest/bottom.png
 js/world/textures/blocks/chest/side.png
 js/world/textures/blocks/chest/front.png
-
 js/world/textures/blocks/furnace/icon.png
 js/world/textures/blocks/furnace/top.png
 js/world/textures/blocks/furnace/bottom.png
 js/world/textures/blocks/furnace/side.png
 js/world/textures/blocks/furnace/front.png
-
 js/world/textures/blocks/jukebox/icon.png
 js/world/textures/blocks/jukebox/top.png
 js/world/textures/blocks/jukebox/bottom.png
 js/world/textures/blocks/jukebox/side.png
 
-Yünler (16 Renk) | 16 farklı renkte yün bloğu envanter ve yan yüzey dokuları
+Yünler (16 Renk) | 16 renkte yün bloğu envanter ve yan yüzey dokuları
 js/world/textures/blocks/wool_white/icon.png
 js/world/textures/blocks/wool_white/side.png
 js/world/textures/blocks/wool_orange/icon.png
@@ -477,7 +473,176 @@ js/world/textures/blocks/wool_green/side.png
 js/world/textures/blocks/wool_red/icon.png
 js/world/textures/blocks/wool_red/side.png
 js/world/textures/blocks/wool_black/icon.png
-js/world/textures/blocks/wool_black/side.png</textarea>
+js/world/textures/blocks/wool_black/side.png
+
+Yeni Eklenen Bloklar | Biyom, çit, kapı, merdiven, redstone, yapı ve özel bloklar
+js/world/textures/blocks/cactus/icon.png
+js/world/textures/blocks/cactus/side.png
+js/world/textures/blocks/ice/icon.png
+js/world/textures/blocks/ice/side.png
+js/world/textures/blocks/mud/icon.png
+js/world/textures/blocks/mud/side.png
+js/world/textures/blocks/torch/icon.png
+js/world/textures/blocks/torch/side.png
+js/world/textures/blocks/fence_oak/icon.png
+js/world/textures/blocks/fence_oak/side.png
+js/world/textures/blocks/fence_birch/icon.png
+js/world/textures/blocks/fence_birch/side.png
+js/world/textures/blocks/fence_spruce/icon.png
+js/world/textures/blocks/fence_spruce/side.png
+js/world/textures/blocks/fence_gate_oak/icon.png
+js/world/textures/blocks/fence_gate_oak/side.png
+js/world/textures/blocks/fence_gate_oak/front.png
+js/world/textures/blocks/fence_gate_birch/icon.png
+js/world/textures/blocks/fence_gate_birch/side.png
+js/world/textures/blocks/fence_gate_birch/front.png
+js/world/textures/blocks/fence_gate_spruce/icon.png
+js/world/textures/blocks/fence_gate_spruce/side.png
+js/world/textures/blocks/fence_gate_spruce/front.png
+js/world/textures/blocks/trapdoor_oak/icon.png
+js/world/textures/blocks/trapdoor_oak/side.png
+js/world/textures/blocks/trapdoor_birch/icon.png
+js/world/textures/blocks/trapdoor_birch/side.png
+js/world/textures/blocks/trapdoor_spruce/icon.png
+js/world/textures/blocks/trapdoor_spruce/side.png
+js/world/textures/blocks/stairs_oak/icon.png
+js/world/textures/blocks/stairs_oak/side.png
+js/world/textures/blocks/stairs_birch/icon.png
+js/world/textures/blocks/stairs_birch/side.png
+js/world/textures/blocks/stairs_spruce/icon.png
+js/world/textures/blocks/stairs_spruce/side.png
+js/world/textures/blocks/stairs_stone/icon.png
+js/world/textures/blocks/stairs_stone/side.png
+js/world/textures/blocks/ladder/icon.png
+js/world/textures/blocks/ladder/side.png
+js/world/textures/blocks/sign/icon.png
+js/world/textures/blocks/sign/side.png
+js/world/textures/blocks/hopper/icon.png
+js/world/textures/blocks/hopper/top.png
+js/world/textures/blocks/hopper/side.png
+js/world/textures/blocks/rail/icon.png
+js/world/textures/blocks/rail/side.png
+js/world/textures/blocks/lever/icon.png
+js/world/textures/blocks/lever/side.png
+js/world/textures/blocks/repeater/icon.png
+js/world/textures/blocks/repeater/side.png
+js/world/textures/blocks/tnt/icon.png
+js/world/textures/blocks/tnt/top.png
+js/world/textures/blocks/tnt/bottom.png
+js/world/textures/blocks/tnt/side.png
+js/world/textures/blocks/clay_block/icon.png
+js/world/textures/blocks/clay_block/side.png
+js/world/textures/blocks/crafting_table/icon.png
+js/world/textures/blocks/crafting_table/top.png
+js/world/textures/blocks/crafting_table/bottom.png
+js/world/textures/blocks/crafting_table/side.png
+js/world/textures/blocks/crafting_table/front.png
+js/world/textures/blocks/blueprint_block/icon.png
+js/world/textures/blocks/blueprint_block/side.png
+js/world/textures/blocks/bed/icon.png
+js/world/textures/blocks/bed/side.png
+js/world/textures/blocks/door/icon.png
+js/world/textures/blocks/door/side.png
+js/world/textures/blocks/struct_castle/icon.png
+js/world/textures/blocks/struct_castle/side.png
+js/world/textures/blocks/struct_castle/front.png
+js/world/textures/blocks/struct_field/icon.png
+js/world/textures/blocks/struct_field/side.png
+js/world/textures/blocks/struct_field/front.png
+js/world/textures/blocks/struct_villa/icon.png
+js/world/textures/blocks/struct_villa/side.png
+js/world/textures/blocks/struct_villa/front.png
+js/world/textures/blocks/struct_bighouse/icon.png
+js/world/textures/blocks/struct_bighouse/side.png
+js/world/textures/blocks/struct_bighouse/front.png
+js/world/textures/blocks/struct_lodge/icon.png
+js/world/textures/blocks/struct_lodge/side.png
+js/world/textures/blocks/struct_lodge/front.png
+js/world/textures/blocks/struct_mine/icon.png
+js/world/textures/blocks/struct_mine/side.png
+js/world/textures/blocks/struct_mine/front.png
+js/world/textures/blocks/struct_manor/icon.png
+js/world/textures/blocks/struct_manor/side.png
+js/world/textures/blocks/struct_manor/front.png
+
+Yeni 2D Eşyalar, Yapı Eşyaları ve Yumurtalar | Envanter ikonları (icon.png)
+js/world/textures/blocks/stick/icon.png
+js/world/textures/blocks/string/icon.png
+js/world/textures/blocks/leather/icon.png
+js/world/textures/blocks/bone/icon.png
+js/world/textures/blocks/bone_meal/icon.png
+js/world/textures/blocks/rotten_flesh/icon.png
+js/world/textures/blocks/flint/icon.png
+js/world/textures/blocks/snowball/icon.png
+js/world/textures/blocks/clay_ball/icon.png
+js/world/textures/blocks/brick_item/icon.png
+js/world/textures/blocks/fishing_rod/icon.png
+js/world/textures/blocks/bow/icon.png
+js/world/textures/blocks/arrow/icon.png
+js/world/textures/blocks/shears/icon.png
+js/world/textures/blocks/bucket/icon.png
+js/world/textures/blocks/water_bucket/icon.png
+js/world/textures/blocks/lava_bucket/icon.png
+js/world/textures/blocks/milk_bucket/icon.png
+js/world/textures/blocks/boat/icon.png
+js/world/textures/blocks/minecart/icon.png
+js/world/textures/blocks/shield/icon.png
+js/world/textures/blocks/xp_bottle/icon.png
+js/world/textures/blocks/encyclopedia/icon.png
+js/world/textures/blocks/sign_item/icon.png
+js/world/textures/blocks/disc_1/icon.png
+js/world/textures/blocks/disc_2/icon.png
+js/world/textures/blocks/disc_3/icon.png
+js/world/textures/blocks/salmon/icon.png
+js/world/textures/blocks/anchovy/icon.png
+js/world/textures/blocks/pufferfish/icon.png
+js/world/textures/blocks/blowfish/icon.png
+js/world/textures/blocks/cooked_salmon/icon.png
+js/world/textures/blocks/cooked_anchovy/icon.png
+js/world/textures/blocks/cooked_blowfish/icon.png
+js/world/textures/blocks/egg/icon.png
+js/world/textures/blocks/wheat/icon.png
+js/world/textures/blocks/wheat_seeds/icon.png
+js/world/textures/blocks/bread/icon.png
+js/world/textures/blocks/apple/icon.png
+js/world/textures/blocks/meat/icon.png
+js/world/textures/blocks/cooked_meat/icon.png
+js/world/textures/blocks/potato/icon.png
+js/world/textures/blocks/carrot/icon.png
+js/world/textures/blocks/tomato/icon.png
+js/world/textures/blocks/pepper/icon.png
+js/world/textures/blocks/onion/icon.png
+js/world/textures/blocks/dough/icon.png
+js/world/textures/blocks/cake/icon.png
+js/world/textures/blocks/struct_castle_item/icon.png
+js/world/textures/blocks/struct_field_item/icon.png
+js/world/textures/blocks/struct_villa_item/icon.png
+js/world/textures/blocks/struct_bighouse_item/icon.png
+js/world/textures/blocks/struct_lodge_item/icon.png
+js/world/textures/blocks/struct_mine_item/icon.png
+js/world/textures/blocks/struct_manor_item/icon.png
+js/world/textures/blocks/egg_cow/icon.png
+js/world/textures/blocks/egg_sheep/icon.png
+js/world/textures/blocks/egg_chicken/icon.png
+js/world/textures/blocks/egg_spider/icon.png
+
+Zırhlar (16 Dosya) | Deri, demir, elmas ve altın zırh parçaları
+js/world/textures/armor/leather_helmet.png
+js/world/textures/armor/leather_chestplate.png
+js/world/textures/armor/leather_leggings.png
+js/world/textures/armor/leather_boots.png
+js/world/textures/armor/iron_helmet.png
+js/world/textures/armor/iron_chestplate.png
+js/world/textures/armor/iron_leggings.png
+js/world/textures/armor/iron_boots.png
+js/world/textures/armor/diamond_helmet.png
+js/world/textures/armor/diamond_chestplate.png
+js/world/textures/armor/diamond_leggings.png
+js/world/textures/armor/diamond_boots.png
+js/world/textures/armor/gold_helmet.png
+js/world/textures/armor/gold_chestplate.png
+js/world/textures/armor/gold_leggings.png
+js/world/textures/armor/gold_boots.png</textarea>
     <div style="margin-top:8px;">
       <button id="applyBtn" type="button">Listeyi Uygula ve Tara</button>
     </div>
@@ -500,21 +665,51 @@ js/world/textures/blocks/wool_black/side.png</textarea>
     const TR_NAMES = {
       pick: 'Kazma', sword: 'Kılıç', shovel: 'Kürek', axe: 'Balta', hoe: 'Çapa',
       wood: 'Ahşap', stone: 'Taş', iron: 'Demir', diamond: 'Elmas',
-      oak_log: 'Meşe Kütük', oak_planks: 'Meşe Tahta', oak_slab: 'Meşe Basamak', oak_leaves: 'Meşe Yaprak',
-      birch_log: 'Huş Kütük', birch_planks: 'Huş Tahta', birch_slab: 'Huş Basamak', birch_leaves: 'Huş Yaprak',
-      spruce_log: 'Çam Kütük', spruce_planks: 'Çam Tahta', spruce_slab: 'Çam Basamak', spruce_leaves: 'Çam Yaprak',
+      oak_log: 'Meşe Odun', oak_planks: 'Meşe Tahta', oak_slab: 'Meşe Basamak', oak_leaves: 'Meşe Yaprak',
+      birch_log: 'Huş Odun', birch_planks: 'Huş Tahta', birch_slab: 'Huş Basamak', birch_leaves: 'Huş Yaprak',
+      spruce_log: 'Çam Odun', spruce_planks: 'Çam Tahta', spruce_slab: 'Çam Basamak', spruce_leaves: 'Çam Yaprak',
       sand: 'Kum', gravel: 'Çakıl', brick: 'Tuğla', snow: 'Kar',
-      coal_block: 'Kömür Blok', iron_block: 'Demir Blok', gold_block: 'Altın Blok',
+      coal_block: 'Kömür Bloğu', iron_block: 'Demir Blok', gold_block: 'Altın Blok',
       diamond_block: 'Elmas Blok', redstone_block: 'Kızıltaş Blok',
       coal_ore: 'Kömür Cevheri', iron_ore: 'Demir Cevheri', gold_ore: 'Altın Cevheri', diamond_ore: 'Elmas Cevheri',
       coal: 'Kömür', iron_ingot: 'Demir Külçe', gold_ingot: 'Altın Külçe', redstone: 'Kızıltaş',
-      iron_hot: 'Isınmış Demir', gold_hot: 'Isınmış Altın',
+      iron_hot: 'Kızgın Demir', gold_hot: 'Kızgın Altın',
       chest: 'Sandık', furnace: 'Fırın', jukebox: 'Müzik Kutusu',
       wool_white: 'Beyaz Yün', wool_orange: 'Turuncu Yün', wool_magenta: 'Eflatun Yün',
-      wool_light_blue: 'Açık Mavi Yün', wool_yellow: 'Sarı Yün', wool_lime: 'Açık Yeşil Yün',
+      wool_light_blue: 'Açık Mavi Yün', wool_yellow: 'Sarı Yün', wool_lime: 'Limon Yeşili Yün',
       wool_pink: 'Pembe Yün', wool_gray: 'Gri Yün', wool_light_gray: 'Açık Gri Yün',
       wool_cyan: 'Camgöbeği Yün', wool_purple: 'Mor Yün', wool_blue: 'Mavi Yün',
-      wool_brown: 'Kahverengi Yün', wool_green: 'Yeşil Yün', wool_red: 'Kırmızı Yün', wool_black: 'Siyah Yün'
+      wool_brown: 'Kahverengi Yün', wool_green: 'Yeşil Yün', wool_red: 'Kırmızı Yün', wool_black: 'Siyah Yün',
+      cactus: 'Kaktüs', ice: 'Buz', mud: 'Çamur', torch: 'Meşale',
+      fence_oak: 'Meşe Çit', fence_birch: 'Huş Çit', fence_spruce: 'Çam Çit',
+      fence_gate_oak: 'Meşe Çit Kapısı', fence_gate_birch: 'Huş Çit Kapısı', fence_gate_spruce: 'Çam Çit Kapısı',
+      trapdoor_oak: 'Meşe Tuzak Kapı', trapdoor_birch: 'Huş Tuzak Kapı', trapdoor_spruce: 'Çam Tuzak Kapı',
+      stairs_oak: 'Meşe Merdiven', stairs_birch: 'Huş Merdiven', stairs_spruce: 'Çam Merdiven', stairs_stone: 'Taş Merdiven',
+      ladder: 'Tırmanma Merdiveni', sign: 'Tabela', hopper: 'Huni',
+      rail: 'Ray', lever: 'Şalter', repeater: 'Yenileyici', tnt: 'TNT',
+      clay_block: 'Kil Bloğu', crafting_table: 'Çalışma Masası', blueprint_block: 'Şema Bloğu',
+      bed: 'Yatak', door: 'Kapı',
+      struct_castle: 'Kale Yapı Bloğu', struct_field: 'Tarla Yapı Bloğu', struct_villa: 'Villa Yapı Bloğu',
+      struct_bighouse: 'Büyük Ev Yapı Bloğu', struct_lodge: 'Kulübe Yapı Bloğu', struct_mine: 'Maden Yapı Bloğu', struct_manor: 'Malikane Yapı Bloğu',
+      stick: 'Çubuk', string: 'İp', leather: 'Deri', bone: 'Kemik', bone_meal: 'Kemik Tozu',
+      rotten_flesh: 'Zombi Eti', flint: 'Çakmaktaşı', snowball: 'Kar Topu', clay_ball: 'Kil', brick_item: 'Pişmiş Tuğla',
+      fishing_rod: 'Olta', bow: 'Yay', arrow: 'Ok', shears: 'Makas',
+      bucket: 'Kova', water_bucket: 'Su Kovası', lava_bucket: 'Lav Kovası', milk_bucket: 'Süt Kovası',
+      boat: 'Kayık', minecart: 'Vagon', shield: 'Kalkan', xp_bottle: 'XP Şişesi',
+      encyclopedia: 'Ansiklopedi', sign_item: 'Tabela Eşyası',
+      disc_1: 'Plak 1', disc_2: 'Plak 2', disc_3: 'Plak 3',
+      salmon: 'Somon', anchovy: 'Hamsi', pufferfish: 'Kirpi Balığı', blowfish: 'Balon Balığı',
+      cooked_salmon: 'Pişmiş Somon', cooked_anchovy: 'Pişmiş Hamsi', cooked_blowfish: 'Pişmiş Balon Balığı',
+      egg: 'Yumurta', wheat: 'Buğday', wheat_seeds: 'Buğday Tohumu', bread: 'Ekmek', apple: 'Elma',
+      meat: 'Çiğ Et', cooked_meat: 'Pişmiş Et', potato: 'Patates', carrot: 'Havuç',
+      tomato: 'Domates', pepper: 'Biber', onion: 'Soğan', dough: 'Hamur', cake: 'Pasta',
+      struct_castle_item: 'Kale Eşyası', struct_field_item: 'Tarla Eşyası', struct_villa_item: 'Villa Eşyası',
+      struct_bighouse_item: 'Büyük Ev Eşyası', struct_lodge_item: 'Kulübe Eşyası', struct_mine_item: 'Maden Eşyası', struct_manor_item: 'Malikane Eşyası',
+      egg_cow: 'İnek Yumurtası', egg_sheep: 'Koyun Yumurtası', egg_chicken: 'Tavuk Yumurtası', egg_spider: 'Örümcek Yumurtası',
+      leather_helmet: 'Deri Kask', leather_chestplate: 'Deri Göğüslük', leather_leggings: 'Deri Pantolon', leather_boots: 'Deri Bot',
+      iron_helmet: 'Demir Kask', iron_chestplate: 'Demir Göğüslük', iron_leggings: 'Demir Pantolon', iron_boots: 'Demir Bot',
+      diamond_helmet: 'Elmas Kask', diamond_chestplate: 'Elmas Göğüslük', diamond_leggings: 'Elmas Pantolon', diamond_boots: 'Elmas Bot',
+      gold_helmet: 'Altın Kask', gold_chestplate: 'Altın Göğüslük', gold_leggings: 'Altın Pantolon', gold_boots: 'Altın Bot'
     };
 
     function describeFile(cleanPath, folderName, fileName) {
@@ -528,7 +723,15 @@ js/world/textures/blocks/wool_black/side.png</textarea>
         const trMat = TR_NAMES[matKey] || matKey;
         return {
           title: `${trMat} ${trTool}`,
-          role: '2.5D Envanter & Elde Alet Görseli'
+          role: '2D Alet & Kalınlıklı Model'
+        };
+      }
+
+      if (cleanPath.includes('/textures/armor/')) {
+        const key = fileName.replace(/\.png$/i, '');
+        return {
+          title: TR_NAMES[key] || key,
+          role: 'Zırh Görseli (armor)'
         };
       }
 
@@ -550,9 +753,11 @@ js/world/textures/blocks/wool_black/side.png</textarea>
       if (g.includes('huş')) return 'g-birch';
       if (g.includes('çam')) return 'g-spruce';
       if (g.includes('arazi') || g.includes('maden') || g.includes('cevher')) return 'g-ore';
-      if (g.includes('fırın ürün') || g.includes('ısınmış')) return 'g-other';
-      if (g.includes('sandık') || g.includes('fırın') || g.includes('müzik')) return 'g-util';
+      if (g.includes('özel yüzlü')) return 'g-util';
       if (g.includes('yün')) return 'g-wool';
+      if (g.includes('yeni eklenen blok')) return 'g-newblk';
+      if (g.includes('yeni 2d') || g.includes('eşya')) return 'g-newitm';
+      if (g.includes('zırh')) return 'g-armor';
       return 'g-other';
     }
 
@@ -654,7 +859,6 @@ js/world/textures/blocks/wool_black/side.png</textarea>
       ];
     }
 
-    // Büyük 3D inceleme penceresi (sürükleyerek döndürme)
     let bigRenderer = null, bigScene = null, bigCamera = null, bigCube = null, bigAnimId = null;
     let rotX = 0.25, rotY = -0.55, dragging = false, lastX = 0, lastY = 0;
 
