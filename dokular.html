@@ -66,20 +66,44 @@
     .stat b { font-size: 16px; margin-right: 4px; }
     .ok-c { color: var(--ok); }
     .miss-c { color: var(--miss); }
-    .group-title {
-      grid-column: 1 / -1;
-      font-size: 14px;
-      font-weight: 700;
-      color: var(--accent);
-      padding: 8px 4px 2px;
-      border-bottom: 1px solid var(--border);
-      margin-top: 6px;
-    }
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
       gap: 10px;
     }
+    .group-banner {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--g-border, var(--border));
+      border-left: 5px solid var(--g-accent, var(--accent));
+      background: var(--g-bg, var(--panel));
+      margin-top: 8px;
+    }
+    .group-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .group-count {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--g-accent, var(--accent));
+      background: rgba(0, 0, 0, 0.25);
+      padding: 2px 9px;
+      border-radius: 999px;
+    }
+    /* Kategori renk temaları */
+    .g-tools { --g-bg: rgba(88, 166, 255, 0.12); --g-border: rgba(88, 166, 255, 0.35); --g-accent: #58a6ff; }
+    .g-wood  { --g-bg: rgba(63, 185, 80, 0.12);  --g-border: rgba(63, 185, 80, 0.35);  --g-accent: #3fb950; }
+    .g-ore   { --g-bg: rgba(210, 153, 34, 0.14); --g-border: rgba(210, 153, 34, 0.38); --g-accent: #e3b341; }
+    .g-util  { --g-bg: rgba(188, 140, 255, 0.13);--g-border: rgba(188, 140, 255, 0.36);--g-accent: #bc8cff; }
+    .g-wool  { --g-bg: rgba(247, 120, 186, 0.13);--g-border: rgba(247, 120, 186, 0.36);--g-accent: #f778ba; }
+    .g-other { --g-bg: rgba(139, 148, 158, 0.12);--g-border: rgba(139, 148, 158, 0.32);--g-accent: #a5b1c2; }
+
     .item {
       background: var(--card);
       border: 1px solid var(--border);
@@ -91,8 +115,14 @@
       text-align: center;
       gap: 6px;
     }
-    .item.ok { border-color: rgba(63, 185, 80, 0.5); }
-    .item.miss { border-color: rgba(248, 81, 73, 0.55); background: rgba(248, 81, 73, 0.05); }
+    .item.ok {
+      border-color: rgba(63, 185, 80, 0.5);
+      background: linear-gradient(180deg, rgba(63, 185, 80, 0.08) 0%, var(--card) 55%);
+    }
+    .item.miss {
+      border-color: rgba(248, 81, 73, 0.55);
+      background: linear-gradient(180deg, rgba(248, 81, 73, 0.09) 0%, var(--card) 55%);
+    }
     .thumb {
       width: 58px;
       height: 58px;
@@ -315,6 +345,16 @@ js/world/textures/blocks/wool_black/side.png</textarea>
     const $ = id => document.getElementById(id);
     let entries = [];
 
+    function groupThemeClass(groupName) {
+      const g = groupName.toLowerCase();
+      if (g.includes('alet')) return 'g-tools';
+      if (g.includes('meşe') || g.includes('ağaç') || g.includes('yaprak')) return 'g-wood';
+      if (g.includes('arazi') || g.includes('maden') || g.includes('cevher')) return 'g-ore';
+      if (g.includes('sandık') || g.includes('fırın') || g.includes('müzik')) return 'g-util';
+      if (g.includes('yün')) return 'g-wool';
+      return 'g-other';
+    }
+
     function parseLines(raw) {
       const lines = raw.split(/\r?\n/);
       let currentGroup = 'Genel Dokular';
@@ -381,14 +421,28 @@ js/world/textures/blocks/wool_black/side.png</textarea>
       const grid = $('grid');
       grid.innerHTML = '';
 
+      const groupCounts = {};
+      for (const item of list) {
+        groupCounts[item.group] = (groupCounts[item.group] || 0) + 1;
+      }
+
       let lastGroup = '';
       for (const item of list) {
         if (item.group !== lastGroup) {
           lastGroup = item.group;
+          const banner = document.createElement('div');
+          banner.className = `group-banner ${groupThemeClass(item.group)}`;
+
           const gt = document.createElement('div');
           gt.className = 'group-title';
           gt.textContent = item.group;
-          grid.appendChild(gt);
+
+          const gc = document.createElement('span');
+          gc.className = 'group-count';
+          gc.textContent = `${groupCounts[item.group]} dosya`;
+
+          banner.append(gt, gc);
+          grid.appendChild(banner);
         }
 
         const card = document.createElement('div');
