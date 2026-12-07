@@ -68,41 +68,44 @@
     .miss-c { color: var(--miss); }
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
       gap: 10px;
     }
     .group-banner {
       grid-column: 1 / -1;
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      padding: 10px 14px;
+      gap: 8px;
+      padding: 11px 14px;
       border-radius: 10px;
       border: 1px solid var(--g-border, var(--border));
       border-left: 5px solid var(--g-accent, var(--accent));
       background: var(--g-bg, var(--panel));
       margin-top: 8px;
     }
-    .group-title {
-      font-size: 14px;
-      font-weight: 700;
-      color: var(--text);
-    }
+    .group-meta { display: flex; flex-direction: column; gap: 2px; }
+    .group-title { font-size: 14px; font-weight: 700; color: var(--text); }
+    .group-desc { font-size: 12px; color: var(--muted); }
     .group-count {
       font-size: 12px;
       font-weight: 600;
       color: var(--g-accent, var(--accent));
-      background: rgba(0, 0, 0, 0.25);
-      padding: 2px 9px;
+      background: rgba(0, 0, 0, 0.28);
+      padding: 3px 10px;
       border-radius: 999px;
     }
-    /* Kategori renk temaları */
-    .g-tools { --g-bg: rgba(88, 166, 255, 0.12); --g-border: rgba(88, 166, 255, 0.35); --g-accent: #58a6ff; }
-    .g-wood  { --g-bg: rgba(63, 185, 80, 0.12);  --g-border: rgba(63, 185, 80, 0.35);  --g-accent: #3fb950; }
-    .g-ore   { --g-bg: rgba(210, 153, 34, 0.14); --g-border: rgba(210, 153, 34, 0.38); --g-accent: #e3b341; }
-    .g-util  { --g-bg: rgba(188, 140, 255, 0.13);--g-border: rgba(188, 140, 255, 0.36);--g-accent: #bc8cff; }
-    .g-wool  { --g-bg: rgba(247, 120, 186, 0.13);--g-border: rgba(247, 120, 186, 0.36);--g-accent: #f778ba; }
-    .g-other { --g-bg: rgba(139, 148, 158, 0.12);--g-border: rgba(139, 148, 158, 0.32);--g-accent: #a5b1c2; }
+
+    /* Genişletilmiş kategori renk temaları */
+    .g-tools { --g-bg: rgba(88, 166, 255, 0.13);  --g-border: rgba(88, 166, 255, 0.36);  --g-accent: #58a6ff; }
+    .g-oak   { --g-bg: rgba(63, 185, 80, 0.13);   --g-border: rgba(63, 185, 80, 0.36);   --g-accent: #3fb950; }
+    .g-birch { --g-bg: rgba(46, 160, 140, 0.14);  --g-border: rgba(46, 160, 140, 0.38);  --g-accent: #39d353; }
+    .g-spruce{ --g-bg: rgba(20, 145, 110, 0.14);  --g-border: rgba(20, 145, 110, 0.38);  --g-accent: #2ea043; }
+    .g-ore   { --g-bg: rgba(210, 153, 34, 0.14);  --g-border: rgba(210, 153, 34, 0.38);  --g-accent: #e3b341; }
+    .g-util  { --g-bg: rgba(188, 140, 255, 0.14); --g-border: rgba(188, 140, 255, 0.36); --g-accent: #bc8cff; }
+    .g-wool  { --g-bg: rgba(247, 120, 186, 0.14); --g-border: rgba(247, 120, 186, 0.36); --g-accent: #f778ba; }
+    .g-other { --g-bg: rgba(255, 123, 114, 0.13); --g-border: rgba(255, 123, 114, 0.35); --g-accent: #ff7b72; }
 
     .item {
       background: var(--card);
@@ -141,6 +144,14 @@
       object-fit: contain;
     }
     .title { font-size: 13px; font-weight: 700; word-break: break-word; }
+    .tr-role {
+      font-size: 11px;
+      font-weight: 600;
+      color: #c9d1d9;
+      background: rgba(255, 255, 255, 0.06);
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
     .path { font-size: 11px; color: var(--muted); word-break: break-all; line-height: 1.3; }
     .badge {
       font-size: 11px;
@@ -169,13 +180,16 @@
 </head>
 <body>
   <h1>Eşya &amp; Blok Dokuları Durum Paneli</h1>
-  <div class="sub">Aletler, ağaç/yaprak/basamaklar, cevher/külçe/fırın ürünleri, sandık/fırın/müzik kutusu ve 16 renk yün taraması.</div>
+  <div class="sub">Her dosyanın Türkçe görevini, kategori rengini ve sitede ekli/eksik durumunu gösterir.</div>
 
   <div class="bar">
-    <input id="q" type="search" placeholder="Ad, kategori veya dosya yolu ara..." />
-    <select id="filter">
+    <input id="q" type="search" placeholder="Türkçe ad, kategori veya dosya yolu ara..." />
+    <select id="catSelect" title="Kategori Seç">
+      <option value="ALL">Tüm Kategoriler</option>
+    </select>
+    <select id="filter" title="Durum Filtresi">
       <option value="all">Tümü</option>
-      <option value="icons">Sadece icon.png</option>
+      <option value="icons">Sadece icon.png (Envanter)</option>
       <option value="icons_miss">Eksik icon.png</option>
       <option value="ok">Sadece Sitede Olanlar (EKLİ)</option>
       <option value="miss">Sadece Eksik Olanlar (EKSİK)</option>
@@ -185,7 +199,7 @@
 
   <details>
     <summary>Yol Listesini Düzenle / Yeni Yol Ekle</summary>
-    <textarea id="pathList">Aletler (20 dosya)
+    <textarea id="pathList">Aletler (20 dosya) | 5 alet türü ve 4 malzeme için envanter/elde alet görselleri
 js/world/textures/pick/wood.png
 js/world/textures/pick/stone.png
 js/world/textures/pick/iron.png
@@ -207,7 +221,7 @@ js/world/textures/hoe/stone.png
 js/world/textures/hoe/iron.png
 js/world/textures/hoe/diamond.png
 
-Meşe, Huş ve Çam (Kütük, Tahta, Basamak, Yaprak)
+Meşe Ağacı (Kütük, Tahta, Basamak, Yaprak) | Meşe kütük, tahta, basamak ve yaprak dokuları
 js/world/textures/blocks/oak_log/icon.png
 js/world/textures/blocks/oak_log/side.png
 js/world/textures/blocks/oak_log/top.png
@@ -218,6 +232,7 @@ js/world/textures/blocks/oak_slab/side.png
 js/world/textures/blocks/oak_leaves/icon.png
 js/world/textures/blocks/oak_leaves/side.png
 
+Huş Ağacı (Kütük, Tahta, Basamak, Yaprak) | Huş kütük, tahta, basamak ve yaprak dokuları
 js/world/textures/blocks/birch_log/icon.png
 js/world/textures/blocks/birch_log/side.png
 js/world/textures/blocks/birch_log/top.png
@@ -228,6 +243,7 @@ js/world/textures/blocks/birch_slab/side.png
 js/world/textures/blocks/birch_leaves/icon.png
 js/world/textures/blocks/birch_leaves/side.png
 
+Çam Ağacı (Kütük, Tahta, Basamak, Yaprak) | Çam kütük, tahta, basamak ve yaprak dokuları
 js/world/textures/blocks/spruce_log/icon.png
 js/world/textures/blocks/spruce_log/side.png
 js/world/textures/blocks/spruce_log/top.png
@@ -238,7 +254,7 @@ js/world/textures/blocks/spruce_slab/side.png
 js/world/textures/blocks/spruce_leaves/icon.png
 js/world/textures/blocks/spruce_leaves/side.png
 
-Arazi, Maden Blokları, Cevherler, Eşyalar ve Fırın Ürünleri
+Arazi, Maden Blokları, Cevherler ve Eşyalar | Kum, çakıl, tuğla, kar, maden blokları, cevher ve külçeler
 js/world/textures/blocks/sand/icon.png
 js/world/textures/blocks/sand/side.png
 js/world/textures/blocks/gravel/icon.png
@@ -274,10 +290,11 @@ js/world/textures/blocks/gold_ingot/icon.png
 js/world/textures/blocks/diamond/icon.png
 js/world/textures/blocks/redstone/icon.png
 
+Fırın Ürünleri ve Isınmış Haller | Fırında ısınmış metal ve işlenmiş eşya görselleri
 js/world/textures/blocks/iron_hot/icon.png
 js/world/textures/blocks/gold_hot/icon.png
 
-Sandık, Fırın ve Müzik Kutusu
+Sandık, Fırın ve Müzik Kutusu | Özel çok yüzlü etkileşim blokları
 js/world/textures/blocks/chest/icon.png
 js/world/textures/blocks/chest/top.png
 js/world/textures/blocks/chest/bottom.png
@@ -295,7 +312,7 @@ js/world/textures/blocks/jukebox/top.png
 js/world/textures/blocks/jukebox/bottom.png
 js/world/textures/blocks/jukebox/side.png
 
-Yünler (16 Renk)
+Yünler (16 Renk) | 16 farklı renkte yün bloğu envanter ve yan yüzey dokuları
 js/world/textures/blocks/wool_white/icon.png
 js/world/textures/blocks/wool_white/side.png
 js/world/textures/blocks/wool_orange/icon.png
@@ -344,12 +361,62 @@ js/world/textures/blocks/wool_black/side.png</textarea>
   <script>
     const $ = id => document.getElementById(id);
     let entries = [];
+    let groupMetaMap = {};
+
+    const TR_NAMES = {
+      pick: 'Kazma', sword: 'Kılıç', shovel: 'Kürek', axe: 'Balta', hoe: 'Çapa',
+      wood: 'Ahşap', stone: 'Taş', iron: 'Demir', diamond: 'Elmas',
+      oak_log: 'Meşe Kütük', oak_planks: 'Meşe Tahta', oak_slab: 'Meşe Basamak', oak_leaves: 'Meşe Yaprak',
+      birch_log: 'Huş Kütük', birch_planks: 'Huş Tahta', birch_slab: 'Huş Basamak', birch_leaves: 'Huş Yaprak',
+      spruce_log: 'Çam Kütük', spruce_planks: 'Çam Tahta', spruce_slab: 'Çam Basamak', spruce_leaves: 'Çam Yaprak',
+      sand: 'Kum', gravel: 'Çakıl', brick: 'Tuğla', snow: 'Kar',
+      coal_block: 'Kömür Blok', iron_block: 'Demir Blok', gold_block: 'Altın Blok',
+      diamond_block: 'Elmas Blok', redstone_block: 'Kızıltaş Blok',
+      coal_ore: 'Kömür Cevheri', iron_ore: 'Demir Cevheri', gold_ore: 'Altın Cevheri', diamond_ore: 'Elmas Cevheri',
+      coal: 'Kömür', iron_ingot: 'Demir Külçe', gold_ingot: 'Altın Külçe', redstone: 'Kızıltaş',
+      iron_hot: 'Isınmış Demir', gold_hot: 'Isınmış Altın',
+      chest: 'Sandık', furnace: 'Fırın', jukebox: 'Müzik Kutusu',
+      wool_white: 'Beyaz Yün', wool_orange: 'Turuncu Yün', wool_magenta: 'Eflatun Yün',
+      wool_light_blue: 'Açık Mavi Yün', wool_yellow: 'Sarı Yün', wool_lime: 'Açık Yeşil Yün',
+      wool_pink: 'Pembe Yün', wool_gray: 'Gri Yün', wool_light_gray: 'Açık Gri Yün',
+      wool_cyan: 'Camgöbeği Yün', wool_purple: 'Mor Yün', wool_blue: 'Mavi Yün',
+      wool_brown: 'Kahverengi Yün', wool_green: 'Yeşil Yün', wool_red: 'Kırmızı Yün', wool_black: 'Siyah Yün'
+    };
+
+    function describeFile(cleanPath, folderName, fileName) {
+      if (cleanPath.includes('/textures/pick/') || cleanPath.includes('/textures/sword/') ||
+          cleanPath.includes('/textures/shovel/') || cleanPath.includes('/textures/axe/') ||
+          cleanPath.includes('/textures/hoe/')) {
+        const parts = cleanPath.split('/');
+        const toolKey = parts[parts.length - 2];
+        const matKey = fileName.replace(/\.png$/i, '');
+        const trTool = TR_NAMES[toolKey] || toolKey;
+        const trMat = TR_NAMES[matKey] || matKey;
+        return {
+          title: `${trMat} ${trTool}`,
+          role: '2.5D Envanter & Elde Alet Görseli'
+        };
+      }
+
+      const trObj = TR_NAMES[folderName] || folderName;
+      let role = 'Doku Görseli';
+      if (fileName === 'icon.png') role = '2.5D Envanter İkonu';
+      else if (fileName === 'side.png') role = '3D Yan / Çevre Yüzey';
+      else if (fileName === 'top.png') role = '3D Üst Yüzey';
+      else if (fileName === 'bottom.png') role = '3D Alt Yüzey';
+      else if (fileName === 'front.png') role = '3D Ön Yüzey';
+
+      return { title: `${trObj} — ${fileName}`, role };
+    }
 
     function groupThemeClass(groupName) {
       const g = groupName.toLowerCase();
       if (g.includes('alet')) return 'g-tools';
-      if (g.includes('meşe') || g.includes('ağaç') || g.includes('yaprak')) return 'g-wood';
+      if (g.includes('meşe')) return 'g-oak';
+      if (g.includes('huş')) return 'g-birch';
+      if (g.includes('çam')) return 'g-spruce';
       if (g.includes('arazi') || g.includes('maden') || g.includes('cevher')) return 'g-ore';
+      if (g.includes('fırın ürün') || g.includes('ısınmış')) return 'g-other';
       if (g.includes('sandık') || g.includes('fırın') || g.includes('müzik')) return 'g-util';
       if (g.includes('yün')) return 'g-wool';
       return 'g-other';
@@ -357,24 +424,56 @@ js/world/textures/blocks/wool_black/side.png</textarea>
 
     function parseLines(raw) {
       const lines = raw.split(/\r?\n/);
-      let currentGroup = 'Genel Dokular';
+      let currentGroup = 'Diğer Dokular';
       const out = [];
+      groupMetaMap = {};
 
       for (const line of lines) {
         const s = line.trim();
         if (!s) continue;
         if (!s.includes('/') && !s.includes('.')) {
-          currentGroup = s;
+          const [gTitle, gDesc] = s.split('|').map(x => x.trim());
+          currentGroup = gTitle || 'Diğer Dokular';
+          groupMetaMap[currentGroup] = gDesc || 'Özel doku grubu';
           continue;
         }
         const cleanPath = s.replace(/^\/+/, '');
         const parts = cleanPath.split('/');
         const fileName = parts.pop() || cleanPath;
         const folderName = parts[parts.length - 1] || '';
-        const label = folderName ? `${folderName} (${fileName})` : fileName;
-        out.push({ group: currentGroup, label, fileName, path: cleanPath, exists: false, imgEl: null });
+        const info = describeFile(cleanPath, folderName, fileName);
+
+        if (!groupMetaMap[currentGroup]) {
+          groupMetaMap[currentGroup] = 'Özel doku grubu';
+        }
+
+        out.push({
+          group: currentGroup,
+          title: info.title,
+          role: info.role,
+          fileName,
+          path: cleanPath,
+          exists: false,
+          imgEl: null
+        });
       }
       return out;
+    }
+
+    function populateCategorySelect() {
+      const sel = $('catSelect');
+      const prev = sel.value;
+      const groups = [...new Set(entries.map(e => e.group))];
+      sel.innerHTML = '<option value="ALL">Tüm Kategoriler (' + groups.length + ')</option>';
+      for (const g of groups) {
+        const opt = document.createElement('option');
+        opt.value = g;
+        opt.textContent = g;
+        sel.appendChild(opt);
+      }
+      if ([...sel.options].some(o => o.value === prev)) {
+        sel.value = prev;
+      }
     }
 
     function checkPath(path) {
@@ -388,6 +487,7 @@ js/world/textures/blocks/wool_black/side.png</textarea>
 
     async function scanAll() {
       entries = parseLines($('pathList').value);
+      populateCategorySelect();
       await Promise.all(entries.map(async item => {
         const res = await checkPath(item.path);
         item.exists = res.ok;
@@ -398,6 +498,7 @@ js/world/textures/blocks/wool_black/side.png</textarea>
 
     function render() {
       const q = $('q').value.trim().toLowerCase();
+      const cat = $('catSelect').value;
       const filter = $('filter').value;
 
       const okCount = entries.filter(e => e.exists).length;
@@ -407,13 +508,15 @@ js/world/textures/blocks/wool_black/side.png</textarea>
       $('sMiss').textContent = missCount;
 
       const list = entries.filter(e => {
+        if (cat !== 'ALL' && e.group !== cat) return false;
         const isIcon = e.fileName === 'icon.png';
         if (filter === 'icons' && !isIcon) return false;
         if (filter === 'icons_miss' && (!isIcon || e.exists)) return false;
         if (filter === 'ok' && !e.exists) return false;
         if (filter === 'miss' && e.exists) return false;
         if (!q) return true;
-        return e.label.toLowerCase().includes(q) ||
+        return e.title.toLowerCase().includes(q) ||
+               e.role.toLowerCase().includes(q) ||
                e.path.toLowerCase().includes(q) ||
                e.group.toLowerCase().includes(q);
       });
@@ -433,15 +536,24 @@ js/world/textures/blocks/wool_black/side.png</textarea>
           const banner = document.createElement('div');
           banner.className = `group-banner ${groupThemeClass(item.group)}`;
 
+          const meta = document.createElement('div');
+          meta.className = 'group-meta';
+
           const gt = document.createElement('div');
           gt.className = 'group-title';
           gt.textContent = item.group;
+
+          const gd = document.createElement('div');
+          gd.className = 'group-desc';
+          gd.textContent = groupMetaMap[item.group] || '';
+
+          meta.append(gt, gd);
 
           const gc = document.createElement('span');
           gc.className = 'group-count';
           gc.textContent = `${groupCounts[item.group]} dosya`;
 
-          banner.append(gt, gc);
+          banner.append(meta, gc);
           grid.appendChild(banner);
         }
 
@@ -462,18 +574,23 @@ js/world/textures/blocks/wool_black/side.png</textarea>
 
         const title = document.createElement('div');
         title.className = 'title';
-        title.textContent = item.label;
+        title.textContent = item.title;
+
+        const role = document.createElement('div');
+        role.className = 'tr-role';
+        role.textContent = item.role;
 
         const path = document.createElement('div');
         path.className = 'path';
         path.textContent = item.path;
 
-        card.append(badge, thumb, title, path);
+        card.append(badge, thumb, title, role, path);
         grid.appendChild(card);
       }
     }
 
     $('q').addEventListener('input', render);
+    $('catSelect').addEventListener('change', render);
     $('filter').addEventListener('change', render);
     $('scanBtn').addEventListener('click', scanAll);
     $('applyBtn').addEventListener('click', scanAll);
