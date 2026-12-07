@@ -825,6 +825,97 @@ js/world/textures/armor/gold_boots.png</textarea>
       });
     }
 
+    // Karttaki hızlı 2D izometrik küp çizimi (WebGL context sınırına takılmaz)
+    function drawIsoCubeOnCanvas(canvas, faces) {
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+      ctx.imageSmoothingEnabled = false;
+
+      const sideImg = faces['side.png'] || faces['front.png'] || faces['top.png'] || faces['bottom.png'];
+      const topImg = faces['top.png'] || sideImg;
+      const frontImg = faces['front.png'] || sideImg;
+
+      const cx = w * 0.5;
+      const cy = h * 0.54;
+      const size = Math.min(w, h) * 0.28;
+      const cos30 = 0.8660254;
+      const sin30 = 0.5;
+
+      const pTop = { x: cx, y: cy - size * 1.15 };
+      const pLeftTop = { x: cx - size * cos30, y: cy - size * sin30 };
+      const pRightTop = { x: cx + size * cos30, y: cy - size * sin30 };
+      const pMid = { x: cx, y: cy };
+      const pLeftBot = { x: cx - size * cos30, y: cy + size * (1 - sin30) };
+      const pRightBot = { x: cx + size * cos30, y: cy + size * (1 - sin30) };
+      const pBot = { x: cx, y: cy + size * (1.15 - sin30) };
+
+      function drawMappedQuad(img, p0, p1, p2, p3, shadeAlpha) {
+        if (!img || !img.complete || !img.naturalWidth) return;
+        const steps = 8;
+        const sw = img.naturalWidth / steps;
+        const sh = img.naturalHeight / steps;
+
+        for (let u = 0; u < steps; u++) {
+          const u0 = u / steps;
+          const u1 = (u + 1) / steps;
+          for (let v = 0; v < steps; v++) {
+            const v0 = v / steps;
+            const v1 = (v + 1) / steps;
+
+            const bilerp = (uu, vv) => ({
+              x: (1 - uu) * (1 - vv) * p0.x + uu * (1 - vv) * p1.x + uu * vv * p2.x + (1 - uu) * vv * p3.x,
+              y: (1 - uu) * (1 - vv) * p0.y + uu * (1 - vv) * p1.y + uu * vv * p2.y + (1 - uu) * vv * p3.y
+            });
+
+            const q0 = bilerp(u0, v0);
+            const q1 = bilerp(u1, v0);
+            const q2 = bilerp(u1, v1);
+            const q3 = bilerp(u0, v1);
+
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(q0.x, q0.y);
+            ctx.lineTo(q1.x, q1.y);
+            ctx.lineTo(q2.x, q2.y);
+            ctx.lineTo(q3.x, q3.y);
+            ctx.closePath();
+            ctx.clip();
+
+            const dx = q1.x - q0.x;
+            const dy = q1.y - q0.y;
+            const len = Math.hypot(dx, dy) || 1;
+            const angle = Math.atan2(dy, dx);
+            ctx.translate(q0.x, q0.y);
+            ctx.rotate(angle);
+            ctx.drawImage(img, u * sw, v * sh, sw, sh, -0.4, -0.4, (len / steps) * steps + 1.2, (len / steps) * steps + 1.2);
+            ctx.restore();
+          }
+        }
+
+        if (shadeAlpha > 0) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(p0.x, p0.y);
+          ctx.lineTo(p1.x, p1.y);
+          ctx.lineTo(p2.x, p2.y);
+          ctx.lineTo(p3.x, p3.y);
+          ctx.closePath();
+          ctx.fillStyle = `rgba(0, 0, 0, ${shadeAlpha})`;
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      // Üst yüz
+      drawMappedQuad(topImg, pLeftTop, pTop, pRightTop, pMid, 0);
+      // Sol yüz
+      drawMappedQuad(frontImg, pLeftTop, pMid, pBot, pLeftBot, 0.14);
+      // Sağ yüz
+      drawMappedQuad(sideImg, pMid, pRightTop, pRightBot, pBot, 0.28);
+    }
+
     function makeFaceMat(imgEl) {
       if (!imgEl || !imgEl.complete || !imgEl.naturalWidth) {
         return new THREE.MeshBasicMaterial({ color: 0x30363d });
@@ -919,11 +1010,6 @@ js/world/textures/armor/gold_boots.png</textarea>
       const grid = $('tex3dGrid');
       grid.innerHTML = '';
 
-      if (typeof THREE === 'undefined') {
-        grid.textContent = 'Three.js yüklenemedi.';
-        return;
-      }
-
       const blockMap = new Map();
       for (const e of entries) {
         if (!e.exists || !e.path.includes('/textures/blocks/')) continue;
@@ -950,21 +1036,7 @@ js/world/textures/armor/gold_boots.png</textarea>
         const canvas = document.createElement('canvas');
         canvas.width = 128;
         canvas.height = 128;
-
-        const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false, preserveDrawingBuffer: true });
-        renderer.setSize(128, 128, false);
-
-        const scene = new THREE.Scene();
-        const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 20);
-        camera.position.set(1.55, 1.35, 1.85);
-        camera.lookAt(0, 0, 0);
-
-        const mats = buildCubeMaterials(b.faces);
-        const cube = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.15, 1.15), mats);
-        cube.rotation.set(0.15, -0.45, 0);
-        scene.add(cube);
-        renderer.render(scene, camera);
-        renderer.dispose();
+        drawIsoCubeOnCanvas(canvas, b.faces);
 
         const cname = document.createElement('div');
         cname.className = 'cube-name';
