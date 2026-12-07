@@ -62,6 +62,7 @@ import './game/biomeblocks.js';
 import './game/shield.js';
 import './game/xp.js';
 import './game/xpbottle.js';
+import './game/handview.js'; // Elde 3D eşya görünümü
 
 // Admin Paneli ve Oda Sahibi GM Modülü
 import './ui/admin.js';
@@ -83,6 +84,8 @@ scene.background = new THREE.Color(0x87ceeb);
 scene.fog = new THREE.Fog(0x87ceeb, 36, 72);
 const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 140);
 camera.rotation.order = 'YXZ';
+G.camera = camera;
+scene.add(camera);
 const renderer = new THREE.WebGLRenderer({ antialias: false });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
