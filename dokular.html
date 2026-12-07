@@ -18,6 +18,7 @@
       --miss: #f85149;
       --miss-bg: rgba(248, 81, 73, 0.14);
       --accent: #58a6ff;
+      --gold: #e3b341;
     }
     * { box-sizing: border-box; }
     body {
@@ -26,6 +27,7 @@
       background: var(--bg);
       color: var(--text);
       padding: 16px;
+      padding-bottom: 36px;
     }
     h1 { margin: 0 0 6px; font-size: 20px; }
     .sub { color: var(--muted); font-size: 13px; margin-bottom: 14px; }
@@ -50,12 +52,28 @@
     }
     input { flex: 1 1 180px; }
     button { cursor: pointer; font-weight: 600; }
-    button:hover { border-color: var(--accent); }
+    button:hover:not(:disabled) { border-color: var(--accent); }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
     button.active-3d {
       background: rgba(88, 166, 255, 0.2);
       border-color: var(--accent);
       color: #9ecbff;
     }
+    .pager {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+    }
+    .pager-btns { display: flex; align-items: center; gap: 8px; }
+    .page-info { font-size: 13px; font-weight: 700; color: var(--accent); }
+
     .stats {
       display: flex;
       flex-wrap: wrap;
@@ -72,10 +90,12 @@
     .stat b { font-size: 16px; margin-right: 4px; }
     .ok-c { color: var(--ok); }
     .miss-c { color: var(--miss); }
+
     .grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
       gap: 10px;
+      margin-bottom: 18px;
     }
     .group-banner {
       grid-column: 1 / -1;
@@ -89,7 +109,6 @@
       border: 1px solid var(--g-border, var(--border));
       border-left: 5px solid var(--g-accent, var(--accent));
       background: var(--g-bg, var(--panel));
-      margin-top: 8px;
     }
     .group-meta { display: flex; flex-direction: column; gap: 2px; }
     .group-title { font-size: 14px; font-weight: 700; color: var(--text); }
@@ -113,7 +132,6 @@
       border-radius: 999px;
     }
 
-    /* Genişletilmiş kategori renk temaları */
     .g-tools  { --g-bg: rgba(88, 166, 255, 0.13);  --g-border: rgba(88, 166, 255, 0.36);  --g-accent: #58a6ff; }
     .g-oak    { --g-bg: rgba(63, 185, 80, 0.13);   --g-border: rgba(63, 185, 80, 0.36);   --g-accent: #3fb950; }
     .g-birch  { --g-bg: rgba(46, 160, 140, 0.14);  --g-border: rgba(46, 160, 140, 0.38);  --g-accent: #39d353; }
@@ -233,8 +251,67 @@
     .cube-name { font-size: 13px; font-weight: 700; }
     .cube-faces { font-size: 11px; color: var(--muted); }
 
-    /* Büyük 3D İnceleme Penceresi */
-    #modal3d {
+    /* En Altta Env Çanta ve Kitap Butonu */
+    .inv-bag {
+      background: var(--panel);
+      border: 1px solid rgba(227, 179, 65, 0.45);
+      border-radius: 12px;
+      padding: 14px;
+      margin-top: 12px;
+    }
+    .inv-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .inv-head h2 { margin: 0; font-size: 16px; color: var(--gold); }
+    .book-btn {
+      background: rgba(227, 179, 65, 0.16);
+      border-color: var(--gold);
+      color: #f6d37b;
+    }
+    .bag-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+      gap: 8px;
+    }
+    .bag-slot {
+      background: #11161e;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      min-height: 82px;
+    }
+    .bag-slot:hover, .bag-slot.selected {
+      border-color: var(--gold);
+      background: rgba(227, 179, 65, 0.12);
+    }
+    .bag-slot img {
+      width: 44px;
+      height: 44px;
+      image-rendering: pixelated;
+      object-fit: contain;
+    }
+    .bag-label {
+      font-size: 10px;
+      color: var(--text);
+      max-width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Modallar (3D Küp ve Eski/Yeni Kitap Görünümü) */
+    .modal-backdrop {
       display: none;
       position: fixed;
       inset: 0;
@@ -244,24 +321,25 @@
       justify-content: center;
       padding: 16px;
     }
-    #modal3d.open { display: flex; }
+    .modal-backdrop.open { display: flex; }
     .modal-box {
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 14px;
       padding: 16px;
       width: 100%;
-      max-width: 380px;
+      max-width: 440px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
     }
     .modal-top {
       width: 100%;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 8px;
     }
     .modal-title { font-size: 16px; font-weight: 700; }
     #bigCanvas3d {
@@ -275,6 +353,42 @@
       touch-action: none;
     }
     #bigCanvas3d:active { cursor: grabbing; }
+
+    .book-compare {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .book-pane {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      text-align: center;
+    }
+    .book-pane-title { font-size: 12px; font-weight: 700; color: var(--muted); }
+    .book-preview-box {
+      width: 112px;
+      height: 112px;
+      border-radius: 8px;
+      background: #0d1117;
+      border: 1px dashed var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .book-preview-box img {
+      width: 96px;
+      height: 96px;
+      image-rendering: pixelated;
+      object-fit: contain;
+    }
 
     details {
       background: var(--panel);
@@ -295,7 +409,7 @@
 </head>
 <body>
   <h1>Eşya &amp; Blok Dokuları Durum Paneli</h1>
-  <div class="sub">128×128 PNG dokuların (2D, 2.5D ikon ve 3D yüzeyler) durumunu, kategori bazlı sayıları ve ekli blokların 3D küp hallerini gösterir.</div>
+  <div class="sub">Sayfa oklarıyla kategoriler arasında gez, ekli blokları 3D/izometrik incele ve alttaki Env Çanta ile Kitap görünümünü kullan.</div>
 
   <div class="bar">
     <input id="q" type="search" placeholder="Türkçe ad, kategori veya dosya yolu ara..." />
@@ -313,16 +427,24 @@
     <button id="scanBtn" type="button">Yeniden Tara</button>
   </div>
 
+  <div class="pager">
+    <div class="pager-btns">
+      <button id="prevPageBtn" type="button">« Önceki Sayfa</button>
+      <button id="nextPageBtn" type="button">Sonraki Sayfa »</button>
+    </div>
+    <span id="pageInfo" class="page-info">Sayfa 1 / 1</span>
+  </div>
+
   <section id="tex3dPanel" class="open">
     <div class="tex3d-head">
       <h2>Ekli Blok 3D Textures Alanı</h2>
       <span id="tex3dCount" class="group-count">0 blok</span>
     </div>
-    <div class="sub" style="margin-bottom:10px;">Sitede var olan blok dokularının 3D küp halleri. Büyütüp döndürmek için herhangi bir küpe bas.</div>
+    <div class="sub" style="margin-bottom:10px;">Sitede var olan blok dokularının küp halleri. Büyütüp 3D döndürmek için herhangi bir küpe bas.</div>
     <div id="tex3dGrid" class="tex3d-grid"></div>
   </section>
 
-  <div id="modal3d" role="dialog" aria-modal="true">
+  <div id="modal3d" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-box">
       <div class="modal-top">
         <span id="modalTitle" class="modal-title">Blok</span>
@@ -330,6 +452,35 @@
       </div>
       <canvas id="bigCanvas3d" width="240" height="240"></canvas>
       <div id="modalFaces" class="sub" style="margin:0;">Parmağınla veya fareyle sürükleyerek döndür.</div>
+    </div>
+  </div>
+
+  <div id="modalBook" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-top">
+        <span id="bookItemTitle" class="modal-title">Kitap — Eşya Görünümü</span>
+        <button id="closeBookModal" type="button">Kapat</button>
+      </div>
+      <div id="bookItemPath" class="sub" style="margin:0; word-break:break-all;">-</div>
+      <div class="book-compare">
+        <div class="book-pane">
+          <span class="book-pane-title">Eski Hali</span>
+          <div class="book-preview-box">
+            <img id="bookOldImg" alt="Eski hal" />
+          </div>
+          <label style="font-size:11px; color:var(--muted); cursor:pointer;">
+            Eski PNG Seç
+            <input id="bookOldFile" type="file" accept="image/png,image/*" style="display:none;" />
+          </label>
+        </div>
+        <div class="book-pane">
+          <span class="book-pane-title">Yeni Hali (Sitedeki)</span>
+          <div class="book-preview-box">
+            <img id="bookNewImg" alt="Yeni hal" />
+          </div>
+          <span id="bookStatusBadge" class="badge ok">EKLİ</span>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -390,7 +541,14 @@ js/world/textures/blocks/spruce_slab/side.png
 js/world/textures/blocks/spruce_leaves/icon.png
 js/world/textures/blocks/spruce_leaves/side.png
 
-Arazi, Maden, Cevher ve Fırın Ürünleri | Arazi blokları, madenler, cevherler, külçeler ve fırın ürünleri
+Arazi, Toprak, Taş, Maden, Cevher ve Fırın Ürünleri | Toprak, taş, kum, çakıl, tuğla, kar, madenler, cevherler ve fırın ürünleri
+js/world/textures/blocks/dirt/icon.png
+js/world/textures/blocks/dirt/side.png
+js/world/textures/blocks/grass/icon.png
+js/world/textures/blocks/grass/side.png
+js/world/textures/blocks/grass/top.png
+js/world/textures/blocks/stone/icon.png
+js/world/textures/blocks/stone/side.png
 js/world/textures/blocks/sand/icon.png
 js/world/textures/blocks/sand/side.png
 js/world/textures/blocks/gravel/icon.png
@@ -656,11 +814,23 @@ js/world/textures/armor/gold_boots.png</textarea>
 
   <div id="grid" class="grid"></div>
 
+  <section id="envBagSection" class="inv-bag">
+    <div class="inv-head">
+      <h2>Env Çanta (Ekli İkonlar) — <span id="bagCount">0</span></h2>
+      <button id="openBookBtn" class="book-btn" type="button">📖 Kitap (Eski / Yeni Görünüm)</button>
+    </div>
+    <div class="sub" style="margin-bottom:10px;">Sitede var olan eşya ve blokların ikonları. Seçip <b>Kitap</b> butonuna basarak eski ve yeni görünümünü inceleyebilirsin.</div>
+    <div id="bagGrid" class="bag-grid"></div>
+  </section>
+
   <script>
     const $ = id => document.getElementById(id);
     let entries = [];
     let groupMetaMap = {};
     let tex3dOpen = true;
+    let currentPage = 0;
+    let selectedBagItem = null;
+    const oldTextureStore = new Map();
 
     const TR_NAMES = {
       pick: 'Kazma', sword: 'Kılıç', shovel: 'Kürek', axe: 'Balta', hoe: 'Çapa',
@@ -668,7 +838,7 @@ js/world/textures/armor/gold_boots.png</textarea>
       oak_log: 'Meşe Odun', oak_planks: 'Meşe Tahta', oak_slab: 'Meşe Basamak', oak_leaves: 'Meşe Yaprak',
       birch_log: 'Huş Odun', birch_planks: 'Huş Tahta', birch_slab: 'Huş Basamak', birch_leaves: 'Huş Yaprak',
       spruce_log: 'Çam Odun', spruce_planks: 'Çam Tahta', spruce_slab: 'Çam Basamak', spruce_leaves: 'Çam Yaprak',
-      sand: 'Kum', gravel: 'Çakıl', brick: 'Tuğla', snow: 'Kar',
+      dirt: 'Toprak', grass: 'Çimen', sand: 'Kum', gravel: 'Çakıl', brick: 'Tuğla', snow: 'Kar',
       coal_block: 'Kömür Bloğu', iron_block: 'Demir Blok', gold_block: 'Altın Blok',
       diamond_block: 'Elmas Blok', redstone_block: 'Kızıltaş Blok',
       coal_ore: 'Kömür Cevheri', iron_ore: 'Demir Cevheri', gold_ore: 'Altın Cevheri', diamond_ore: 'Elmas Cevheri',
@@ -719,22 +889,15 @@ js/world/textures/armor/gold_boots.png</textarea>
         const parts = cleanPath.split('/');
         const toolKey = parts[parts.length - 2];
         const matKey = fileName.replace(/\.png$/i, '');
-        const trTool = TR_NAMES[toolKey] || toolKey;
-        const trMat = TR_NAMES[matKey] || matKey;
         return {
-          title: `${trMat} ${trTool}`,
+          title: `${TR_NAMES[matKey] || matKey} ${TR_NAMES[toolKey] || toolKey}`,
           role: '2D Alet & Kalınlıklı Model'
         };
       }
-
       if (cleanPath.includes('/textures/armor/')) {
         const key = fileName.replace(/\.png$/i, '');
-        return {
-          title: TR_NAMES[key] || key,
-          role: 'Zırh Görseli (armor)'
-        };
+        return { title: TR_NAMES[key] || key, role: 'Zırh Görseli (armor)' };
       }
-
       const trObj = TR_NAMES[folderName] || folderName;
       let role = 'Doku Görseli';
       if (fileName === 'icon.png') role = '2.5D Envanter İkonu';
@@ -742,7 +905,6 @@ js/world/textures/armor/gold_boots.png</textarea>
       else if (fileName === 'top.png') role = '3D Üst Yüzey';
       else if (fileName === 'bottom.png') role = '3D Alt Yüzey';
       else if (fileName === 'front.png') role = '3D Ön Yüzey';
-
       return { title: `${trObj} — ${fileName}`, role };
     }
 
@@ -752,7 +914,7 @@ js/world/textures/armor/gold_boots.png</textarea>
       if (g.includes('meşe')) return 'g-oak';
       if (g.includes('huş')) return 'g-birch';
       if (g.includes('çam')) return 'g-spruce';
-      if (g.includes('arazi') || g.includes('maden') || g.includes('cevher')) return 'g-ore';
+      if (g.includes('arazi') || g.includes('toprak') || g.includes('taş') || g.includes('maden') || g.includes('cevher')) return 'g-ore';
       if (g.includes('özel yüzlü')) return 'g-util';
       if (g.includes('yün')) return 'g-wool';
       if (g.includes('yeni eklenen blok')) return 'g-newblk';
@@ -781,10 +943,7 @@ js/world/textures/armor/gold_boots.png</textarea>
         const fileName = parts.pop() || cleanPath;
         const folderName = parts[parts.length - 1] || '';
         const info = describeFile(cleanPath, folderName, fileName);
-
-        if (!groupMetaMap[currentGroup]) {
-          groupMetaMap[currentGroup] = 'Özel doku grubu';
-        }
+        if (!groupMetaMap[currentGroup]) groupMetaMap[currentGroup] = 'Özel doku grubu';
 
         out.push({
           group: currentGroup,
@@ -811,9 +970,7 @@ js/world/textures/armor/gold_boots.png</textarea>
         opt.textContent = g;
         sel.appendChild(opt);
       }
-      if ([...sel.options].some(o => o.value === prev)) {
-        sel.value = prev;
-      }
+      if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
     }
 
     function checkPath(path) {
@@ -825,11 +982,9 @@ js/world/textures/armor/gold_boots.png</textarea>
       });
     }
 
-    // Karttaki hızlı 2D izometrik küp çizimi (WebGL context sınırına takılmaz)
     function drawIsoCubeOnCanvas(canvas, faces) {
       const ctx = canvas.getContext('2d');
-      const w = canvas.width;
-      const h = canvas.height;
+      const w = canvas.width, h = canvas.height;
       ctx.clearRect(0, 0, w, h);
       ctx.imageSmoothingEnabled = false;
 
@@ -837,11 +992,9 @@ js/world/textures/armor/gold_boots.png</textarea>
       const topImg = faces['top.png'] || sideImg;
       const frontImg = faces['front.png'] || sideImg;
 
-      const cx = w * 0.5;
-      const cy = h * 0.54;
+      const cx = w * 0.5, cy = h * 0.54;
       const size = Math.min(w, h) * 0.28;
-      const cos30 = 0.8660254;
-      const sin30 = 0.5;
+      const cos30 = 0.8660254, sin30 = 0.5;
 
       const pTop = { x: cx, y: cy - size * 1.15 };
       const pLeftTop = { x: cx - size * cos30, y: cy - size * sin30 };
@@ -854,53 +1007,32 @@ js/world/textures/armor/gold_boots.png</textarea>
       function drawMappedQuad(img, p0, p1, p2, p3, shadeAlpha) {
         if (!img || !img.complete || !img.naturalWidth) return;
         const steps = 8;
-        const sw = img.naturalWidth / steps;
-        const sh = img.naturalHeight / steps;
-
+        const sw = img.naturalWidth / steps, sh = img.naturalHeight / steps;
         for (let u = 0; u < steps; u++) {
-          const u0 = u / steps;
-          const u1 = (u + 1) / steps;
+          const u0 = u / steps, u1 = (u + 1) / steps;
           for (let v = 0; v < steps; v++) {
-            const v0 = v / steps;
-            const v1 = (v + 1) / steps;
-
+            const v0 = v / steps, v1 = (v + 1) / steps;
             const bilerp = (uu, vv) => ({
               x: (1 - uu) * (1 - vv) * p0.x + uu * (1 - vv) * p1.x + uu * vv * p2.x + (1 - uu) * vv * p3.x,
               y: (1 - uu) * (1 - vv) * p0.y + uu * (1 - vv) * p1.y + uu * vv * p2.y + (1 - uu) * vv * p3.y
             });
-
-            const q0 = bilerp(u0, v0);
-            const q1 = bilerp(u1, v0);
-            const q2 = bilerp(u1, v1);
-            const q3 = bilerp(u0, v1);
-
+            const q0 = bilerp(u0, v0), q1 = bilerp(u1, v0), q2 = bilerp(u1, v1), q3 = bilerp(u0, v1);
             ctx.save();
             ctx.beginPath();
-            ctx.moveTo(q0.x, q0.y);
-            ctx.lineTo(q1.x, q1.y);
-            ctx.lineTo(q2.x, q2.y);
-            ctx.lineTo(q3.x, q3.y);
-            ctx.closePath();
-            ctx.clip();
-
-            const dx = q1.x - q0.x;
-            const dy = q1.y - q0.y;
+            ctx.moveTo(q0.x, q0.y); ctx.lineTo(q1.x, q1.y); ctx.lineTo(q2.x, q2.y); ctx.lineTo(q3.x, q3.y);
+            ctx.closePath(); ctx.clip();
+            const dx = q1.x - q0.x, dy = q1.y - q0.y;
             const len = Math.hypot(dx, dy) || 1;
-            const angle = Math.atan2(dy, dx);
             ctx.translate(q0.x, q0.y);
-            ctx.rotate(angle);
+            ctx.rotate(Math.atan2(dy, dx));
             ctx.drawImage(img, u * sw, v * sh, sw, sh, -0.4, -0.4, (len / steps) * steps + 1.2, (len / steps) * steps + 1.2);
             ctx.restore();
           }
         }
-
         if (shadeAlpha > 0) {
           ctx.save();
           ctx.beginPath();
-          ctx.moveTo(p0.x, p0.y);
-          ctx.lineTo(p1.x, p1.y);
-          ctx.lineTo(p2.x, p2.y);
-          ctx.lineTo(p3.x, p3.y);
+          ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y);
           ctx.closePath();
           ctx.fillStyle = `rgba(0, 0, 0, ${shadeAlpha})`;
           ctx.fill();
@@ -908,11 +1040,8 @@ js/world/textures/armor/gold_boots.png</textarea>
         }
       }
 
-      // Üst yüz
       drawMappedQuad(topImg, pLeftTop, pTop, pRightTop, pMid, 0);
-      // Sol yüz
       drawMappedQuad(frontImg, pLeftTop, pMid, pBot, pLeftBot, 0.14);
-      // Sağ yüz
       drawMappedQuad(sideImg, pMid, pRightTop, pRightBot, pBot, 0.28);
     }
 
@@ -941,12 +1070,9 @@ js/world/textures/armor/gold_boots.png</textarea>
       const botImg = faces['bottom.png'] || sideImg;
       const frontImg = faces['front.png'] || sideImg;
       return [
-        makeFaceMat(sideImg),
-        makeFaceMat(sideImg),
-        makeFaceMat(topImg),
-        makeFaceMat(botImg),
-        makeFaceMat(frontImg),
-        makeFaceMat(sideImg)
+        makeFaceMat(sideImg), makeFaceMat(sideImg),
+        makeFaceMat(topImg), makeFaceMat(botImg),
+        makeFaceMat(frontImg), makeFaceMat(sideImg)
       ];
     }
 
@@ -966,10 +1092,8 @@ js/world/textures/armor/gold_boots.png</textarea>
         bigCamera = new THREE.PerspectiveCamera(42, 1, 0.1, 20);
         bigCamera.position.set(0, 0, 2.7);
       }
-
       if (bigCube) bigScene.remove(bigCube);
-      rotX = 0.25;
-      rotY = -0.55;
+      rotX = 0.25; rotY = -0.55;
       bigCube = new THREE.Mesh(new THREE.BoxGeometry(1.25, 1.25, 1.25), buildCubeMaterials(blockObj.faces));
       bigCube.rotation.set(rotX, rotY, 0);
       bigScene.add(bigCube);
@@ -1024,7 +1148,7 @@ js/world/textures/armor/gold_boots.png</textarea>
       $('tex3dCount').textContent = `${blocks.length} blok`;
 
       if (!blocks.length) {
-        grid.innerHTML = '<div class="sub">Henüz sitede yüklü 3D yüzey dokusu (side/top/front) bulunamadı.</div>';
+        grid.innerHTML = '<div class="sub">Henüz sitede yüklü 3D yüzey dokusu bulunamadı.</div>';
         return;
       }
 
@@ -1034,8 +1158,7 @@ js/world/textures/armor/gold_boots.png</textarea>
         card.title = '3D döndürmek için tıkla';
 
         const canvas = document.createElement('canvas');
-        canvas.width = 128;
-        canvas.height = 128;
+        canvas.width = 128; canvas.height = 128;
         drawIsoCubeOnCanvas(canvas, b.faces);
 
         const cname = document.createElement('div');
@@ -1052,30 +1175,94 @@ js/world/textures/armor/gold_boots.png</textarea>
       }
     }
 
-    async function scanAll() {
-      entries = parseLines($('pathList').value);
-      populateCategorySelect();
-      await Promise.all(entries.map(async item => {
-        const res = await checkPath(item.path);
-        item.exists = res.ok;
-        item.imgEl = res.img;
-      }));
-      render();
-      if (tex3dOpen) render3dBlockTextures();
+    function renderEnvBag() {
+      const bagGrid = $('bagGrid');
+      bagGrid.innerHTML = '';
+
+      const bagItems = entries.filter(e =>
+        e.exists && (
+          e.fileName === 'icon.png' ||
+          e.path.includes('/textures/pick/') ||
+          e.path.includes('/textures/sword/') ||
+          e.path.includes('/textures/shovel/') ||
+          e.path.includes('/textures/axe/') ||
+          e.path.includes('/textures/hoe/') ||
+          e.path.includes('/textures/armor/')
+        )
+      );
+
+      $('bagCount').textContent = `${bagItems.length} eşya`;
+
+      if (!bagItems.length) {
+        bagGrid.innerHTML = '<div class="sub">Çantada gösterilecek ekli ikon bulunamadı.</div>';
+        return;
+      }
+
+      if (!selectedBagItem || !bagItems.includes(selectedBagItem)) {
+        selectedBagItem = bagItems[0];
+      }
+
+      for (const item of bagItems) {
+        const slot = document.createElement('div');
+        slot.className = 'bag-slot' + (selectedBagItem === item ? ' selected' : '');
+        slot.title = item.title;
+
+        const img = document.createElement('img');
+        img.src = item.imgEl.src;
+        img.alt = item.title;
+
+        const shortName = TR_NAMES[item.folderName] || item.title.replace(/\s*—\s*icon\.png$/i, '');
+        const lbl = document.createElement('div');
+        lbl.className = 'bag-label';
+        lbl.textContent = shortName;
+
+        slot.append(img, lbl);
+        slot.addEventListener('click', () => {
+          selectedBagItem = item;
+          renderEnvBag();
+        });
+        bagGrid.appendChild(slot);
+      }
     }
 
-    function render() {
+    function openBookModal() {
+      const item = selectedBagItem || entries.find(e => e.exists);
+      if (!item) return;
+
+      $('bookItemTitle').textContent = `Kitap — ${item.title}`;
+      $('bookItemPath').textContent = item.path;
+      $('bookNewImg').src = item.imgEl ? item.imgEl.src : item.path;
+      $('bookStatusBadge').textContent = item.exists ? 'EKLİ' : 'EKSİK';
+      $('bookStatusBadge').className = `badge ${item.exists ? 'ok' : 'miss'}`;
+
+      const savedOld = oldTextureStore.get(item.path);
+      $('bookOldImg').src = savedOld || (item.imgEl ? item.imgEl.src : item.path);
+      $('modalBook').classList.add('open');
+    }
+
+    $('openBookBtn').addEventListener('click', openBookModal);
+    $('closeBookModal').addEventListener('click', () => $('modalBook').classList.remove('open'));
+    $('modalBook').addEventListener('click', e => {
+      if (e.target.id === 'modalBook') $('modalBook').classList.remove('open');
+    });
+    $('bookOldFile').addEventListener('change', e => {
+      const file = e.target.files && e.target.files[0];
+      const item = selectedBagItem || entries.find(x => x.exists);
+      if (!file || !item) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        oldTextureStore.set(item.path, ev.target.result);
+        $('bookOldImg').src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    function getFilteredEntries() {
       const q = $('q').value.trim().toLowerCase();
       const cat = $('catSelect').value;
       const filter = $('filter').value;
 
-      const okCount = entries.filter(e => e.exists).length;
-      const missCount = entries.length - okCount;
-      $('sTotal').textContent = entries.length;
-      $('sOk').textContent = okCount;
-      $('sMiss').textContent = missCount;
-
-      const list = entries.filter(e => {
+      return entries.filter(e => {
         if (cat !== 'ALL' && e.group !== cat) return false;
         const isIcon = e.fileName === 'icon.png';
         if (filter === 'icons' && !isIcon) return false;
@@ -1088,60 +1275,74 @@ js/world/textures/armor/gold_boots.png</textarea>
                e.path.toLowerCase().includes(q) ||
                e.group.toLowerCase().includes(q);
       });
+    }
+
+    function render() {
+      const okCount = entries.filter(e => e.exists).length;
+      const missCount = entries.length - okCount;
+      $('sTotal').textContent = entries.length;
+      $('sOk').textContent = okCount;
+      $('sMiss').textContent = missCount;
+
+      const filtered = getFilteredEntries();
+      const groupOrder = [...new Set(filtered.map(e => e.group))];
+      const totalPages = Math.max(1, groupOrder.length);
+      if (currentPage >= totalPages) currentPage = totalPages - 1;
+      if (currentPage < 0) currentPage = 0;
+
+      const activeGroup = groupOrder[currentPage] || '';
+      const pageItems = activeGroup ? filtered.filter(e => e.group === activeGroup) : [];
+
+      $('pageInfo').textContent = `Sayfa ${currentPage + 1} / ${totalPages}${activeGroup ? ' — ' + activeGroup : ''}`;
+      $('prevPageBtn').disabled = currentPage <= 0;
+      $('nextPageBtn').disabled = currentPage >= totalPages - 1;
 
       const grid = $('grid');
       grid.innerHTML = '';
 
-      const groupTotals = {};
-      const groupOks = {};
-      for (const e of entries) {
-        groupTotals[e.group] = (groupTotals[e.group] || 0) + 1;
-        if (e.exists) groupOks[e.group] = (groupOks[e.group] || 0) + 1;
+      if (!pageItems.length) {
+        grid.innerHTML = '<div class="sub">Bu filtrede gösterilecek öğe bulunamadı.</div>';
+        return;
       }
 
-      let lastGroup = '';
-      for (const item of list) {
-        if (item.group !== lastGroup) {
-          lastGroup = item.group;
-          const totalInGroup = groupTotals[item.group] || 0;
-          const okInGroup = groupOks[item.group] || 0;
-          const isComplete = totalInGroup > 0 && okInGroup === totalInGroup;
+      const totalInGroup = entries.filter(e => e.group === activeGroup).length;
+      const okInGroup = entries.filter(e => e.group === activeGroup && e.exists).length;
+      const isComplete = totalInGroup > 0 && okInGroup === totalInGroup;
 
-          const banner = document.createElement('div');
-          banner.className = `group-banner ${groupThemeClass(item.group)}`;
+      const banner = document.createElement('div');
+      banner.className = `group-banner ${groupThemeClass(activeGroup)}`;
 
-          const meta = document.createElement('div');
-          meta.className = 'group-meta';
+      const meta = document.createElement('div');
+      meta.className = 'group-meta';
 
-          const gt = document.createElement('div');
-          gt.className = 'group-title';
-          gt.textContent = item.group;
+      const gt = document.createElement('div');
+      gt.className = 'group-title';
+      gt.textContent = activeGroup;
 
-          const gd = document.createElement('div');
-          gd.className = 'group-desc';
-          gd.textContent = groupMetaMap[item.group] || '';
+      const gd = document.createElement('div');
+      gd.className = 'group-desc';
+      gd.textContent = groupMetaMap[activeGroup] || '';
+      meta.append(gt, gd);
 
-          meta.append(gt, gd);
+      const right = document.createElement('div');
+      right.className = 'group-right';
 
-          const right = document.createElement('div');
-          right.className = 'group-right';
+      const gc = document.createElement('span');
+      gc.className = 'group-count';
+      gc.textContent = `${okInGroup} / ${totalInGroup}`;
+      right.appendChild(gc);
 
-          const gc = document.createElement('span');
-          gc.className = 'group-count';
-          gc.textContent = `${okInGroup} / ${totalInGroup}`;
-          right.appendChild(gc);
+      if (isComplete) {
+        const done = document.createElement('span');
+        done.className = 'group-done';
+        done.textContent = 'Tamamlandı';
+        right.appendChild(done);
+      }
 
-          if (isComplete) {
-            const done = document.createElement('span');
-            done.className = 'group-done';
-            done.textContent = 'Tamamlandı';
-            right.appendChild(done);
-          }
+      banner.append(meta, right);
+      grid.appendChild(banner);
 
-          banner.append(meta, right);
-          grid.appendChild(banner);
-        }
-
+      for (const item of pageItems) {
         const card = document.createElement('div');
         card.className = `item ${item.exists ? 'ok' : 'miss'}`;
 
@@ -1152,7 +1353,8 @@ js/world/textures/armor/gold_boots.png</textarea>
         const thumb = document.createElement('div');
         thumb.className = 'thumb';
         if (item.exists && item.imgEl) {
-          thumb.appendChild(item.imgEl);
+          const clone = item.imgEl.cloneNode();
+          thumb.appendChild(clone);
         } else {
           thumb.textContent = '✕';
         }
@@ -1174,6 +1376,25 @@ js/world/textures/armor/gold_boots.png</textarea>
       }
     }
 
+    async function scanAll() {
+      entries = parseLines($('pathList').value);
+      populateCategorySelect();
+      await Promise.all(entries.map(async item => {
+        const res = await checkPath(item.path);
+        item.exists = res.ok;
+        item.imgEl = res.img;
+      }));
+      render();
+      renderEnvBag();
+      if (tex3dOpen) render3dBlockTextures();
+    }
+
+    $('prevPageBtn').addEventListener('click', () => {
+      if (currentPage > 0) { currentPage--; render(); }
+    });
+    $('nextPageBtn').addEventListener('click', () => {
+      currentPage++; render();
+    });
     $('tex3dBtn').addEventListener('click', () => {
       tex3dOpen = !tex3dOpen;
       $('tex3dPanel').classList.toggle('open', tex3dOpen);
@@ -1181,9 +1402,9 @@ js/world/textures/armor/gold_boots.png</textarea>
       if (tex3dOpen) render3dBlockTextures();
     });
 
-    $('q').addEventListener('input', render);
-    $('catSelect').addEventListener('change', render);
-    $('filter').addEventListener('change', render);
+    $('q').addEventListener('input', () => { currentPage = 0; render(); });
+    $('catSelect').addEventListener('change', () => { currentPage = 0; render(); });
+    $('filter').addEventListener('change', () => { currentPage = 0; render(); });
     $('scanBtn').addEventListener('click', scanAll);
     $('applyBtn').addEventListener('click', scanAll);
 
