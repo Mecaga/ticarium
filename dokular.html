@@ -145,6 +145,8 @@
     <input id="q" type="search" placeholder="Ad, kategori veya dosya yolu ara..." />
     <select id="filter">
       <option value="all">Tümü</option>
+      <option value="icons">Sadece icon.png</option>
+      <option value="icons_miss">Eksik icon.png</option>
       <option value="ok">Sadece Sitede Olanlar (EKLİ)</option>
       <option value="miss">Sadece Eksik Olanlar (EKSİK)</option>
     </select>
@@ -330,7 +332,7 @@ js/world/textures/blocks/wool_black/side.png</textarea>
         const fileName = parts.pop() || cleanPath;
         const folderName = parts[parts.length - 1] || '';
         const label = folderName ? `${folderName} (${fileName})` : fileName;
-        out.push({ group: currentGroup, label, path: cleanPath, exists: false, imgEl: null });
+        out.push({ group: currentGroup, label, fileName, path: cleanPath, exists: false, imgEl: null });
       }
       return out;
     }
@@ -365,6 +367,9 @@ js/world/textures/blocks/wool_black/side.png</textarea>
       $('sMiss').textContent = missCount;
 
       const list = entries.filter(e => {
+        const isIcon = e.fileName === 'icon.png';
+        if (filter === 'icons' && !isIcon) return false;
+        if (filter === 'icons_miss' && (!isIcon || e.exists)) return false;
         if (filter === 'ok' && !e.exists) return false;
         if (filter === 'miss' && e.exists) return false;
         if (!q) return true;
