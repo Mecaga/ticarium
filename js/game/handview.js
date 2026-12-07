@@ -1,0 +1,93 @@
+// DOSYA: js/game/handview.js (yeni)
+import { TYPES, BOXES } from '../world/world.js';
+import { FACE_TILES, atlas, isFlat, iconCanvas, hasIcon } from '../world/textures.js';
+import { G } from '../core/state.js';
+import { eco } from './economy.js';
+import { isCreative } from './creative.js';
+import { P } from '../entities/player.js';
+import { isDead } from '../entities/health.js';
+
+const T = 16;
+const root = new THREE.Group();
+let cam = null, curId = -1, mesh = null, swingT = 0;
+const cache = new Map();
+
+function sideTile(t) { const f = FACE_TILES[t]; return f ? f[1] : 0; }
+
+function flatModel(id) {
+  const ic = hasIcon(id) ? iconCanvas(id) : null;
+  const src = ic ? ic.getContext('2d').getImageData(0, 0, 16, 16).data
+    : atlas.cv.getContext('2d').getImageData(sideTile(id) * 16, 0, 16, 16).data;
+  const g = new THREE.Group(), col = new THREE.Color();
+  const geo = new THREE.BoxGeometry(1 / T, 1 / T, 1 / T * 1.5);
+  const mats = new Map();
+  for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
+    const i = (y * T + x) * 4;
+    if (src[i + 3] < 100) continue;
+    col.setRGB(src[i] / 255, src[i + 1] / 255, src[i + 2] / 255);
+    const k = col.getHex();
+    if (!mats.has(k)) mats.set(k, new THREE.MeshLambertMaterial({ color: k }));
+    const m = new THREE.Mesh(geo, mats.get(k));
+    m.position.set(x / T - 0.5, 0.5 - y / T, 0);
+    g.add(m);
+  }
+  g.rotation.set(0.1, -0.9, 0.35);
+  return g;
+}
+
+function blockModel(id) {
+  const ft = FACE_TILES[id] || [0, 0, 0];
+  const mk = t => {
+    const c = document.createElement('canvas'); c.width = c.height = 16;
+    c.getContext('2d').drawImage(atlas.cv, t * 16, 0, 16, 16, 0, 0, 16, 16);
+    const tex = new THREE.CanvasTexture(c);
+    tex.magFilter = THREE.NearestFilter;
+    return new THREE.MeshLambertMaterial({ map: tex });
+  };
+  const side = mk(ft[1]), top = mk(ft[0]), bot = mk(ft[2]);
+  const m = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.8, 0.8), [side, side, top, bot, side, side]);
+  m.rotation.set(0.2, 0.7, 0);
+  const g = new THREE.Group(); g.add(m);
+  return g;
+}
+
+function build(id) {
+  if (cache.has(id)) return cache.get(id);
+  let m;
+  try { m = (isFlat(id) || hasIcon(id)) ? flatModel(id) : blockModel(id); } catch (e) { m = null; }
+  cache.set(id, m);
+  return m;
+}
+
+export const kickHand = () => { swingT = 0.3; };
+addEventListener('mousedown', kickHand);
+addEventListener('touchstart', e => { if (e.target && e.target.id && /bBreak|bAttack|bPlace/.test(e.target.id)) kickHand(); }, { passive: true });
+
+let last = performance.now();
+(function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (!G.scene) return;
+  if (!cam) {
+    cam = G.camera;
+    if (!cam) return;
+    cam.add(root); G.scene.add(cam);
+  }
+  const id = eco.sel;
+  const has = G.room && !isDead() && TYPES[id] && (isCreative() || (eco.inv[id] || 0) > 0);
+  if (!has || P.riding) { root.visible = false; return; }
+  root.visible = true;
+  if (id !== curId) {
+    if (mesh) root.remove(mesh);
+    curId = id;
+    const src = build(id);
+    mesh = src ? src.clone() : null;
+    if (mesh) root.add(mesh);
+  }
+  swingT = Math.max(0, swingT - dt);
+  const s = Math.sin((1 - swingT / 0.3) * Math.PI) * (swingT > 0 ? 1 : 0);
+  const sink = P.sneak ? 0.1 : 0;
+  root.position.set(0.42, -0.4 - sink - s * 0.1, -0.7 + s * -0.15);
+  root.rotation.set(-s * 0.9, 0, 0);
+  root.scale.setScalar(0.5);
+});
