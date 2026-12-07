@@ -59,6 +59,11 @@
       border-color: var(--accent);
       color: #9ecbff;
     }
+    button.active-items {
+      background: rgba(227, 179, 65, 0.22);
+      border-color: var(--gold);
+      color: #f8dc8c;
+    }
     .pager {
       display: flex;
       flex-wrap: wrap;
@@ -330,7 +335,7 @@
       border-radius: 14px;
       padding: 16px;
       width: 100%;
-      max-width: 450px;
+      max-width: 460px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -375,21 +380,27 @@
     }
     .book-pane-title { font-size: 12px; font-weight: 700; color: var(--muted); }
     .book-preview-box {
-      width: 116px;
-      height: 116px;
+      width: 124px;
+      height: 124px;
       border-radius: 8px;
-      background: #0d1117;
-      border: 1px dashed var(--border);
+      background: #0b0f17;
+      border: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: center;
       overflow: hidden;
     }
-    .book-preview-box img, .book-preview-box canvas {
-      width: 96px;
-      height: 96px;
+    .book-preview-box img {
+      width: 112px;
+      height: 112px;
       image-rendering: pixelated;
       object-fit: contain;
+    }
+    .book-preview-box canvas {
+      width: 112px;
+      height: 112px;
+      image-rendering: pixelated;
+      display: block;
     }
     .book-sub {
       font-size: 10px;
@@ -431,6 +442,7 @@
       <option value="ok">Sadece Sitede Olanlar (EKLİ)</option>
       <option value="miss">Sadece Eksik Olanlar (EKSİK)</option>
     </select>
+    <button id="activeItemsBtn" type="button">Oyunda Aktif İkonlar (Eşyalar)</button>
     <button id="tex3dBtn" class="active-3d" type="button">Ekli Blok 3D Textures</button>
     <button id="scanBtn" type="button">Yeniden Tara</button>
   </div>
@@ -471,9 +483,9 @@
       </div>
       <div class="book-compare">
         <div class="book-pane">
-          <span class="book-pane-title">Eski Hali (Sitenin Kendi Canvas Çizimi)</span>
+          <span class="book-pane-title">Eski Hali (Canvas Çizimi)</span>
           <div id="bookOldCanvasWrap" class="book-preview-box"></div>
-          <div class="book-sub">Site Canvas motorunun ürettiği ilk görünüm</div>
+          <div class="book-sub">Sitenin kendi Canvas çizici ilk hali</div>
         </div>
         <div class="book-pane">
           <span class="book-pane-title">Yeni Hali (Siteye Eklenen PNG)</span>
@@ -831,6 +843,7 @@ js/world/textures/armor/gold_boots.png</textarea>
     let entries = [];
     let groupMetaMap = {};
     let tex3dOpen = true;
+    let activeItemsOnly = false;
     let currentPage = 0;
     let selectedBagItem = null;
 
@@ -885,89 +898,100 @@ js/world/textures/armor/gold_boots.png</textarea>
     };
 
     const MAT_COLORS = {
-      wood: '#b07d4f',
-      stone: '#8b949e',
-      iron: '#dce3ea',
-      diamond: '#4fd8eb',
-      gold: '#f2c94c',
-      leather: '#a86432'
+      wood: '#c88a4b',
+      stone: '#9aa5b1',
+      iron: '#e6edf3',
+      diamond: '#58e6ff',
+      gold: '#ffd147',
+      leather: '#b56936'
     };
 
-    // Sitenin kendi Canvas çizici motoru (Eski / varsayılan Canvas görünümü)
+    // Sitenin kendi Canvas çizici motoru (Eski görünüm — her zaman net ve görünür)
     function drawSiteCanvasIcon(canvas, item) {
       const ctx = canvas.getContext('2d');
-      const w = canvas.width, h = canvas.height;
+      const w = canvas.width;
+      const h = canvas.height;
       ctx.clearRect(0, 0, w, h);
       ctx.imageSmoothingEnabled = false;
+
+      // Arka plan ızgara
+      ctx.fillStyle = '#0f1622';
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = '#1f2937';
+      ctx.lineWidth = 1;
+      for (let g = 0; g <= w; g += 16) {
+        ctx.beginPath(); ctx.moveTo(g, 0); ctx.lineTo(g, h); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(0, g); ctx.lineTo(w, g); ctx.stroke();
+      }
 
       const key = (item.folderName || item.fileName.replace(/\.png$/i, '')).toLowerCase();
       let mat = 'stone';
       for (const m of Object.keys(MAT_COLORS)) {
         if (key.includes(m) || item.path.includes('/' + m + '.png')) { mat = m; break; }
       }
-      const mainCol = MAT_COLORS[mat] || '#79c0ff';
-      const darkCol = '#4b3621';
+      const mainCol = MAT_COLORS[mat] || '#60a5fa';
+      const stickCol = '#8d5b32';
       const u = w / 16;
 
       const px = (gx, gy, gw, gh, color) => {
         ctx.fillStyle = color;
-        ctx.fillRect(Math.round(gx * u), Math.round(gy * u), Math.max(1, Math.round(gw * u)), Math.max(1, Math.round(gh * u)));
+        ctx.fillRect(
+          Math.round(gx * u),
+          Math.round(gy * u),
+          Math.max(2, Math.round(gw * u)),
+          Math.max(2, Math.round(gh * u))
+        );
       };
 
-      // Aletler (kazma, kılıç, kürek, balta, çapa)
       if (key.includes('pick') || item.path.includes('/pick/')) {
-        px(7, 5, 2, 10, darkCol);
+        px(7, 5, 2, 10, stickCol);
         px(3, 3, 10, 2, mainCol);
         px(2, 4, 2, 3, mainCol);
         px(12, 4, 2, 3, mainCol);
         return;
       }
       if (key.includes('sword') || item.path.includes('/sword/')) {
-        px(3, 12, 2, 2, darkCol);
-        px(5, 10, 2, 2, darkCol);
-        px(4, 9, 4, 2, '#d29922');
+        px(3, 12, 2, 2, stickCol);
+        px(5, 10, 2, 2, stickCol);
+        px(4, 9, 4, 2, '#f59e0b');
         px(7, 3, 6, 6, mainCol);
         px(9, 2, 5, 4, mainCol);
         return;
       }
       if (key.includes('shovel') || item.path.includes('/shovel/')) {
-        px(4, 11, 2, 3, darkCol);
-        px(6, 9, 2, 2, darkCol);
-        px(8, 7, 2, 2, darkCol);
+        px(4, 11, 2, 3, stickCol);
+        px(6, 9, 2, 2, stickCol);
+        px(8, 7, 2, 2, stickCol);
         px(10, 2, 4, 5, mainCol);
         return;
       }
       if (key.includes('axe') || item.path.includes('/axe/')) {
-        px(7, 4, 2, 11, darkCol);
+        px(7, 4, 2, 11, stickCol);
         px(9, 3, 4, 5, mainCol);
         px(12, 4, 2, 3, mainCol);
         return;
       }
       if (key.includes('hoe') || item.path.includes('/hoe/')) {
-        px(7, 5, 2, 10, darkCol);
+        px(7, 5, 2, 10, stickCol);
         px(5, 3, 8, 2, mainCol);
         px(11, 5, 2, 2, mainCol);
         return;
       }
-
-      // Yumurtalar
       if (key.includes('egg')) {
-        const eggCol = key.includes('cow') ? '#d8c3a5' : key.includes('sheep') ? '#f0f6fc' : key.includes('spider') ? '#6e40c9' : '#f2c94c';
+        const eggCol = key.includes('cow') ? '#e5d3b3' : key.includes('sheep') ? '#f8fafc' : key.includes('spider') ? '#a855f7' : '#fbbf24';
         px(5, 3, 6, 10, eggCol);
         px(4, 5, 8, 7, eggCol);
-        px(6, 7, 4, 3, '#ffffff');
+        px(6, 6, 3, 3, '#ffffff');
         return;
       }
-
-      // Zırh parçaları
       if (key.includes('helmet')) {
         px(4, 4, 8, 7, mainCol);
-        px(6, 8, 4, 3, '#0d1117');
+        px(6, 8, 4, 3, '#0b0f17');
         return;
       }
       if (key.includes('chestplate')) {
         px(3, 4, 10, 8, mainCol);
-        px(6, 6, 4, 5, '#161b22');
+        px(6, 6, 4, 5, '#1e293b');
         return;
       }
       if (key.includes('leggings')) {
@@ -983,26 +1007,24 @@ js/world/textures/armor/gold_boots.png</textarea>
         px(9, 11, 4, 2, mainCol);
         return;
       }
-
-      // Külçe / maden / çubuk
       if (key.includes('ingot')) {
         px(3, 6, 10, 5, mainCol);
         px(4, 5, 8, 2, '#ffffff');
         return;
       }
       if (key.includes('stick')) {
-        px(4, 11, 8, 2, darkCol);
-        px(6, 9, 6, 2, darkCol);
-        px(9, 5, 3, 4, darkCol);
+        px(4, 11, 8, 2, stickCol);
+        px(6, 9, 6, 2, stickCol);
+        px(9, 5, 3, 4, stickCol);
         return;
       }
 
-      // Varsayılan sitenin kendi Canvas blok/eşya çizimi
+      // Diğer eşya ve bloklar için net sitenin kendi Canvas blok/ikon çizimi
       px(3, 3, 10, 10, mainCol);
       px(3, 3, 10, 2, '#ffffff');
       px(4, 5, 8, 7, mainCol);
-      px(5, 6, 2, 2, 'rgba(0,0,0,0.22)');
-      px(9, 9, 2, 2, 'rgba(0,0,0,0.22)');
+      px(5, 6, 2, 2, '#1e293b');
+      px(9, 9, 2, 2, '#1e293b');
     }
 
     function describeFile(cleanPath, folderName, fileName) {
@@ -1308,8 +1330,8 @@ js/world/textures/armor/gold_boots.png</textarea>
       const oldWrap = $('bookOldCanvasWrap');
       oldWrap.innerHTML = '';
       const oldCanvas = document.createElement('canvas');
-      oldCanvas.width = 96;
-      oldCanvas.height = 96;
+      oldCanvas.width = 112;
+      oldCanvas.height = 112;
       drawSiteCanvasIcon(oldCanvas, item);
       oldWrap.appendChild(oldCanvas);
 
@@ -1321,22 +1343,23 @@ js/world/textures/armor/gold_boots.png</textarea>
       $('modalBook').classList.add('open');
     }
 
+    function isActiveIconItem(e) {
+      return e.exists && (
+        e.fileName === 'icon.png' ||
+        e.path.includes('/textures/pick/') ||
+        e.path.includes('/textures/sword/') ||
+        e.path.includes('/textures/shovel/') ||
+        e.path.includes('/textures/axe/') ||
+        e.path.includes('/textures/hoe/') ||
+        e.path.includes('/textures/armor/')
+      );
+    }
+
     function renderEnvBag() {
       const bagGrid = $('bagGrid');
       bagGrid.innerHTML = '';
 
-      const bagItems = entries.filter(e =>
-        e.exists && (
-          e.fileName === 'icon.png' ||
-          e.path.includes('/textures/pick/') ||
-          e.path.includes('/textures/sword/') ||
-          e.path.includes('/textures/shovel/') ||
-          e.path.includes('/textures/axe/') ||
-          e.path.includes('/textures/hoe/') ||
-          e.path.includes('/textures/armor/')
-        )
-      );
-
+      const bagItems = entries.filter(isActiveIconItem);
       $('bagCount').textContent = `${bagItems.length} eşya`;
 
       if (!bagItems.length) {
@@ -1369,12 +1392,22 @@ js/world/textures/armor/gold_boots.png</textarea>
     }
 
     $('openBookBtn').addEventListener('click', () => {
-      const firstBag = entries.find(e => e.exists && e.fileName === 'icon.png') || entries.find(e => e.exists);
+      const firstBag = entries.find(isActiveIconItem) || entries.find(e => e.exists);
       openBookModalForItem(selectedBagItem || firstBag);
     });
     $('closeBookModal').addEventListener('click', () => $('modalBook').classList.remove('open'));
     $('modalBook').addEventListener('click', e => {
       if (e.target.id === 'modalBook') $('modalBook').classList.remove('open');
+    });
+
+    $('activeItemsBtn').addEventListener('click', () => {
+      activeItemsOnly = !activeItemsOnly;
+      $('activeItemsBtn').classList.toggle('active-items', activeItemsOnly);
+      currentPage = 0;
+      render();
+      if (activeItemsOnly) {
+        $('envBagSection').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
     });
 
     function getFilteredEntries() {
@@ -1383,6 +1416,7 @@ js/world/textures/armor/gold_boots.png</textarea>
       const filter = $('filter').value;
 
       return entries.filter(e => {
+        if (activeItemsOnly && !isActiveIconItem(e)) return false;
         if (cat !== 'ALL' && e.group !== cat) return false;
         const isIcon = e.fileName === 'icon.png';
         if (filter === 'icons' && !isIcon) return false;
