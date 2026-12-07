@@ -380,8 +380,9 @@
     }
     .book-pane-title { font-size: 12px; font-weight: 700; color: var(--muted); }
     .book-preview-box {
-      width: 124px;
-      height: 124px;
+      width: 128px;
+      height: 128px;
+      aspect-ratio: 1 / 1;
       border-radius: 8px;
       background: #0b0f17;
       border: 1px solid var(--border);
@@ -389,17 +390,15 @@
       align-items: center;
       justify-content: center;
       overflow: hidden;
+      padding: 6px;
     }
     .book-preview-box img {
-      width: 112px;
-      height: 112px;
+      width: 100%;
+      height: 100%;
+      aspect-ratio: 1 / 1;
       image-rendering: pixelated;
+      image-rendering: crisp-edges;
       object-fit: contain;
-    }
-    .book-preview-box canvas {
-      width: 112px;
-      height: 112px;
-      image-rendering: pixelated;
       display: block;
     }
     .book-sub {
@@ -428,7 +427,7 @@
 </head>
 <body>
   <h1>Eşya &amp; Blok Dokuları Durum Paneli</h1>
-  <div class="sub">Sayfa oklarıyla kategoriler arasında gez, ekli blokları 3D/izometrik incele ve alttaki Env Çanta eşyalarına basarak Sitenin Kendi Canvas Çizimi ile Yeni PNG Görünümünü karşılaştır.</div>
+  <div class="sub">Sayfa oklarıyla kategoriler arasında gez, ekli blokları 3D/izometrik incele ve alttaki Env Çanta eşyalarına basarak Sitenin Eski Canvas Kare Görünümü ile Yeni PNG Görünümünü karşılaştır.</div>
 
   <div class="bar">
     <input id="q" type="search" placeholder="Türkçe ad, kategori veya dosya yolu ara..." />
@@ -483,9 +482,11 @@
       </div>
       <div class="book-compare">
         <div class="book-pane">
-          <span class="book-pane-title">Eski Hali (Canvas Çizimi)</span>
-          <div id="bookOldCanvasWrap" class="book-preview-box"></div>
-          <div class="book-sub">Sitenin kendi Canvas çizici ilk hali</div>
+          <span class="book-pane-title">Eski Hali (Canvas Kare)</span>
+          <div class="book-preview-box">
+            <img id="bookOldImg" alt="Eski Canvas hali" />
+          </div>
+          <div id="bookOldMeta" class="book-sub">Kare çizim boyutu: 16×16 px</div>
         </div>
         <div class="book-pane">
           <span class="book-pane-title">Yeni Hali (Siteye Eklenen PNG)</span>
@@ -834,7 +835,7 @@ js/world/textures/armor/gold_boots.png</textarea>
       <h2>Env Çanta (Ekli İkonlar) — <span id="bagCount">0</span></h2>
       <button id="openBookBtn" class="book-btn" type="button">📖 Kitap (Canvas vs Yeni PNG)</button>
     </div>
-    <div class="sub" style="margin-bottom:10px;">Eşyanın üstüne bastığında solda <b>Sitenin Kendi Canvas Çizimi</b>, sağda <b>Siteye Eklenen Yeni PNG</b> görünür.</div>
+    <div class="sub" style="margin-bottom:10px;">Eşyanın üstüne bastığında solda <b>Sitenin Eski Canvas Kare Çizimi</b>, sağda <b>Siteye Eklenen Yeni PNG</b> görünür.</div>
     <div id="bagGrid" class="bag-grid"></div>
   </section>
 
@@ -906,23 +907,32 @@ js/world/textures/armor/gold_boots.png</textarea>
       leather: '#b56936'
     };
 
-    // Sitenin kendi Canvas çizici motoru (Eski görünüm — her zaman net ve görünür)
-    function drawSiteCanvasIcon(canvas, item) {
-      const ctx = canvas.getContext('2d');
-      const w = canvas.width;
-      const h = canvas.height;
-      ctx.clearRect(0, 0, w, h);
+    // Kaça kaç kare piksel çizildiyse doğal boyutunda DataURL döndürür (her zaman görünür)
+    function buildOldCanvasDataUrl(item) {
+      const gridSize = (item.imgEl && item.imgEl.naturalWidth > 0 && item.imgEl.naturalWidth === item.imgEl.naturalHeight)
+        ? Math.min(64, Math.max(16, item.imgEl.naturalWidth))
+        : 16;
+
+      const c = document.createElement('canvas');
+      c.width = gridSize;
+      c.height = gridSize;
+      const ctx = c.getContext('2d');
       ctx.imageSmoothingEnabled = false;
 
-      // Arka plan ızgara
+      // Arka plan karesi
       ctx.fillStyle = '#0f1622';
-      ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = '#1f2937';
-      ctx.lineWidth = 1;
-      for (let g = 0; g <= w; g += 16) {
-        ctx.beginPath(); ctx.moveTo(g, 0); ctx.lineTo(g, h); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(0, g); ctx.lineTo(w, g); ctx.stroke();
-      }
+      ctx.fillRect(0, 0, gridSize, gridSize);
+
+      const scale = gridSize / 16;
+      const px = (gx, gy, gw, gh, color) => {
+        ctx.fillStyle = color;
+        ctx.fillRect(
+          Math.floor(gx * scale),
+          Math.floor(gy * scale),
+          Math.max(1, Math.round(gw * scale)),
+          Math.max(1, Math.round(gh * scale))
+        );
+      };
 
       const key = (item.folderName || item.fileName.replace(/\.png$/i, '')).toLowerCase();
       let mat = 'stone';
@@ -931,100 +941,67 @@ js/world/textures/armor/gold_boots.png</textarea>
       }
       const mainCol = MAT_COLORS[mat] || '#60a5fa';
       const stickCol = '#8d5b32';
-      const u = w / 16;
-
-      const px = (gx, gy, gw, gh, color) => {
-        ctx.fillStyle = color;
-        ctx.fillRect(
-          Math.round(gx * u),
-          Math.round(gy * u),
-          Math.max(2, Math.round(gw * u)),
-          Math.max(2, Math.round(gh * u))
-        );
-      };
 
       if (key.includes('pick') || item.path.includes('/pick/')) {
         px(7, 5, 2, 10, stickCol);
         px(3, 3, 10, 2, mainCol);
         px(2, 4, 2, 3, mainCol);
         px(12, 4, 2, 3, mainCol);
-        return;
-      }
-      if (key.includes('sword') || item.path.includes('/sword/')) {
+      } else if (key.includes('sword') || item.path.includes('/sword/')) {
         px(3, 12, 2, 2, stickCol);
         px(5, 10, 2, 2, stickCol);
         px(4, 9, 4, 2, '#f59e0b');
         px(7, 3, 6, 6, mainCol);
         px(9, 2, 5, 4, mainCol);
-        return;
-      }
-      if (key.includes('shovel') || item.path.includes('/shovel/')) {
+      } else if (key.includes('shovel') || item.path.includes('/shovel/')) {
         px(4, 11, 2, 3, stickCol);
         px(6, 9, 2, 2, stickCol);
         px(8, 7, 2, 2, stickCol);
         px(10, 2, 4, 5, mainCol);
-        return;
-      }
-      if (key.includes('axe') || item.path.includes('/axe/')) {
+      } else if (key.includes('axe') || item.path.includes('/axe/')) {
         px(7, 4, 2, 11, stickCol);
         px(9, 3, 4, 5, mainCol);
         px(12, 4, 2, 3, mainCol);
-        return;
-      }
-      if (key.includes('hoe') || item.path.includes('/hoe/')) {
+      } else if (key.includes('hoe') || item.path.includes('/hoe/')) {
         px(7, 5, 2, 10, stickCol);
         px(5, 3, 8, 2, mainCol);
         px(11, 5, 2, 2, mainCol);
-        return;
-      }
-      if (key.includes('egg')) {
+      } else if (key.includes('egg')) {
         const eggCol = key.includes('cow') ? '#e5d3b3' : key.includes('sheep') ? '#f8fafc' : key.includes('spider') ? '#a855f7' : '#fbbf24';
         px(5, 3, 6, 10, eggCol);
         px(4, 5, 8, 7, eggCol);
         px(6, 6, 3, 3, '#ffffff');
-        return;
-      }
-      if (key.includes('helmet')) {
+      } else if (key.includes('helmet')) {
         px(4, 4, 8, 7, mainCol);
         px(6, 8, 4, 3, '#0b0f17');
-        return;
-      }
-      if (key.includes('chestplate')) {
+      } else if (key.includes('chestplate')) {
         px(3, 4, 10, 8, mainCol);
         px(6, 6, 4, 5, '#1e293b');
-        return;
-      }
-      if (key.includes('leggings')) {
+      } else if (key.includes('leggings')) {
         px(4, 4, 8, 4, mainCol);
         px(4, 8, 3, 5, mainCol);
         px(9, 8, 3, 5, mainCol);
-        return;
-      }
-      if (key.includes('boots')) {
+      } else if (key.includes('boots')) {
         px(4, 4, 3, 9, mainCol);
         px(9, 4, 3, 9, mainCol);
         px(3, 11, 4, 2, mainCol);
         px(9, 11, 4, 2, mainCol);
-        return;
-      }
-      if (key.includes('ingot')) {
+      } else if (key.includes('ingot')) {
         px(3, 6, 10, 5, mainCol);
         px(4, 5, 8, 2, '#ffffff');
-        return;
-      }
-      if (key.includes('stick')) {
+      } else if (key.includes('stick')) {
         px(4, 11, 8, 2, stickCol);
         px(6, 9, 6, 2, stickCol);
         px(9, 5, 3, 4, stickCol);
-        return;
+      } else {
+        px(3, 3, 10, 10, mainCol);
+        px(3, 3, 10, 2, '#ffffff');
+        px(4, 5, 8, 7, mainCol);
+        px(5, 6, 2, 2, '#1e293b');
+        px(9, 9, 2, 2, '#1e293b');
       }
 
-      // Diğer eşya ve bloklar için net sitenin kendi Canvas blok/ikon çizimi
-      px(3, 3, 10, 10, mainCol);
-      px(3, 3, 10, 2, '#ffffff');
-      px(4, 5, 8, 7, mainCol);
-      px(5, 6, 2, 2, '#1e293b');
-      px(9, 9, 2, 2, '#1e293b');
+      return { url: c.toDataURL('image/png'), size: gridSize };
     }
 
     function describeFile(cleanPath, folderName, fileName) {
@@ -1327,13 +1304,9 @@ js/world/textures/armor/gold_boots.png</textarea>
 
       $('bookItemTitle').textContent = `Kitap — ${item.title}`;
 
-      const oldWrap = $('bookOldCanvasWrap');
-      oldWrap.innerHTML = '';
-      const oldCanvas = document.createElement('canvas');
-      oldCanvas.width = 112;
-      oldCanvas.height = 112;
-      drawSiteCanvasIcon(oldCanvas, item);
-      oldWrap.appendChild(oldCanvas);
+      const oldData = buildOldCanvasDataUrl(item);
+      $('bookOldImg').src = oldData.url;
+      $('bookOldMeta').textContent = `Kare çizim alanı: ${oldData.size}×${oldData.size} px`;
 
       $('bookNewImg').src = item.imgEl ? item.imgEl.src : item.path;
       $('bookNewPath').textContent = item.path;
@@ -1374,7 +1347,7 @@ js/world/textures/armor/gold_boots.png</textarea>
       for (const item of bagItems) {
         const slot = document.createElement('div');
         slot.className = 'bag-slot' + (selectedBagItem === item ? ' selected' : '');
-        slot.title = `${item.title} — Basınca Sitenin Canvas Çizimi ile Yeni PNG görünür`;
+        slot.title = `${item.title} — Basınca Eski Canvas Kare Çizimi ile Yeni PNG görünür`;
 
         const img = document.createElement('img');
         img.src = item.imgEl.src;
