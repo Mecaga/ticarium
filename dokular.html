@@ -3,20 +3,20 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Eşya & Doku Denetleyici</title>
+  <title>Eklenen Dokular &amp; Eksik Kontrolü</title>
   <style>
     :root {
-      --bg: #0f131a;
-      --panel: #171d28;
-      --card: #1d2533;
-      --border: #2c374b;
-      --text: #eef2f7;
-      --muted: #9aa7b8;
-      --ok: #22c55e;
-      --ok-bg: rgba(34, 197, 94, 0.14);
-      --miss: #ef4444;
-      --miss-bg: rgba(239, 68, 68, 0.14);
-      --accent: #38bdf8;
+      --bg: #0d1117;
+      --panel: #161b22;
+      --card: #1c222b;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --ok: #3fb950;
+      --ok-bg: rgba(63, 185, 80, 0.14);
+      --miss: #f85149;
+      --miss-bg: rgba(248, 81, 73, 0.14);
+      --accent: #58a6ff;
     }
     * { box-sizing: border-box; }
     body {
@@ -31,44 +31,53 @@
     .bar {
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
+      gap: 8px;
       align-items: center;
       background: var(--panel);
       border: 1px solid var(--border);
-      padding: 12px;
+      padding: 10px;
       border-radius: 10px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
-    input, textarea, select, button {
+    input, select, button, textarea {
       background: var(--card);
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 8px;
       padding: 8px 12px;
-      font-size: 14px;
+      font-size: 13px;
     }
-    input { flex: 1 1 200px; }
+    input { flex: 1 1 180px; }
     button { cursor: pointer; font-weight: 600; }
-    button.active { border-color: var(--accent); color: var(--accent); }
+    button:hover { border-color: var(--accent); }
     .stats {
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
-      margin-bottom: 14px;
+      gap: 8px;
+      margin-bottom: 12px;
     }
     .stat {
       background: var(--panel);
       border: 1px solid var(--border);
-      padding: 10px 14px;
-      border-radius: 10px;
+      padding: 8px 14px;
+      border-radius: 8px;
       font-size: 13px;
     }
     .stat b { font-size: 16px; margin-right: 4px; }
     .ok-c { color: var(--ok); }
     .miss-c { color: var(--miss); }
+    .group-title {
+      grid-column: 1 / -1;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--accent);
+      padding: 8px 4px 2px;
+      border-bottom: 1px solid var(--border);
+      margin-top: 6px;
+    }
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
       gap: 10px;
     }
     .item {
@@ -82,27 +91,27 @@
       text-align: center;
       gap: 6px;
     }
-    .item.ok { border-color: rgba(34, 197, 94, 0.45); }
-    .item.miss { border-color: rgba(239, 68, 68, 0.55); background: rgba(239, 68, 68, 0.05); }
+    .item.ok { border-color: rgba(63, 185, 80, 0.5); }
+    .item.miss { border-color: rgba(248, 81, 73, 0.55); background: rgba(248, 81, 73, 0.05); }
     .thumb {
       width: 56px;
       height: 56px;
       border-radius: 8px;
-      background: #10151e;
+      background: #0b0e14;
       border: 1px dashed var(--border);
       display: flex;
       align-items: center;
       justify-content: center;
       overflow: hidden;
     }
-    .thumb img, .thumb canvas {
+    .thumb img {
       width: 48px;
       height: 48px;
       image-rendering: pixelated;
       object-fit: contain;
     }
-    .name { font-size: 13px; font-weight: 700; word-break: break-word; }
-    .meta { font-size: 11px; color: var(--muted); }
+    .title { font-size: 13px; font-weight: 700; word-break: break-word; }
+    .path { font-size: 11px; color: var(--muted); word-break: break-all; line-height: 1.3; }
     .badge {
       font-size: 11px;
       font-weight: 700;
@@ -116,262 +125,203 @@
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 10px 12px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
     summary { cursor: pointer; font-weight: 600; font-size: 13px; }
-    textarea { width: 100%; min-height: 90px; margin-top: 8px; font-family: monospace; font-size: 12px; }
-    .log { font-size: 12px; color: var(--muted); margin-top: 6px; }
+    textarea {
+      width: 100%;
+      min-height: 130px;
+      margin-top: 8px;
+      font-family: monospace;
+      font-size: 12px;
+    }
   </style>
 </head>
 <body>
-  <h1>Eşya &amp; Doku Durum Paneli</h1>
-  <div class="sub">Siteye eklenen ve henüz eksik olan eşya/blok adlarını ve dokularını tek ekranda listeler.</div>
+  <h1>Eklenen Eşya &amp; Blok Dokuları</h1>
+  <div class="sub">Kendi eklediğin doku yollarının sitede yüklü (EKLİ) veya eksik (EKSİK) olduğunu gösterir.</div>
 
   <div class="bar">
-    <input id="q" type="search" placeholder="Ad, ID veya anahtar ara..." />
+    <input id="q" type="search" placeholder="Blok/eşya adı veya dosya yolu ara..." />
     <select id="filter">
       <option value="all">Tümü</option>
-      <option value="miss">Sadece Eksik Dokular</option>
-      <option value="ok">Sadece Ekli Dokular</option>
+      <option value="ok">Sadece Sitede Olanlar (EKLİ)</option>
+      <option value="miss">Sadece Eksik Olanlar (EKSİK)</option>
     </select>
-    <button id="reloadBtn" type="button">Yeniden Tara</button>
+    <button id="scanBtn" type="button">Yeniden Tara</button>
   </div>
 
   <details>
-    <summary>Manuel Liste / JSON ile Test Et (İsteğe bağlı)</summary>
-    <div class="log">Örnek: <code>[{"id":1,"name":"Taş","img":"textures/tas.png"},{"id":2,"name":"Altın Elma","img":""}]</code> veya satır satır <code>Ad | doku_yolu.png</code></div>
-    <textarea id="manualInput" placeholder="Buraya JSON veya 'Ad | yol' satırları yapıştırabilirsin..."></textarea>
-    <div style="margin-top:8px; display:flex; gap:8px;">
-      <button id="applyManual" type="button">Manuel Listeyi Göster</button>
-      <button id="clearManual" type="button">Proje Modüllerine Dön</button>
+    <summary>Doku Yollarını Düzenle / Yeni Yol Ekle</summary>
+    <textarea id="pathList">Arazi, Maden Blokları, Cevherler, Eşyalar ve Fırın Ürünleri
+js/world/textures/blocks/sand/icon.png
+js/world/textures/blocks/sand/side.png
+js/world/textures/blocks/gravel/icon.png
+js/world/textures/blocks/gravel/side.png
+js/world/textures/blocks/brick/icon.png
+js/world/textures/blocks/brick/side.png
+js/world/textures/blocks/snow/icon.png
+js/world/textures/blocks/snow/side.png
+
+js/world/textures/blocks/coal_block/icon.png
+js/world/textures/blocks/coal_block/side.png
+js/world/textures/blocks/iron_block/icon.png
+js/world/textures/blocks/iron_block/side.png
+js/world/textures/blocks/gold_block/icon.png
+js/world/textures/blocks/gold_block/side.png
+js/world/textures/blocks/diamond_block/icon.png
+js/world/textures/blocks/diamond_block/side.png
+js/world/textures/blocks/redstone_block/icon.png
+js/world/textures/blocks/redstone_block/side.png
+
+js/world/textures/blocks/coal_ore/icon.png
+js/world/textures/blocks/coal_ore/side.png
+js/world/textures/blocks/iron_ore/icon.png
+js/world/textures/blocks/iron_ore/side.png
+js/world/textures/blocks/gold_ore/icon.png
+js/world/textures/blocks/gold_ore/side.png
+js/world/textures/blocks/diamond_ore/icon.png
+js/world/textures/blocks/diamond_ore/side.png
+
+js/world/textures/blocks/coal/icon.png
+js/world/textures/blocks/iron_ingot/icon.png
+js/world/textures/blocks/gold_ingot/icon.png
+js/world/textures/blocks/diamond/icon.png
+js/world/textures/blocks/redstone/icon.png
+
+js/world/textures/blocks/iron_hot/icon.png
+js/world/textures/blocks/gold_hot/icon.png
+
+Sandık, Fırın ve Müzik Kutusu
+js/world/textures/blocks/chest/icon.png
+js/world/textures/blocks/chest/top.png
+js/world/textures/blocks/chest/bottom.png
+js/world/textures/blocks/chest/side.png
+js/world/textures/blocks/chest/front.png</textarea>
+    <div style="margin-top:8px;">
+      <button id="applyBtn" type="button">Listeyi Uygula ve Tara</button>
     </div>
   </details>
 
   <div class="stats">
-    <div class="stat"><b id="sTotal">0</b>Toplam Kayıt</div>
-    <div class="stat"><b id="sOk" class="ok-c">0</b>Ekli Doku</div>
-    <div class="stat"><b id="sMiss" class="miss-c">0</b>Eksik Doku</div>
+    <div class="stat"><b id="sTotal">0</b>Toplam Yol</div>
+    <div class="stat"><b id="sOk" class="ok-c">0</b>Sitede Var (EKLİ)</div>
+    <div class="stat"><b id="sMiss" class="miss-c">0</b>Eksik / Bulunamadı (EKSİK)</div>
   </div>
 
-  <div id="log" class="log" style="margin-bottom:10px;"></div>
   <div id="grid" class="grid"></div>
 
-  <script type="module">
+  <script>
     const $ = id => document.getElementById(id);
-    let allItems = [];
-    let manualMode = false;
+    let entries = [];
 
-    function checkImage(src) {
+    function parseLines(raw) {
+      const lines = raw.split(/\r?\n/);
+      let currentGroup = 'Genel Dokular';
+      const out = [];
+
+      for (const line of lines) {
+        const s = line.trim();
+        if (!s) continue;
+        if (!s.includes('/') && !s.includes('.')) {
+          currentGroup = s;
+          continue;
+        }
+        const cleanPath = s.replace(/^\/+/, '');
+        const parts = cleanPath.split('/');
+        const fileName = parts.pop() || cleanPath;
+        const folderName = parts[parts.length - 1] || '';
+        const label = folderName ? `${folderName} (${fileName})` : fileName;
+        out.push({ group: currentGroup, label, path: cleanPath, exists: false, imgEl: null });
+      }
+      return out;
+    }
+
+    function checkPath(path) {
       return new Promise(resolve => {
-        if (!src) return resolve(false);
-        const im = new Image();
-        im.onload = () => resolve(im.naturalWidth > 0);
-        im.onerror = () => resolve(false);
-        im.src = src;
+        const img = new Image();
+        img.onload = () => resolve({ ok: img.naturalWidth > 0, img });
+        img.onerror = () => resolve({ ok: false, img: null });
+        img.src = path + '?v=' + Date.now();
       });
     }
 
-    async function loadFromProject() {
-      const notes = [];
-      let N = null, DEFS = null, TEX = null, BMAP = null;
-
-      try { ({ N } = await import('./js/world/idtable.js')); notes.push('idtable.js yüklendi'); } catch (e) { notes.push('idtable.js bulunamadı'); }
-      try { ({ DEFS } = await import('./js/world/defs.js')); notes.push('defs.js yüklendi'); } catch (e) { notes.push('defs.js bulunamadı'); }
-      try { TEX = await import('./js/world/textures.js'); notes.push('textures.js yüklendi'); } catch (e) { notes.push('textures.js bulunamadı'); }
-      try { BMAP = await import('./js/world/textures/blockmap.js'); notes.push('blockmap.js yüklendi'); } catch (e) { notes.push('blockmap.js yok/atlandı'); }
-
-      const idSet = new Set();
-      if (N && typeof N === 'object') {
-        for (const v of Object.values(N)) {
-          if (typeof v === 'number') idSet.add(v);
-        }
+    async function scanAll() {
+      entries = parseLines($('pathList').value);
+      for (const item of entries) {
+        const res = await checkPath(item.path);
+        item.exists = res.ok;
+        item.imgEl = res.img;
       }
-      if (DEFS && typeof DEFS === 'object') {
-        for (const k of Object.keys(DEFS)) {
-          const num = Number(k);
-          if (!Number.isNaN(num)) idSet.add(num);
-        }
-      }
-
-      const sortedIds = [...idSet].sort((a, b) => a - b);
-      const list = [];
-
-      for (const id of sortedIds) {
-        const def = DEFS && DEFS[id] ? DEFS[id] : {};
-        const name = def.name || def.title || def.label || (N ? Object.keys(N).find(k => N[k] === id) : '') || `Kayıt #${id}`;
-        let hasTex = false;
-        let previewEl = null;
-        let detail = `ID: ${id}`;
-
-        if (TEX && typeof TEX.hasIcon === 'function' && TEX.hasIcon(id) && typeof TEX.iconCanvas === 'function') {
-          try {
-            const c = TEX.iconCanvas(id);
-            if (c && c.width > 0) {
-              hasTex = true;
-              previewEl = c;
-              detail += ' • ikon';
-            }
-          } catch (_) {}
-        }
-
-        if (!hasTex && TEX && typeof TEX.atlas === 'object' && TEX.atlas && TEX.atlas.cv && typeof TEX.FACE_TILES === 'object') {
-          const ft = TEX.FACE_TILES && TEX.FACE_TILES[id];
-          const tileIdx = Array.isArray(ft) ? (ft[1] ?? ft[0] ?? 0) : (typeof ft === 'number' ? ft : null);
-          if (tileIdx !== null && TEX.atlas.cv.width > 0) {
-            const c = document.createElement('canvas');
-            c.width = c.height = 16;
-            c.getContext('2d').drawImage(TEX.atlas.cv, tileIdx * 16, 0, 16, 16, 0, 0, 16, 16);
-            hasTex = true;
-            previewEl = c;
-            detail += ` • atlas #${tileIdx}`;
-          }
-        }
-
-        if (!hasTex && def.icon) {
-          const ok = await checkImage(def.icon);
-          if (ok) {
-            hasTex = true;
-            const img = document.createElement('img');
-            img.src = def.icon;
-            previewEl = img;
-            detail += ` • ${def.icon}`;
-          }
-        }
-
-        list.push({ id, name, detail, hasTex, previewEl });
-      }
-
-      $('log').textContent = notes.join(' | ');
-      return list;
-    }
-
-    async function loadFromManual(rawText) {
-      const trimmed = rawText.trim();
-      if (!trimmed) return [];
-      const rows = [];
-
-      if (trimmed.startsWith('[') || trimmed.startsWith('{')) {
-        const parsed = JSON.parse(trimmed);
-        const arr = Array.isArray(parsed) ? parsed : Object.entries(parsed).map(([k, v]) => ({ id: k, ...(typeof v === 'string' ? { name: v } : v) }));
-        for (let i = 0; i < arr.length; i++) {
-          const r = arr[i];
-          const src = r.img || r.icon || r.tex || r.src || '';
-          const ok = await checkImage(src);
-          let previewEl = null;
-          if (ok) {
-            const img = document.createElement('img');
-            img.src = src;
-            previewEl = img;
-          }
-          rows.push({
-            id: r.id ?? i + 1,
-            name: r.name || r.label || `Eşya ${i + 1}`,
-            detail: src || 'Doku yolu yok',
-            hasTex: ok,
-            previewEl
-          });
-        }
-      } else {
-        const lines = trimmed.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
-        for (let i = 0; i < lines.length; i++) {
-          const parts = lines[i].split('|').map(s => s.trim());
-          const name = parts[0] || `Eşya ${i + 1}`;
-          const src = parts[1] || '';
-          const ok = await checkImage(src);
-          let previewEl = null;
-          if (ok) {
-            const img = document.createElement('img');
-            img.src = src;
-            previewEl = img;
-          }
-          rows.push({
-            id: i + 1,
-            name,
-            detail: src || 'Doku yolu yok',
-            hasTex: ok,
-            previewEl
-          });
-        }
-      }
-
-      $('log').textContent = `Manuel liste yüklendi (${rows.length} kayıt)`;
-      return rows;
+      render();
     }
 
     function render() {
       const q = $('q').value.trim().toLowerCase();
       const filter = $('filter').value;
 
-      const okCount = allItems.filter(x => x.hasTex).length;
-      const missCount = allItems.length - okCount;
-      $('sTotal').textContent = allItems.length;
+      const okCount = entries.filter(e => e.exists).length;
+      const missCount = entries.length - okCount;
+      $('sTotal').textContent = entries.length;
       $('sOk').textContent = okCount;
       $('sMiss').textContent = missCount;
 
-      const filtered = allItems.filter(x => {
-        if (filter === 'ok' && !x.hasTex) return false;
-        if (filter === 'miss' && x.hasTex) return false;
+      const list = entries.filter(e => {
+        if (filter === 'ok' && !e.exists) return false;
+        if (filter === 'miss' && e.exists) return false;
         if (!q) return true;
-        return String(x.name).toLowerCase().includes(q) ||
-               String(x.id).toLowerCase().includes(q) ||
-               String(x.detail).toLowerCase().includes(q);
+        return e.label.toLowerCase().includes(q) ||
+               e.path.toLowerCase().includes(q) ||
+               e.group.toLowerCase().includes(q);
       });
 
       const grid = $('grid');
       grid.innerHTML = '';
 
-      for (const item of filtered) {
+      let lastGroup = '';
+      for (const item of list) {
+        if (item.group !== lastGroup) {
+          lastGroup = item.group;
+          const gt = document.createElement('div');
+          gt.className = 'group-title';
+          gt.textContent = item.group;
+          grid.appendChild(gt);
+        }
+
         const card = document.createElement('div');
-        card.className = `item ${item.hasTex ? 'ok' : 'miss'}`;
+        card.className = `item ${item.exists ? 'ok' : 'miss'}`;
+
+        const badge = document.createElement('span');
+        badge.className = `badge ${item.exists ? 'ok' : 'miss'}`;
+        badge.textContent = item.exists ? 'EKLİ' : 'EKSİK';
 
         const thumb = document.createElement('div');
         thumb.className = 'thumb';
-        if (item.hasTex && item.previewEl) {
-          thumb.appendChild(item.previewEl);
+        if (item.exists && item.imgEl) {
+          thumb.appendChild(item.imgEl);
         } else {
           thumb.textContent = '✕';
         }
 
-        const badge = document.createElement('span');
-        badge.className = `badge ${item.hasTex ? 'ok' : 'miss'}`;
-        badge.textContent = item.hasTex ? 'EKLİ' : 'EKSİK';
+        const title = document.createElement('div');
+        title.className = 'title';
+        title.textContent = item.label;
 
-        const name = document.createElement('div');
-        name.className = 'name';
-        name.textContent = item.name;
+        const path = document.createElement('div');
+        path.className = 'path';
+        path.textContent = item.path;
 
-        const meta = document.createElement('div');
-        meta.className = 'meta';
-        meta.textContent = item.detail;
-
-        card.append(badge, thumb, name, meta);
+        card.append(badge, thumb, title, path);
         grid.appendChild(card);
       }
     }
 
-    async function refresh() {
-      if (manualMode) {
-        allItems = await loadFromManual($('manualInput').value);
-      } else {
-        allItems = await loadFromProject();
-      }
-      render();
-    }
-
     $('q').addEventListener('input', render);
     $('filter').addEventListener('change', render);
-    $('reloadBtn').addEventListener('click', refresh);
-    $('applyManual').addEventListener('click', async () => {
-      manualMode = true;
-      await refresh();
-    });
-    $('clearManual').addEventListener('click', async () => {
-      manualMode = false;
-      $('manualInput').value = '';
-      await refresh();
-    });
+    $('scanBtn').addEventListener('click', scanAll);
+    $('applyBtn').addEventListener('click', scanAll);
 
-    refresh();
+    scanAll();
   </script>
 </body>
 </html>
