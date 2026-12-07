@@ -385,7 +385,7 @@
       justify-content: center;
       overflow: hidden;
     }
-    .book-preview-box img {
+    .book-preview-box img, .book-preview-box canvas {
       width: 96px;
       height: 96px;
       image-rendering: pixelated;
@@ -417,7 +417,7 @@
 </head>
 <body>
   <h1>Eşya &amp; Blok Dokuları Durum Paneli</h1>
-  <div class="sub">Sayfa oklarıyla kategoriler arasında gez, ekli blokları 3D/izometrik incele ve alttaki Env Çanta eşyalarına basarak Eski (items) / Yeni görünümünü aç.</div>
+  <div class="sub">Sayfa oklarıyla kategoriler arasında gez, ekli blokları 3D/izometrik incele ve alttaki Env Çanta eşyalarına basarak Sitenin Kendi Canvas Çizimi ile Yeni PNG Görünümünü karşılaştır.</div>
 
   <div class="bar">
     <input id="q" type="search" placeholder="Türkçe ad, kategori veya dosya yolu ara..." />
@@ -471,18 +471,12 @@
       </div>
       <div class="book-compare">
         <div class="book-pane">
-          <span class="book-pane-title">Eski Hali (items İlk Görünümü)</span>
-          <div class="book-preview-box">
-            <img id="bookOldImg" alt="Eski hal" />
-          </div>
-          <div id="bookOldPath" class="book-sub">İlk items görünümü aranıyor...</div>
-          <label style="font-size:11px; color:var(--gold); cursor:pointer;">
-            Eski PNG Seç
-            <input id="bookOldFile" type="file" accept="image/png,image/*" style="display:none;" />
-          </label>
+          <span class="book-pane-title">Eski Hali (Sitenin Kendi Canvas Çizimi)</span>
+          <div id="bookOldCanvasWrap" class="book-preview-box"></div>
+          <div class="book-sub">Site Canvas motorunun ürettiği ilk görünüm</div>
         </div>
         <div class="book-pane">
-          <span class="book-pane-title">Yeni Hali (Siteye Eklenen)</span>
+          <span class="book-pane-title">Yeni Hali (Siteye Eklenen PNG)</span>
           <div class="book-preview-box">
             <img id="bookNewImg" alt="Yeni hal" />
           </div>
@@ -826,9 +820,9 @@ js/world/textures/armor/gold_boots.png</textarea>
   <section id="envBagSection" class="inv-bag">
     <div class="inv-head">
       <h2>Env Çanta (Ekli İkonlar) — <span id="bagCount">0</span></h2>
-      <button id="openBookBtn" class="book-btn" type="button">📖 Kitap (Eski / Yeni Görünüm)</button>
+      <button id="openBookBtn" class="book-btn" type="button">📖 Kitap (Canvas vs Yeni PNG)</button>
     </div>
-    <div class="sub" style="margin-bottom:10px;">Eşyanın üstüne bastığında direkt <b>Eski Hali (items)</b> ve <b>Yeni Hali (eklenen)</b> karşılaştırma penceresi açılır.</div>
+    <div class="sub" style="margin-bottom:10px;">Eşyanın üstüne bastığında solda <b>Sitenin Kendi Canvas Çizimi</b>, sağda <b>Siteye Eklenen Yeni PNG</b> görünür.</div>
     <div id="bagGrid" class="bag-grid"></div>
   </section>
 
@@ -839,7 +833,6 @@ js/world/textures/armor/gold_boots.png</textarea>
     let tex3dOpen = true;
     let currentPage = 0;
     let selectedBagItem = null;
-    const oldTextureStore = new Map();
 
     const TR_NAMES = {
       pick: 'Kazma', sword: 'Kılıç', shovel: 'Kürek', axe: 'Balta', hoe: 'Çapa',
@@ -890,6 +883,127 @@ js/world/textures/armor/gold_boots.png</textarea>
       diamond_helmet: 'Elmas Kask', diamond_chestplate: 'Elmas Göğüslük', diamond_leggings: 'Elmas Pantolon', diamond_boots: 'Elmas Bot',
       gold_helmet: 'Altın Kask', gold_chestplate: 'Altın Göğüslük', gold_leggings: 'Altın Pantolon', gold_boots: 'Altın Bot'
     };
+
+    const MAT_COLORS = {
+      wood: '#b07d4f',
+      stone: '#8b949e',
+      iron: '#dce3ea',
+      diamond: '#4fd8eb',
+      gold: '#f2c94c',
+      leather: '#a86432'
+    };
+
+    // Sitenin kendi Canvas çizici motoru (Eski / varsayılan Canvas görünümü)
+    function drawSiteCanvasIcon(canvas, item) {
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width, h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+      ctx.imageSmoothingEnabled = false;
+
+      const key = (item.folderName || item.fileName.replace(/\.png$/i, '')).toLowerCase();
+      let mat = 'stone';
+      for (const m of Object.keys(MAT_COLORS)) {
+        if (key.includes(m) || item.path.includes('/' + m + '.png')) { mat = m; break; }
+      }
+      const mainCol = MAT_COLORS[mat] || '#79c0ff';
+      const darkCol = '#4b3621';
+      const u = w / 16;
+
+      const px = (gx, gy, gw, gh, color) => {
+        ctx.fillStyle = color;
+        ctx.fillRect(Math.round(gx * u), Math.round(gy * u), Math.max(1, Math.round(gw * u)), Math.max(1, Math.round(gh * u)));
+      };
+
+      // Aletler (kazma, kılıç, kürek, balta, çapa)
+      if (key.includes('pick') || item.path.includes('/pick/')) {
+        px(7, 5, 2, 10, darkCol);
+        px(3, 3, 10, 2, mainCol);
+        px(2, 4, 2, 3, mainCol);
+        px(12, 4, 2, 3, mainCol);
+        return;
+      }
+      if (key.includes('sword') || item.path.includes('/sword/')) {
+        px(3, 12, 2, 2, darkCol);
+        px(5, 10, 2, 2, darkCol);
+        px(4, 9, 4, 2, '#d29922');
+        px(7, 3, 6, 6, mainCol);
+        px(9, 2, 5, 4, mainCol);
+        return;
+      }
+      if (key.includes('shovel') || item.path.includes('/shovel/')) {
+        px(4, 11, 2, 3, darkCol);
+        px(6, 9, 2, 2, darkCol);
+        px(8, 7, 2, 2, darkCol);
+        px(10, 2, 4, 5, mainCol);
+        return;
+      }
+      if (key.includes('axe') || item.path.includes('/axe/')) {
+        px(7, 4, 2, 11, darkCol);
+        px(9, 3, 4, 5, mainCol);
+        px(12, 4, 2, 3, mainCol);
+        return;
+      }
+      if (key.includes('hoe') || item.path.includes('/hoe/')) {
+        px(7, 5, 2, 10, darkCol);
+        px(5, 3, 8, 2, mainCol);
+        px(11, 5, 2, 2, mainCol);
+        return;
+      }
+
+      // Yumurtalar
+      if (key.includes('egg')) {
+        const eggCol = key.includes('cow') ? '#d8c3a5' : key.includes('sheep') ? '#f0f6fc' : key.includes('spider') ? '#6e40c9' : '#f2c94c';
+        px(5, 3, 6, 10, eggCol);
+        px(4, 5, 8, 7, eggCol);
+        px(6, 7, 4, 3, '#ffffff');
+        return;
+      }
+
+      // Zırh parçaları
+      if (key.includes('helmet')) {
+        px(4, 4, 8, 7, mainCol);
+        px(6, 8, 4, 3, '#0d1117');
+        return;
+      }
+      if (key.includes('chestplate')) {
+        px(3, 4, 10, 8, mainCol);
+        px(6, 6, 4, 5, '#161b22');
+        return;
+      }
+      if (key.includes('leggings')) {
+        px(4, 4, 8, 4, mainCol);
+        px(4, 8, 3, 5, mainCol);
+        px(9, 8, 3, 5, mainCol);
+        return;
+      }
+      if (key.includes('boots')) {
+        px(4, 4, 3, 9, mainCol);
+        px(9, 4, 3, 9, mainCol);
+        px(3, 11, 4, 2, mainCol);
+        px(9, 11, 4, 2, mainCol);
+        return;
+      }
+
+      // Külçe / maden / çubuk
+      if (key.includes('ingot')) {
+        px(3, 6, 10, 5, mainCol);
+        px(4, 5, 8, 2, '#ffffff');
+        return;
+      }
+      if (key.includes('stick')) {
+        px(4, 11, 8, 2, darkCol);
+        px(6, 9, 6, 2, darkCol);
+        px(9, 5, 3, 4, darkCol);
+        return;
+      }
+
+      // Varsayılan sitenin kendi Canvas blok/eşya çizimi
+      px(3, 3, 10, 10, mainCol);
+      px(3, 3, 10, 2, '#ffffff');
+      px(4, 5, 8, 7, mainCol);
+      px(5, 6, 2, 2, 'rgba(0,0,0,0.22)');
+      px(9, 9, 2, 2, 'rgba(0,0,0,0.22)');
+    }
 
     function describeFile(cleanPath, folderName, fileName) {
       if (cleanPath.includes('/textures/pick/') || cleanPath.includes('/textures/sword/') ||
@@ -1184,65 +1298,25 @@ js/world/textures/armor/gold_boots.png</textarea>
       }
     }
 
-    function getLegacyCandidates(item) {
-      const key = item.folderName || item.fileName.replace(/\.png$/i, '');
-      const candidates = [];
-      if (item.path.includes('/textures/pick/') || item.path.includes('/textures/sword/') ||
-          item.path.includes('/textures/shovel/') || item.path.includes('/textures/axe/') ||
-          item.path.includes('/textures/hoe/')) {
-        const parts = item.path.split('/');
-        const tool = parts[parts.length - 2];
-        const mat = item.fileName.replace(/\.png$/i, '');
-        candidates.push(`js/entities/items/${tool}_${mat}.png`);
-        candidates.push(`js/entities/items/${mat}_${tool}.png`);
-        candidates.push(`js/entities/items/textures/${tool}/${mat}.png`);
-      }
-      candidates.push(`js/entities/items/${key}.png`);
-      candidates.push(`js/entities/items/${key}/icon.png`);
-      candidates.push(`js/entities/items/icons/${key}.png`);
-      candidates.push(`js/world/textures/items/${key}.png`);
-      return candidates;
-    }
-
-    async function openBookModalForItem(item) {
+    function openBookModalForItem(item) {
       if (!item) return;
       selectedBagItem = item;
       renderEnvBag();
 
       $('bookItemTitle').textContent = `Kitap — ${item.title}`;
+
+      const oldWrap = $('bookOldCanvasWrap');
+      oldWrap.innerHTML = '';
+      const oldCanvas = document.createElement('canvas');
+      oldCanvas.width = 96;
+      oldCanvas.height = 96;
+      drawSiteCanvasIcon(oldCanvas, item);
+      oldWrap.appendChild(oldCanvas);
+
       $('bookNewImg').src = item.imgEl ? item.imgEl.src : item.path;
       $('bookNewPath').textContent = item.path;
       $('bookStatusBadge').textContent = item.exists ? 'EKLİ' : 'EKSİK';
       $('bookStatusBadge').className = `badge ${item.exists ? 'ok' : 'miss'}`;
-
-      const savedOld = oldTextureStore.get(item.path);
-      if (savedOld) {
-        $('bookOldImg').src = savedOld;
-        $('bookOldPath').textContent = 'Özel seçilen eski doku';
-        $('modalBook').classList.add('open');
-        return;
-      }
-
-      $('bookOldPath').textContent = 'items ilk görünümü aranıyor...';
-      $('bookOldImg').src = item.imgEl ? item.imgEl.src : item.path;
-
-      const candidates = getLegacyCandidates(item);
-      let foundLegacy = null;
-      for (const cand of candidates) {
-        const res = await checkPath(cand);
-        if (res.ok && res.img) {
-          foundLegacy = { path: cand, src: res.img.src };
-          break;
-        }
-      }
-
-      if (foundLegacy) {
-        $('bookOldImg').src = foundLegacy.src;
-        $('bookOldPath').textContent = `İlk items görünümü: ${foundLegacy.path}`;
-      } else {
-        $('bookOldImg').src = item.imgEl ? item.imgEl.src : item.path;
-        $('bookOldPath').textContent = `items klasöründe ayrı dosya bulunamadı (ilk kayıtlı doku gösteriliyor)`;
-      }
 
       $('modalBook').classList.add('open');
     }
@@ -1277,7 +1351,7 @@ js/world/textures/armor/gold_boots.png</textarea>
       for (const item of bagItems) {
         const slot = document.createElement('div');
         slot.className = 'bag-slot' + (selectedBagItem === item ? ' selected' : '');
-        slot.title = `${item.title} — Basınca Eski/Yeni Kitap açılır`;
+        slot.title = `${item.title} — Basınca Sitenin Canvas Çizimi ile Yeni PNG görünür`;
 
         const img = document.createElement('img');
         img.src = item.imgEl.src;
@@ -1301,18 +1375,6 @@ js/world/textures/armor/gold_boots.png</textarea>
     $('closeBookModal').addEventListener('click', () => $('modalBook').classList.remove('open'));
     $('modalBook').addEventListener('click', e => {
       if (e.target.id === 'modalBook') $('modalBook').classList.remove('open');
-    });
-    $('bookOldFile').addEventListener('change', e => {
-      const file = e.target.files && e.target.files[0];
-      const item = selectedBagItem || entries.find(x => x.exists);
-      if (!file || !item) return;
-      const reader = new FileReader();
-      reader.onload = ev => {
-        oldTextureStore.set(item.path, ev.target.result);
-        $('bookOldImg').src = ev.target.result;
-        $('bookOldPath').textContent = 'Elle seçilen eski PNG';
-      };
-      reader.readAsDataURL(file);
     });
 
     function getFilteredEntries() {
