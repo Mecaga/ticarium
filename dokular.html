@@ -280,7 +280,7 @@
     }
     .bag-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
       gap: 8px;
     }
     .bag-slot {
@@ -294,7 +294,7 @@
       justify-content: center;
       gap: 4px;
       cursor: pointer;
-      min-height: 84px;
+      min-height: 90px;
       transition: transform 0.1s ease, border-color 0.1s ease;
     }
     .bag-slot:hover, .bag-slot.selected {
@@ -303,13 +303,13 @@
       background: rgba(227, 179, 65, 0.14);
     }
     .bag-slot img {
-      width: 46px;
-      height: 46px;
+      width: 52px;
+      height: 52px;
       image-rendering: pixelated;
       object-fit: contain;
     }
     .bag-label {
-      font-size: 10px;
+      font-size: 11px;
       color: var(--text);
       max-width: 100%;
       white-space: nowrap;
@@ -380,6 +380,7 @@
     }
     .book-pane-title { font-size: 12px; font-weight: 700; color: var(--muted); }
     .book-preview-box {
+      position: relative;
       width: 128px;
       height: 128px;
       aspect-ratio: 1 / 1;
@@ -390,7 +391,28 @@
       align-items: center;
       justify-content: center;
       overflow: hidden;
-      padding: 6px;
+      padding: 8px;
+    }
+    .book-preview-box::before,
+    .book-preview-box::after {
+      content: "";
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      border-color: rgba(230, 237, 243, 0.72);
+      pointer-events: none;
+    }
+    .book-preview-box::before {
+      top: 5px;
+      left: 5px;
+      border-top: 2px solid;
+      border-left: 2px solid;
+    }
+    .book-preview-box::after {
+      bottom: 5px;
+      right: 5px;
+      border-bottom: 2px solid;
+      border-right: 2px solid;
     }
     .book-preview-box img {
       width: 100%;
@@ -486,7 +508,7 @@
           <div class="book-preview-box">
             <img id="bookOldImg" alt="Eski Canvas hali" />
           </div>
-          <div id="bookOldMeta" class="book-sub">Kare çizim boyutu: 16×16 px</div>
+          <div id="bookOldMeta" class="book-sub">Kare çizim alanı: 64×64 px</div>
         </div>
         <div class="book-pane">
           <span class="book-pane-title">Yeni Hali (Siteye Eklenen PNG)</span>
@@ -907,11 +929,68 @@ js/world/textures/armor/gold_boots.png</textarea>
       leather: '#b56936'
     };
 
-    // Kaça kaç kare piksel çizildiyse doğal boyutunda DataURL döndürür (her zaman görünür)
+    const SPECIFIC_COLORS = {
+      wool_white: '#f3f4f6',
+      wool_orange: '#f97316',
+      wool_magenta: '#d946ef',
+      wool_light_blue: '#38bdf8',
+      wool_yellow: '#facc15',
+      wool_lime: '#84cc16',
+      wool_pink: '#f472b6',
+      wool_gray: '#6b7280',
+      wool_light_gray: '#d1d5db',
+      wool_cyan: '#06b6d4',
+      wool_purple: '#9333ea',
+      wool_blue: '#2563eb',
+      wool_brown: '#78350f',
+      wool_green: '#16a34a',
+      wool_red: '#dc2626',
+      wool_black: '#1f2937',
+      coal: '#374151',
+      coal_ore: '#4b5563',
+      coal_block: '#1f2937',
+      redstone: '#ef4444',
+      redstone_ore: '#dc2626',
+      redstone_block: '#b91c1c',
+      apple: '#ef4444',
+      carrot: '#f97316',
+      tomato: '#dc2626',
+      pepper: '#22c55e',
+      onion: '#c084fc',
+      wheat: '#eab308',
+      bread: '#d97706',
+      cake: '#fda4af',
+      salmon: '#fb7185',
+      anchovy: '#93c5fd',
+      pufferfish: '#facc15',
+      blowfish: '#fb923c',
+      water_bucket: '#3b82f6',
+      lava_bucket: '#f97316',
+      milk_bucket: '#f8fafc',
+      tnt: '#ef4444',
+      cactus: '#22c55e',
+      ice: '#7dd3fc',
+      mud: '#57534e',
+      grass: '#4ade80',
+      dirt: '#92400e',
+      sand: '#fde047'
+    };
+
+    function resolveCanvasColor(key, itemPath) {
+      if (SPECIFIC_COLORS[key]) return SPECIFIC_COLORS[key];
+      for (const [k, col] of Object.entries(SPECIFIC_COLORS)) {
+        if (key.startsWith(k + '_')) return col;
+      }
+      for (const [m, col] of Object.entries(MAT_COLORS)) {
+        if (key.includes(m) || itemPath.includes('/' + m + '.png')) return col;
+      }
+      return '#60a5fa';
+    }
+
     function buildOldCanvasDataUrl(item) {
       const gridSize = (item.imgEl && item.imgEl.naturalWidth > 0 && item.imgEl.naturalWidth === item.imgEl.naturalHeight)
         ? Math.min(64, Math.max(16, item.imgEl.naturalWidth))
-        : 16;
+        : 64;
 
       const c = document.createElement('canvas');
       c.width = gridSize;
@@ -919,7 +998,6 @@ js/world/textures/armor/gold_boots.png</textarea>
       const ctx = c.getContext('2d');
       ctx.imageSmoothingEnabled = false;
 
-      // Arka plan karesi
       ctx.fillStyle = '#0f1622';
       ctx.fillRect(0, 0, gridSize, gridSize);
 
@@ -935,11 +1013,7 @@ js/world/textures/armor/gold_boots.png</textarea>
       };
 
       const key = (item.folderName || item.fileName.replace(/\.png$/i, '')).toLowerCase();
-      let mat = 'stone';
-      for (const m of Object.keys(MAT_COLORS)) {
-        if (key.includes(m) || item.path.includes('/' + m + '.png')) { mat = m; break; }
-      }
-      const mainCol = MAT_COLORS[mat] || '#60a5fa';
+      const mainCol = resolveCanvasColor(key, item.path);
       const stickCol = '#8d5b32';
 
       if (key.includes('pick') || item.path.includes('/pick/')) {
