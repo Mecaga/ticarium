@@ -52,7 +52,7 @@
     button { cursor: pointer; font-weight: 600; }
     button:hover { border-color: var(--accent); }
     button.active-3d {
-      background: rgba(88, 166, 255, 0.18);
+      background: rgba(88, 166, 255, 0.2);
       border-color: var(--accent);
       color: #9ecbff;
     }
@@ -182,7 +182,7 @@
     #tex3dPanel {
       display: none;
       background: var(--panel);
-      border: 1px solid var(--border);
+      border: 1px solid rgba(88, 166, 255, 0.45);
       border-radius: 12px;
       padding: 14px;
       margin-bottom: 14px;
@@ -194,17 +194,17 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
     .tex3d-head h2 { margin: 0; font-size: 16px; color: var(--accent); }
     .tex3d-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
       gap: 10px;
     }
     .cube-card {
       background: var(--card);
-      border: 1px solid rgba(63, 185, 80, 0.45);
+      border: 1px solid rgba(63, 185, 80, 0.5);
       border-radius: 10px;
       padding: 10px;
       display: flex;
@@ -212,10 +212,16 @@
       align-items: center;
       text-align: center;
       gap: 6px;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.12s ease;
+    }
+    .cube-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
     }
     .cube-card canvas {
-      width: 84px;
-      height: 84px;
+      width: 96px;
+      height: 96px;
       border-radius: 8px;
       background: #0b0e14;
       border: 1px solid var(--border);
@@ -223,6 +229,49 @@
     }
     .cube-name { font-size: 13px; font-weight: 700; }
     .cube-faces { font-size: 11px; color: var(--muted); }
+
+    /* Büyük 3D İnceleme Penceresi */
+    #modal3d {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      z-index: 50;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    #modal3d.open { display: flex; }
+    .modal-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      width: 100%;
+      max-width: 380px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .modal-top {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-title { font-size: 16px; font-weight: 700; }
+    #bigCanvas3d {
+      width: 240px;
+      height: 240px;
+      border-radius: 10px;
+      background: #090c10;
+      border: 1px solid var(--border);
+      image-rendering: pixelated;
+      cursor: grab;
+      touch-action: none;
+    }
+    #bigCanvas3d:active { cursor: grabbing; }
 
     details {
       background: var(--panel);
@@ -243,7 +292,7 @@
 </head>
 <body>
   <h1>Eşya &amp; Blok Dokuları Durum Paneli</h1>
-  <div class="sub">Her dosyanın Türkçe görevini, kategori başına var olan / toplam sayısını ve sitede ekli blokların 3D textures görünümünü gösterir.</div>
+  <div class="sub">Eklenen dokuların durumunu, kategori bazlı var/toplam sayılarını ve sitedeki ekli blokların 3D hallerini gösterir.</div>
 
   <div class="bar">
     <input id="q" type="search" placeholder="Türkçe ad, kategori veya dosya yolu ara..." />
@@ -257,18 +306,29 @@
       <option value="ok">Sadece Sitede Olanlar (EKLİ)</option>
       <option value="miss">Sadece Eksik Olanlar (EKSİK)</option>
     </select>
-    <button id="tex3dBtn" type="button">Ekli Blok 3D Textures</button>
+    <button id="tex3dBtn" class="active-3d" type="button">Ekli Blok 3D Textures</button>
     <button id="scanBtn" type="button">Yeniden Tara</button>
   </div>
 
-  <section id="tex3dPanel">
+  <section id="tex3dPanel" class="open">
     <div class="tex3d-head">
-      <h2>Ekli Blok 3D Textures Görünümleri</h2>
+      <h2>Ekli Blok 3D Textures Alanı</h2>
       <span id="tex3dCount" class="group-count">0 blok</span>
     </div>
-    <div class="sub" style="margin-bottom:10px;">Sitede var olan yüzey dosyalarından (side / top / bottom / front) oluşturulmuş 3D blok önizlemeleri.</div>
+    <div class="sub" style="margin-bottom:10px;">Sitede var olan blok dokularının 3D küp halleri. Büyütüp döndürmek için herhangi bir küpe bas.</div>
     <div id="tex3dGrid" class="tex3d-grid"></div>
   </section>
+
+  <div id="modal3d" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-top">
+        <span id="modalTitle" class="modal-title">Blok</span>
+        <button id="closeModal3d" type="button">Kapat</button>
+      </div>
+      <canvas id="bigCanvas3d" width="240" height="240"></canvas>
+      <div id="modalFaces" class="sub" style="margin:0;">Parmağınla veya fareyle sürükleyerek döndür.</div>
+    </div>
+  </div>
 
   <details>
     <summary>Yol Listesini Düzenle / Yeni Yol Ekle</summary>
@@ -435,7 +495,7 @@ js/world/textures/blocks/wool_black/side.png</textarea>
     const $ = id => document.getElementById(id);
     let entries = [];
     let groupMetaMap = {};
-    let tex3dOpen = false;
+    let tex3dOpen = true;
 
     const TR_NAMES = {
       pick: 'Kazma', sword: 'Kılıç', shovel: 'Kürek', axe: 'Balta', hoe: 'Çapa',
@@ -568,6 +628,82 @@ js/world/textures/blocks/wool_black/side.png</textarea>
       return new THREE.MeshLambertMaterial({ map: tex });
     }
 
+    function buildCubeMaterials(faces) {
+      const sideImg = faces['side.png'] || faces['front.png'] || faces['top.png'] || faces['bottom.png'];
+      const topImg = faces['top.png'] || sideImg;
+      const botImg = faces['bottom.png'] || sideImg;
+      const frontImg = faces['front.png'] || sideImg;
+      return [
+        makeFaceMat(sideImg),
+        makeFaceMat(sideImg),
+        makeFaceMat(topImg),
+        makeFaceMat(botImg),
+        makeFaceMat(frontImg),
+        makeFaceMat(sideImg)
+      ];
+    }
+
+    // Büyük 3D inceleme penceresi (sürükleyerek döndürme)
+    let bigRenderer = null, bigScene = null, bigCamera = null, bigCube = null, bigAnimId = null;
+    let rotX = 0.25, rotY = -0.55, dragging = false, lastX = 0, lastY = 0;
+
+    function openBigModal(blockObj) {
+      $('modalTitle').textContent = blockObj.name;
+      $('modalFaces').textContent = `Yüzeyler: ${Object.keys(blockObj.faces).join(', ')} • Sürükleyerek döndür`;
+      $('modal3d').classList.add('open');
+
+      const canvas = $('bigCanvas3d');
+      if (!bigRenderer) {
+        bigRenderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false });
+        bigRenderer.setSize(240, 240, false);
+        bigScene = new THREE.Scene();
+        bigCamera = new THREE.PerspectiveCamera(42, 1, 0.1, 20);
+        bigCamera.position.set(0, 0, 2.7);
+        bigScene.add(new THREE.AmbientLight(0xffffff, 0.88));
+        const dl = new THREE.DirectionalLight(0xffffff, 0.65);
+        dl.position.set(2, 3, 2);
+        bigScene.add(dl);
+      }
+
+      if (bigCube) bigScene.remove(bigCube);
+      rotX = 0.25;
+      rotY = -0.55;
+      bigCube = new THREE.Mesh(new THREE.BoxGeometry(1.25, 1.25, 1.25), buildCubeMaterials(blockObj.faces));
+      bigCube.rotation.set(rotX, rotY, 0);
+      bigScene.add(bigCube);
+
+      cancelAnimationFrame(bigAnimId);
+      const tick = () => {
+        if (!$('modal3d').classList.contains('open')) return;
+        if (!dragging && bigCube) {
+          rotY += 0.008;
+          bigCube.rotation.set(rotX, rotY, 0);
+        }
+        bigRenderer.render(bigScene, bigCamera);
+        bigAnimId = requestAnimationFrame(tick);
+      };
+      tick();
+    }
+
+    function closeBigModal() {
+      $('modal3d').classList.remove('open');
+      cancelAnimationFrame(bigAnimId);
+    }
+
+    $('closeModal3d').addEventListener('click', closeBigModal);
+    $('modal3d').addEventListener('click', e => { if (e.target.id === 'modal3d') closeBigModal(); });
+
+    const bigCv = $('bigCanvas3d');
+    bigCv.addEventListener('pointerdown', e => { dragging = true; lastX = e.clientX; lastY = e.clientY; });
+    addEventListener('pointerup', () => { dragging = false; });
+    addEventListener('pointermove', e => {
+      if (!dragging || !bigCube) return;
+      rotY += (e.clientX - lastX) * 0.015;
+      rotX += (e.clientY - lastY) * 0.015;
+      lastX = e.clientX; lastY = e.clientY;
+      bigCube.rotation.set(rotX, rotY, 0);
+    });
+
     function render3dBlockTextures() {
       const grid = $('tex3dGrid');
       grid.innerHTML = '';
@@ -598,6 +734,7 @@ js/world/textures/blocks/wool_black/side.png</textarea>
       for (const b of blocks) {
         const card = document.createElement('div');
         card.className = 'cube-card';
+        card.title = '3D döndürmek için tıkla';
 
         const canvas = document.createElement('canvas');
         canvas.width = 128;
@@ -616,23 +753,7 @@ js/world/textures/blocks/wool_black/side.png</textarea>
         dir.position.set(2, 3, 2);
         scene.add(dir);
 
-        const f = b.faces;
-        const sideImg = f['side.png'] || f['front.png'] || f['top.png'] || f['bottom.png'];
-        const topImg = f['top.png'] || sideImg;
-        const botImg = f['bottom.png'] || sideImg;
-        const frontImg = f['front.png'] || sideImg;
-
-        // BoxGeometry face order: +x, -x, +y (top), -y (bottom), +z (front), -z
-        const mats = [
-          makeFaceMat(sideImg),
-          makeFaceMat(sideImg),
-          makeFaceMat(topImg),
-          makeFaceMat(botImg),
-          makeFaceMat(frontImg),
-          makeFaceMat(sideImg)
-        ];
-
-        const cube = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.15, 1.15), mats);
+        const cube = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.15, 1.15), buildCubeMaterials(b.faces));
         cube.rotation.set(0.15, -0.45, 0);
         scene.add(cube);
         renderer.render(scene, camera);
@@ -644,9 +765,10 @@ js/world/textures/blocks/wool_black/side.png</textarea>
 
         const cfaces = document.createElement('div');
         cfaces.className = 'cube-faces';
-        cfaces.textContent = Object.keys(f).join(', ');
+        cfaces.textContent = Object.keys(b.faces).join(', ');
 
         card.append(canvas, cname, cfaces);
+        card.addEventListener('click', () => openBigModal(b));
         grid.appendChild(card);
       }
     }
@@ -691,7 +813,6 @@ js/world/textures/blocks/wool_black/side.png</textarea>
       const grid = $('grid');
       grid.innerHTML = '';
 
-      // Kategori başına var olan / toplam sayılar (tüm kayıtlardan hesaplanır)
       const groupTotals = {};
       const groupOks = {};
       for (const e of entries) {
