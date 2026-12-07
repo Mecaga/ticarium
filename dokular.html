@@ -275,7 +275,7 @@
     }
     .bag-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(78px, 1fr));
       gap: 8px;
     }
     .bag-slot {
@@ -289,15 +289,17 @@
       justify-content: center;
       gap: 4px;
       cursor: pointer;
-      min-height: 82px;
+      min-height: 84px;
+      transition: transform 0.1s ease, border-color 0.1s ease;
     }
     .bag-slot:hover, .bag-slot.selected {
+      transform: translateY(-2px);
       border-color: var(--gold);
-      background: rgba(227, 179, 65, 0.12);
+      background: rgba(227, 179, 65, 0.14);
     }
     .bag-slot img {
-      width: 44px;
-      height: 44px;
+      width: 46px;
+      height: 46px;
       image-rendering: pixelated;
       object-fit: contain;
     }
@@ -310,7 +312,7 @@
       text-overflow: ellipsis;
     }
 
-    /* Modallar (3D Küp ve Eski/Yeni Kitap Görünümü) */
+    /* Modallar */
     .modal-backdrop {
       display: none;
       position: fixed;
@@ -328,7 +330,7 @@
       border-radius: 14px;
       padding: 16px;
       width: 100%;
-      max-width: 440px;
+      max-width: 450px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -373,8 +375,8 @@
     }
     .book-pane-title { font-size: 12px; font-weight: 700; color: var(--muted); }
     .book-preview-box {
-      width: 112px;
-      height: 112px;
+      width: 116px;
+      height: 116px;
       border-radius: 8px;
       background: #0d1117;
       border: 1px dashed var(--border);
@@ -388,6 +390,12 @@
       height: 96px;
       image-rendering: pixelated;
       object-fit: contain;
+    }
+    .book-sub {
+      font-size: 10px;
+      color: var(--muted);
+      word-break: break-all;
+      line-height: 1.25;
     }
 
     details {
@@ -409,7 +417,7 @@
 </head>
 <body>
   <h1>Eşya &amp; Blok Dokuları Durum Paneli</h1>
-  <div class="sub">Sayfa oklarıyla kategoriler arasında gez, ekli blokları 3D/izometrik incele ve alttaki Env Çanta ile Kitap görünümünü kullan.</div>
+  <div class="sub">Sayfa oklarıyla kategoriler arasında gez, ekli blokları 3D/izometrik incele ve alttaki Env Çanta eşyalarına basarak Eski (items) / Yeni görünümünü aç.</div>
 
   <div class="bar">
     <input id="q" type="search" placeholder="Türkçe ad, kategori veya dosya yolu ara..." />
@@ -461,23 +469,24 @@
         <span id="bookItemTitle" class="modal-title">Kitap — Eşya Görünümü</span>
         <button id="closeBookModal" type="button">Kapat</button>
       </div>
-      <div id="bookItemPath" class="sub" style="margin:0; word-break:break-all;">-</div>
       <div class="book-compare">
         <div class="book-pane">
-          <span class="book-pane-title">Eski Hali</span>
+          <span class="book-pane-title">Eski Hali (items İlk Görünümü)</span>
           <div class="book-preview-box">
             <img id="bookOldImg" alt="Eski hal" />
           </div>
-          <label style="font-size:11px; color:var(--muted); cursor:pointer;">
+          <div id="bookOldPath" class="book-sub">İlk items görünümü aranıyor...</div>
+          <label style="font-size:11px; color:var(--gold); cursor:pointer;">
             Eski PNG Seç
             <input id="bookOldFile" type="file" accept="image/png,image/*" style="display:none;" />
           </label>
         </div>
         <div class="book-pane">
-          <span class="book-pane-title">Yeni Hali (Sitedeki)</span>
+          <span class="book-pane-title">Yeni Hali (Siteye Eklenen)</span>
           <div class="book-preview-box">
             <img id="bookNewImg" alt="Yeni hal" />
           </div>
+          <div id="bookNewPath" class="book-sub">-</div>
           <span id="bookStatusBadge" class="badge ok">EKLİ</span>
         </div>
       </div>
@@ -819,7 +828,7 @@ js/world/textures/armor/gold_boots.png</textarea>
       <h2>Env Çanta (Ekli İkonlar) — <span id="bagCount">0</span></h2>
       <button id="openBookBtn" class="book-btn" type="button">📖 Kitap (Eski / Yeni Görünüm)</button>
     </div>
-    <div class="sub" style="margin-bottom:10px;">Sitede var olan eşya ve blokların ikonları. Seçip <b>Kitap</b> butonuna basarak eski ve yeni görünümünü inceleyebilirsin.</div>
+    <div class="sub" style="margin-bottom:10px;">Eşyanın üstüne bastığında direkt <b>Eski Hali (items)</b> ve <b>Yeni Hali (eklenen)</b> karşılaştırma penceresi açılır.</div>
     <div id="bagGrid" class="bag-grid"></div>
   </section>
 
@@ -1175,6 +1184,69 @@ js/world/textures/armor/gold_boots.png</textarea>
       }
     }
 
+    function getLegacyCandidates(item) {
+      const key = item.folderName || item.fileName.replace(/\.png$/i, '');
+      const candidates = [];
+      if (item.path.includes('/textures/pick/') || item.path.includes('/textures/sword/') ||
+          item.path.includes('/textures/shovel/') || item.path.includes('/textures/axe/') ||
+          item.path.includes('/textures/hoe/')) {
+        const parts = item.path.split('/');
+        const tool = parts[parts.length - 2];
+        const mat = item.fileName.replace(/\.png$/i, '');
+        candidates.push(`js/entities/items/${tool}_${mat}.png`);
+        candidates.push(`js/entities/items/${mat}_${tool}.png`);
+        candidates.push(`js/entities/items/textures/${tool}/${mat}.png`);
+      }
+      candidates.push(`js/entities/items/${key}.png`);
+      candidates.push(`js/entities/items/${key}/icon.png`);
+      candidates.push(`js/entities/items/icons/${key}.png`);
+      candidates.push(`js/world/textures/items/${key}.png`);
+      return candidates;
+    }
+
+    async function openBookModalForItem(item) {
+      if (!item) return;
+      selectedBagItem = item;
+      renderEnvBag();
+
+      $('bookItemTitle').textContent = `Kitap — ${item.title}`;
+      $('bookNewImg').src = item.imgEl ? item.imgEl.src : item.path;
+      $('bookNewPath').textContent = item.path;
+      $('bookStatusBadge').textContent = item.exists ? 'EKLİ' : 'EKSİK';
+      $('bookStatusBadge').className = `badge ${item.exists ? 'ok' : 'miss'}`;
+
+      const savedOld = oldTextureStore.get(item.path);
+      if (savedOld) {
+        $('bookOldImg').src = savedOld;
+        $('bookOldPath').textContent = 'Özel seçilen eski doku';
+        $('modalBook').classList.add('open');
+        return;
+      }
+
+      $('bookOldPath').textContent = 'items ilk görünümü aranıyor...';
+      $('bookOldImg').src = item.imgEl ? item.imgEl.src : item.path;
+
+      const candidates = getLegacyCandidates(item);
+      let foundLegacy = null;
+      for (const cand of candidates) {
+        const res = await checkPath(cand);
+        if (res.ok && res.img) {
+          foundLegacy = { path: cand, src: res.img.src };
+          break;
+        }
+      }
+
+      if (foundLegacy) {
+        $('bookOldImg').src = foundLegacy.src;
+        $('bookOldPath').textContent = `İlk items görünümü: ${foundLegacy.path}`;
+      } else {
+        $('bookOldImg').src = item.imgEl ? item.imgEl.src : item.path;
+        $('bookOldPath').textContent = `items klasöründe ayrı dosya bulunamadı (ilk kayıtlı doku gösteriliyor)`;
+      }
+
+      $('modalBook').classList.add('open');
+    }
+
     function renderEnvBag() {
       const bagGrid = $('bagGrid');
       bagGrid.innerHTML = '';
@@ -1205,7 +1277,7 @@ js/world/textures/armor/gold_boots.png</textarea>
       for (const item of bagItems) {
         const slot = document.createElement('div');
         slot.className = 'bag-slot' + (selectedBagItem === item ? ' selected' : '');
-        slot.title = item.title;
+        slot.title = `${item.title} — Basınca Eski/Yeni Kitap açılır`;
 
         const img = document.createElement('img');
         img.src = item.imgEl.src;
@@ -1217,30 +1289,15 @@ js/world/textures/armor/gold_boots.png</textarea>
         lbl.textContent = shortName;
 
         slot.append(img, lbl);
-        slot.addEventListener('click', () => {
-          selectedBagItem = item;
-          renderEnvBag();
-        });
+        slot.addEventListener('click', () => openBookModalForItem(item));
         bagGrid.appendChild(slot);
       }
     }
 
-    function openBookModal() {
-      const item = selectedBagItem || entries.find(e => e.exists);
-      if (!item) return;
-
-      $('bookItemTitle').textContent = `Kitap — ${item.title}`;
-      $('bookItemPath').textContent = item.path;
-      $('bookNewImg').src = item.imgEl ? item.imgEl.src : item.path;
-      $('bookStatusBadge').textContent = item.exists ? 'EKLİ' : 'EKSİK';
-      $('bookStatusBadge').className = `badge ${item.exists ? 'ok' : 'miss'}`;
-
-      const savedOld = oldTextureStore.get(item.path);
-      $('bookOldImg').src = savedOld || (item.imgEl ? item.imgEl.src : item.path);
-      $('modalBook').classList.add('open');
-    }
-
-    $('openBookBtn').addEventListener('click', openBookModal);
+    $('openBookBtn').addEventListener('click', () => {
+      const firstBag = entries.find(e => e.exists && e.fileName === 'icon.png') || entries.find(e => e.exists);
+      openBookModalForItem(selectedBagItem || firstBag);
+    });
     $('closeBookModal').addEventListener('click', () => $('modalBook').classList.remove('open'));
     $('modalBook').addEventListener('click', e => {
       if (e.target.id === 'modalBook') $('modalBook').classList.remove('open');
@@ -1253,6 +1310,7 @@ js/world/textures/armor/gold_boots.png</textarea>
       reader.onload = ev => {
         oldTextureStore.set(item.path, ev.target.result);
         $('bookOldImg').src = ev.target.result;
+        $('bookOldPath').textContent = 'Elle seçilen eski PNG';
       };
       reader.readAsDataURL(file);
     });
