@@ -223,7 +223,7 @@
       width: 96px;
       height: 96px;
       border-radius: 8px;
-      background: #0b0e14;
+      background: #141b24;
       border: 1px solid var(--border);
       image-rendering: pixelated;
     }
@@ -265,7 +265,7 @@
       width: 240px;
       height: 240px;
       border-radius: 10px;
-      background: #090c10;
+      background: #141b24;
       border: 1px solid var(--border);
       image-rendering: pixelated;
       cursor: grab;
@@ -621,11 +621,22 @@ js/world/textures/blocks/wool_black/side.png</textarea>
     }
 
     function makeFaceMat(imgEl) {
-      if (!imgEl) return new THREE.MeshLambertMaterial({ color: 0x30363d });
-      const tex = new THREE.CanvasTexture(imgEl);
+      if (!imgEl || !imgEl.complete || !imgEl.naturalWidth) {
+        return new THREE.MeshBasicMaterial({ color: 0x30363d });
+      }
+      const c = document.createElement('canvas');
+      c.width = imgEl.naturalWidth || 64;
+      c.height = imgEl.naturalHeight || 64;
+      const ctx = c.getContext('2d');
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(imgEl, 0, 0, c.width, c.height);
+
+      const tex = new THREE.CanvasTexture(c);
       tex.magFilter = THREE.NearestFilter;
       tex.minFilter = THREE.NearestFilter;
-      return new THREE.MeshLambertMaterial({ map: tex });
+      if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+      tex.needsUpdate = true;
+      return new THREE.MeshBasicMaterial({ map: tex });
     }
 
     function buildCubeMaterials(faces) {
@@ -654,15 +665,11 @@ js/world/textures/blocks/wool_black/side.png</textarea>
 
       const canvas = $('bigCanvas3d');
       if (!bigRenderer) {
-        bigRenderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false });
+        bigRenderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false, preserveDrawingBuffer: true });
         bigRenderer.setSize(240, 240, false);
         bigScene = new THREE.Scene();
         bigCamera = new THREE.PerspectiveCamera(42, 1, 0.1, 20);
         bigCamera.position.set(0, 0, 2.7);
-        bigScene.add(new THREE.AmbientLight(0xffffff, 0.88));
-        const dl = new THREE.DirectionalLight(0xffffff, 0.65);
-        dl.position.set(2, 3, 2);
-        bigScene.add(dl);
       }
 
       if (bigCube) bigScene.remove(bigCube);
@@ -740,7 +747,7 @@ js/world/textures/blocks/wool_black/side.png</textarea>
         canvas.width = 128;
         canvas.height = 128;
 
-        const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false });
+        const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false, preserveDrawingBuffer: true });
         renderer.setSize(128, 128, false);
 
         const scene = new THREE.Scene();
@@ -748,12 +755,8 @@ js/world/textures/blocks/wool_black/side.png</textarea>
         camera.position.set(1.55, 1.35, 1.85);
         camera.lookAt(0, 0, 0);
 
-        scene.add(new THREE.AmbientLight(0xffffff, 0.85));
-        const dir = new THREE.DirectionalLight(0xffffff, 0.65);
-        dir.position.set(2, 3, 2);
-        scene.add(dir);
-
-        const cube = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.15, 1.15), buildCubeMaterials(b.faces));
+        const mats = buildCubeMaterials(b.faces);
+        const cube = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.15, 1.15), mats);
         cube.rotation.set(0.15, -0.45, 0);
         scene.add(cube);
         renderer.render(scene, camera);
