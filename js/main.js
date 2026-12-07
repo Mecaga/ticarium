@@ -99,6 +99,7 @@ addEventListener('resize', () => {
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
 });
+addEventListener('orientationchange', () => setTimeout(() => dispatchEvent(new Event('resize')), 250));
 
 if (!MARKET_ON) {
   $('bMarket').style.display = 'none';
