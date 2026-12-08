@@ -11,9 +11,13 @@ export const isCreative = () => mode.creative;
 // Kalıcı mod: '0' hayatta kalma, '1' yaratıcı
 export const savedMode = () => { try { return localStorage.getItem('bd_gm') || '0'; } catch (e) { return '0'; } };
 const store = on => { try { localStorage.setItem('bd_gm', on ? '1' : '0'); } catch (e) {} };
+export function setSavedGm(val) {
+  try { localStorage.setItem('bd_gm', String(val)); } catch (e) {}
+}
+const refreshPanels = () => { import('../ui/panels.js').then(m => m.applyRoomUI && m.applyRoomUI()).catch(() => {}); };
 
 export function setCreative(on) {
-  if (on === mode.creative) { store(on); return; }
+  if (on === mode.creative) { store(on); refreshPanels(); return; }
   if (on) {
     mode.saved = Object.assign({}, eco.inv);
     mode.dur = JSON.parse(JSON.stringify(eco.dur || {}));
@@ -32,6 +36,7 @@ export function setCreative(on) {
   store(on);
   if (!on) syncLayout();
   drawHud();
+  refreshPanels();
 }
 
 export const survivalInv = () => (mode.creative && mode.saved ? mode.saved : eco.inv);
