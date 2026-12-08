@@ -4,8 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>BlokDiyar</title>
-<link rel="stylesheet" href="css/style.css?v=120">
+<link rel="stylesheet" href="css/style.css?v=121">
 <style>
+html, body { overscroll-behavior: none; overscroll-behavior-y: none; touch-action: none; position: fixed; width: 100%; height: 100%; }
+
 /* Dokunma düğmeleri: ekran görüntüsündeki düzen (sağ ve alt kenardan, CSS px) */
 #bJump, #bAttack, #bPlace, #bBreak { position: fixed; z-index: 25; }
 #bJump   { right: 18px; bottom: 90px; }
@@ -50,7 +52,7 @@
 #coord, #roomInfo, #coins { margin-left: env(safe-area-inset-left); }
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" crossorigin="anonymous"></script>
-<script src="js/dbg.js?v=120"></script>
+<script src="js/dbg.js?v=121"></script>
 </head>
 <body>
 <div id="flash"></div>
@@ -143,7 +145,7 @@
     </div>
     <div id="mErr"></div>
     <div id="mAuth"></div>
-    <div id="mVer" style="font-size:11px;opacity:.55;text-align:center;margin-top:4px">Sürüm 120</div>
+    <div id="mVer" style="font-size:11px;opacity:.55;text-align:center;margin-top:4px">Sürüm 121</div>
   </div>
 </div>
 
@@ -173,7 +175,7 @@ var missing = ids.filter(function (i) { return !document.getElementById(i); });
 if (missing.length) {
   showErr('Eksik elemanlar: ' + missing.join(', '));
 } else {
-  import('./js/main.js?v=120').catch(function (e) {
+  import('./js/main.js?v=121').catch(function (e) {
     showErr('Yükleme hatası: ' + (e.message || e));
   });
 }
