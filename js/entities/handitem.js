@@ -1,7 +1,11 @@
 import { iconURL, atlas, FACE_TILES, isFlat, iconCanvas, hasIcon } from '../world/textures.js';
+import { onBlockLoad } from '../world/textures/blockmap.js';
 import { TYPES } from '../world/world.js';
 
 const vox = new Map();
+let vt = 0;
+onBlockLoad(() => { clearTimeout(vt); vt = setTimeout(() => { vox.clear(); }, 250); });
+
 function voxel(id) {
   if (vox.has(id)) return vox.get(id);
   const T = 16, flat = isFlat(id) || hasIcon(id), g = new THREE.Group();
@@ -31,7 +35,8 @@ function voxel(id) {
 
 export function showHand(o, id) {
   id = +id || 0;
-  if (o.handId === id && (o.handMesh || !id)) return;
+  if (o.handId === id && o.handMesh && vox.has(id)) return;
+  if (o.handId === id && !id) return;
   const arm = o.mesh && o.mesh.userData && o.mesh.userData.armR;
   if (!arm) return;
   if (o.handMesh) { arm.remove(o.handMesh); o.handMesh = null; }
@@ -55,9 +60,18 @@ export function showShield(o, code) {
 }
 
 const bobGeo = new THREE.SphereGeometry(0.07, 8, 6), bobMat = new THREE.MeshBasicMaterial({ color: 0xe53935 });
+const lnMat = new THREE.LineBasicMaterial({ color: 0xffffff, depthTest: false, transparent: true });
 export function showBob(o, fl, parent) {
-  if (!fl) { if (o.bob) { parent.remove(o.bob); o.bob = null; } return; }
+  if (!fl) { if (o.bob) { parent.remove(o.bob); parent.remove(o.ln); o.bob = o.ln = null; } return; }
   const [x, y, z] = String(fl).split(',').map(Number);
-  if (!o.bob) { o.bob = new THREE.Mesh(bobGeo, bobMat); parent.add(o.bob); }
+  if (!o.bob) {
+    o.bob = new THREE.Mesh(bobGeo, bobMat);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3));
+    o.ln = new THREE.Line(g, lnMat); o.ln.frustumCulled = false; o.ln.renderOrder = 5;
+    parent.add(o.bob, o.ln);
+  }
   o.bob.position.set(x, y, z);
+  const p = o.mesh.position, a = o.ln.geometry.attributes.position;
+  a.setXYZ(0, p.x, p.y + 1.1, p.z); a.setXYZ(1, x, y, z); a.needsUpdate = true;
+  o.ln.geometry.computeBoundingSphere();
 }
