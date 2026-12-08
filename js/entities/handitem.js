@@ -1,26 +1,32 @@
-import { iconURL } from '../world/textures.js';
+import { iconURL, atlas, FACE_TILES, isFlat, iconCanvas, hasIcon } from '../world/textures.js';
 import { TYPES } from '../world/world.js';
 
-// Avatarın sağ koluna eldeki eşyayı takar. Geometri ortak, materyal eşya başına bir kez.
-const geo = new THREE.PlaneGeometry(0.36, 0.36);
-const mats = new Map();
-
-function matOf(id) {
-  if (mats.has(id)) return mats.get(id);
-  const url = iconURL(id);
-  if (!url) {
-    const m = new THREE.MeshBasicMaterial({
-      color: (TYPES[id] && TYPES[id].color) || 0xcccccc,
-      side: THREE.DoubleSide
-    });
-    mats.set(id, m);
-    return m;
+const vox = new Map();
+function voxel(id) {
+  if (vox.has(id)) return vox.get(id);
+  const T = 16, flat = isFlat(id) || hasIcon(id), g = new THREE.Group();
+  const f = FACE_TILES[id], tile = f ? f[1] : 0;
+  const ic = flat ? (hasIcon(id) ? iconCanvas(id) : null) : null;
+  if (!flat) {
+    const c = document.createElement('canvas'); c.width = c.height = 16;
+    c.getContext('2d').drawImage(atlas.cv, tile * 16, 0, 16, 16, 0, 0, 16, 16);
+    const tx = new THREE.CanvasTexture(c); tx.magFilter = tx.minFilter = THREE.NearestFilter;
+    g.add(new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, 0.3), new THREE.MeshLambertMaterial({ map: tx })));
+  } else {
+    const d = (ic || atlas.cv).getContext('2d').getImageData(ic ? 0 : tile * 16, 0, 16, 16).data;
+    const geo = new THREE.BoxGeometry(1 / T, 1 / T, 2 / T), mats = new Map();
+    for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
+      const i = (y * T + x) * 4;
+      if (d[i + 3] < 100) continue;
+      const k = (d[i] << 16) | (d[i + 1] << 8) | d[i + 2];
+      if (!mats.has(k)) mats.set(k, new THREE.MeshLambertMaterial({ color: k }));
+      const m = new THREE.Mesh(geo, mats.get(k));
+      m.position.set(x / T - 0.5, 0.5 - y / T, 0); g.add(m);
+    }
+    g.scale.setScalar(0.45);
   }
-  const tex = new THREE.TextureLoader().load(url);
-  tex.magFilter = THREE.NearestFilter;
-  const m = new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.2, side: THREE.DoubleSide });
-  mats.set(id, m);
-  return m;
+  vox.set(id, g);
+  return g;
 }
 
 export function showHand(o, id) {
@@ -31,11 +37,9 @@ export function showHand(o, id) {
   if (o.handMesh) { arm.remove(o.handMesh); o.handMesh = null; }
   o.handId = id;
   if (!id) return;
-  const m = matOf(id);
-  if (!m) { o.handId = -1; return; }
-  const mesh = new THREE.Mesh(geo, m);
+  const mesh = voxel(id).clone();
   mesh.position.set(0, -0.62, -0.2);
-  mesh.rotation.y = Math.PI / 2;
+  mesh.rotation.set(0, Math.PI / 2, 0);
   arm.add(mesh);
   o.handMesh = mesh;
 }
