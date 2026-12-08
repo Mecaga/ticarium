@@ -1,4 +1,4 @@
-// DOSYA: js/game/handview.js (yeni)
+// DOSYA: js/game/handview.js
 import { TYPES, BOXES } from '../world/world.js';
 import { FACE_TILES, atlas, isFlat, iconCanvas, hasIcon } from '../world/textures.js';
 import { onBlockLoad } from '../world/textures/blockmap.js';
@@ -84,7 +84,8 @@ let last = performance.now();
     cam.add(root); G.scene.add(cam);
   }
   const id = eco.sel;
-  const has = G.room && !isDead() && TYPES[id] && (isCreative() || (eco.inv[id] || 0) > 0);
+  const handOn = localStorage.getItem('bd_hand') !== '0';
+  const has = handOn && G.room && !isDead() && TYPES[id] && (isCreative() || (eco.inv[id] || 0) > 0);
   if (!has || P.riding) { root.visible = false; return; }
   root.visible = true;
   if (id !== curId) {
