@@ -64,6 +64,11 @@
       border-color: var(--gold);
       color: #f8dc8c;
     }
+    button.list-btn {
+      background: rgba(63, 185, 80, 0.14);
+      border-color: rgba(63, 185, 80, 0.45);
+      color: #8ee09e;
+    }
     .pager {
       display: flex;
       flex-wrap: wrap;
@@ -341,6 +346,12 @@
       align-items: center;
       gap: 12px;
     }
+    .modal-box.wide {
+      max-width: 740px;
+      max-height: 88vh;
+      align-items: stretch;
+      overflow-y: auto;
+    }
     .modal-top {
       width: 100%;
       display: flex;
@@ -349,6 +360,50 @@
       gap: 8px;
     }
     .modal-title { font-size: 16px; font-weight: 700; }
+    .list-cat-block {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+    .list-cat-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+    .list-cat-title { font-size: 13px; font-weight: 700; color: var(--accent); }
+    .list-paths {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .list-path-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      background: #11161e;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 6px;
+      padding: 6px 8px;
+    }
+    .list-path-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: var(--text);
+      word-break: break-all;
+    }
+    .list-path-name {
+      color: var(--muted);
+      margin-left: 6px;
+    }
     #bigCanvas3d {
       width: 240px;
       height: 240px;
@@ -456,6 +511,7 @@
     <select id="catSelect" title="Kategori Seç">
       <option value="ALL">Tüm Kategoriler</option>
     </select>
+    <button id="listBtn" class="list-btn" type="button">📋 Liste</button>
     <select id="filter" title="Durum Filtresi">
       <option value="all">Tümü</option>
       <option value="icons">Sadece icon.png (Envanter)</option>
@@ -484,6 +540,16 @@
     <div class="sub" style="margin-bottom:10px;">Sitede var olan blok dokularının küp halleri. Büyütüp 3D döndürmek için herhangi bir küpe bas.</div>
     <div id="tex3dGrid" class="tex3d-grid"></div>
   </section>
+
+  <div id="modalList" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box wide">
+      <div class="modal-top">
+        <span class="modal-title">Eşya &amp; Blok Dosya Yolları Listesi</span>
+        <button id="closeListModal" type="button">Kapat</button>
+      </div>
+      <div id="listModalBody"></div>
+    </div>
+  </div>
 
   <div id="modal3d" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-box">
@@ -1155,19 +1221,108 @@ js/world/textures/armor/gold_boots.png</textarea>
       return out;
     }
 
+    function getGroupCounts(groupName) {
+      const items = entries.filter(e => e.group === groupName);
+      const ok = items.filter(e => e.exists).length;
+      return { ok, total: items.length };
+    }
+
     function populateCategorySelect() {
       const sel = $('catSelect');
       const prev = sel.value;
       const groups = [...new Set(entries.map(e => e.group))];
-      sel.innerHTML = '<option value="ALL">Tüm Kategoriler (' + groups.length + ')</option>';
+      const totalOk = entries.filter(e => e.exists).length;
+      sel.innerHTML = `<option value="ALL">Tüm Kategoriler (${totalOk}/${entries.length})</option>`;
       for (const g of groups) {
+        const { ok, total } = getGroupCounts(g);
         const opt = document.createElement('option');
         opt.value = g;
-        opt.textContent = g;
+        opt.textContent = `${g} (${ok}/${total})`;
         sel.appendChild(opt);
       }
       if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
     }
+
+    function renderListModal() {
+      const body = $('listModalBody');
+      body.innerHTML = '';
+      const groups = [...new Set(entries.map(e => e.group))];
+
+      for (const g of groups) {
+        const items = entries.filter(e => e.group === g);
+        const { ok, total } = getGroupCounts(g);
+
+        const block = document.createElement('div');
+        block.className = 'list-cat-block';
+
+        const head = document.createElement('div');
+        head.className = 'list-cat-head';
+
+        const titleEl = document.createElement('div');
+        titleEl.className = 'list-cat-title';
+        titleEl.textContent = `${g} (${ok}/${total})`;
+
+        const right = document.createElement('div');
+        right.style.display = 'flex';
+        right.style.alignItems = 'center';
+        right.style.gap = '8px';
+
+        const badge = document.createElement('span');
+        badge.className = `badge ${total > 0 && ok === total ? 'ok' : 'miss'}`;
+        badge.textContent = `(${ok}/${total})`;
+
+        const goBtn = document.createElement('button');
+        goBtn.type = 'button';
+        goBtn.textContent = 'Kategoriye Git';
+        goBtn.style.padding = '4px 9px';
+        goBtn.style.fontSize = '11px';
+        goBtn.addEventListener('click', () => {
+          $('catSelect').value = g;
+          currentPage = 0;
+          render();
+          $('modalList').classList.remove('open');
+        });
+
+        right.append(badge, goBtn);
+        head.append(titleEl, right);
+
+        const listEl = document.createElement('div');
+        listEl.className = 'list-paths';
+
+        for (const it of items) {
+          const row = document.createElement('div');
+          row.className = 'list-path-row';
+
+          const left = document.createElement('div');
+          const code = document.createElement('span');
+          code.className = 'list-path-code';
+          code.textContent = it.path;
+          const desc = document.createElement('span');
+          desc.className = 'list-path-name';
+          desc.textContent = `— ${it.title}`;
+          left.append(code, desc);
+
+          const st = document.createElement('span');
+          st.className = `badge ${it.exists ? 'ok' : 'miss'}`;
+          st.textContent = it.exists ? 'EKLİ' : 'EKSİK';
+
+          row.append(left, st);
+          listEl.appendChild(row);
+        }
+
+        block.append(head, listEl);
+        body.appendChild(block);
+      }
+    }
+
+    $('listBtn').addEventListener('click', () => {
+      renderListModal();
+      $('modalList').classList.add('open');
+    });
+    $('closeListModal').addEventListener('click', () => $('modalList').classList.remove('open'));
+    $('modalList').addEventListener('click', e => {
+      if (e.target.id === 'modalList') $('modalList').classList.remove('open');
+    });
 
     function checkPath(path) {
       return new Promise(resolve => {
@@ -1506,8 +1661,7 @@ js/world/textures/armor/gold_boots.png</textarea>
         return;
       }
 
-      const totalInGroup = entries.filter(e => e.group === activeGroup).length;
-      const okInGroup = entries.filter(e => e.group === activeGroup && e.exists).length;
+      const { ok: okInGroup, total: totalInGroup } = getGroupCounts(activeGroup);
       const isComplete = totalInGroup > 0 && okInGroup === totalInGroup;
 
       const banner = document.createElement('div');
@@ -1518,7 +1672,7 @@ js/world/textures/armor/gold_boots.png</textarea>
 
       const gt = document.createElement('div');
       gt.className = 'group-title';
-      gt.textContent = activeGroup;
+      gt.textContent = `${activeGroup} (${okInGroup}/${totalInGroup})`;
 
       const gd = document.createElement('div');
       gd.className = 'group-desc';
@@ -1530,7 +1684,7 @@ js/world/textures/armor/gold_boots.png</textarea>
 
       const gc = document.createElement('span');
       gc.className = 'group-count';
-      gc.textContent = `${okInGroup} / ${totalInGroup}`;
+      gc.textContent = `(${okInGroup}/${totalInGroup})`;
       right.appendChild(gc);
 
       if (isComplete) {
@@ -1585,9 +1739,11 @@ js/world/textures/armor/gold_boots.png</textarea>
         item.exists = res.ok;
         item.imgEl = res.img;
       }));
+      populateCategorySelect();
       render();
       renderEnvBag();
       if (tex3dOpen) render3dBlockTextures();
+      if ($('modalList').classList.contains('open')) renderListModal();
     }
 
     $('prevPageBtn').addEventListener('click', () => {
