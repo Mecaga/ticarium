@@ -45,7 +45,7 @@ RECIPES.push({ out: [N.CAKMAK_TASI, 1], shapeless: [N.CAKIL, N.DEMIR_KULCE] });
 RECIPES.push({ out: [N.TNT, 1], pat: [[N.KUM, N.CAKIL, N.KUM], [N.CAKIL, N.KUM, N.CAKIL], [N.KUM, N.CAKIL, N.KUM]] });
 
 // ---- Olta: suya bakıp Koy ile atılır. Şamandıra fırlar, balık ısırınca Koy ile toplanır ----
-const LINE_MAT = new THREE.LineBasicMaterial({ color: 0xf0f0f0 });
+const LINE_MAT = new THREE.LineBasicMaterial({ color: 0xffffff, depthTest: false, transparent: true });
 const BOB_MAT = new THREE.MeshBasicMaterial({ color: 0xe53935 });
 const linePos = new Float32Array(6);
 let cast = null;   // { x, y, z: suyun hücresi, item, st: 'fly' | 'wait' | 'bite', t0, next, biteEnd, wait }
@@ -60,6 +60,7 @@ function ensureVisual() {
   geo.setAttribute('position', new THREE.BufferAttribute(linePos, 3));
   line = new THREE.Line(geo, LINE_MAT);
   line.frustumCulled = false;
+  line.renderOrder = 5;
   bob.visible = false; line.visible = false;
   G.scene.add(bob);
   G.scene.add(line);
@@ -67,10 +68,10 @@ function ensureVisual() {
 
 function hideVisual() { if (bob) { bob.visible = false; line.visible = false; } }
 
-// Elin konumu: kameranın biraz sağ-altı
+// Elin konumu: kameranın biraz sağ-altı ve önünde
 function handPos() {
   const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw), rx = Math.cos(P.yaw), rz = -Math.sin(P.yaw);
-  return [P.x + fx * 0.35 + rx * 0.3, P.y + 1.25, P.z + fz * 0.35 + rz * 0.3];
+  return [P.x + fx * 0.6 + rx * 0.3, P.y + 1.1, P.z + fz * 0.6 + rz * 0.3];
 }
 
 function cancel(msg) {
@@ -130,6 +131,7 @@ function updateCast() {
   bob.position.set(bx, by, bz); bob.visible = true;
   linePos.set([hx, hy, hz, bx, by, bz]);
   line.geometry.attributes.position.needsUpdate = true;
+  line.geometry.computeBoundingSphere();
   line.visible = true;
   window.__rod = [Math.round(bx * 10) / 10, Math.round(by * 10) / 10, Math.round(bz * 10) / 10].join(',');
 }
