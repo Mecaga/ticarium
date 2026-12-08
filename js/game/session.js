@@ -1,3 +1,5 @@
+// js/game/session.js
+
 import { generate, rebuild, set, SAPLING } from '../world/world.js';
 import { resetEco, eco } from './economy.js';
 import { resetHealth } from '../entities/health.js';
@@ -16,7 +18,7 @@ import { trackSapling, clearSaplings } from './actions.js';
 import { addChat, clearChat } from '../ui/chat.js';
 import { setSimulate, revalidate } from '../world/fluids.js';
 import { setPaint, clearPaints, stack } from '../world/paints.js';
-import { resetMode } from './creative.js';
+import { savedMode, setCreative } from './creative.js';
 import { resetVitals } from '../entities/vitals.js';
 import { askChoice } from '../ui/dialog.js';
 
@@ -28,6 +30,13 @@ saveHooks.onDelete = async () => {
   try { await c.deleteWorld(room.wid); } catch (e) {}
 };
 
+function restoreSavedMode() {
+  const m = savedMode();
+  if (m === '1' || m === 'creative') {
+    setCreative(true);
+  }
+}
+
 export function enterGame(info) {
   if (G.online) { G.online.stopOnline(); G.online = null; }
   clearItems(); clearMobs(); clearGravity(); clearDeath(); closePanels(); clearSaplings(); clearChat(); clearPaints();
@@ -37,7 +46,7 @@ export function enterGame(info) {
   const data = my.data;
   delete my.data;
 
-  resetMode();
+  restoreSavedMode();
   resetEco();
   resetHealth();
   resetFood();
@@ -66,7 +75,10 @@ export function enterGame(info) {
   }
   rebuild();
   toSpawn();
-  if (saved) applyState(saved);
+  if (saved) {
+    applyState(saved);
+    restoreSavedMode();
+  }
   drawHud();
   applyRoomUI();
 
@@ -111,9 +123,19 @@ export function enterGame(info) {
           bindCloud(c);
           c.touchWorld(info.wid);
           return c.loadState(info.wid);
-        }).then(s => { if (s && G.room === my) applyState(s); }).catch(() => {});
+        }).then(s => {
+          if (s && G.room === my) {
+            applyState(s);
+            restoreSavedMode();
+          }
+        }).catch(() => {});
       } else if (canSave()) {
-        m.loadProgress().then(s => { if (s && G.room === my) applyState(s); });
+        m.loadProgress().then(s => {
+          if (s && G.room === my) {
+            applyState(s);
+            restoreSavedMode();
+          }
+        });
       }
     })
     .catch(e => { document.getElementById('roomInfo').textContent = 'Online hata: ' + (e.message || e); });
@@ -128,7 +150,6 @@ export async function leave(opts = {}) {
   if (c) { try { await c.stopSaver(); } catch (e) {} }
   if (G.online) { G.online.stopOnline(); G.online = null; }
   setSimulate(false);
-  resetMode();
   clearItems(); clearMobs(); clearGravity(); clearDeath(); closePanels(); clearSaplings(); clearChat(); clearPaints();
   G.room = null;
   applyRoomUI();
