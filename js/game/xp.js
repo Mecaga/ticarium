@@ -3,28 +3,39 @@ import { G } from '../core/state.js';
 import { N } from '../world/idtable.js';
 import { toast } from '../ui/ui.js';
 import { hp, healFull } from '../entities/health.js';
+import { isCreative } from './creative.js';
+import { P } from '../entities/player.js';
 
 const need = lv => 10 + lv * 8;   // seviye başına gereken XP
 let xp = 0, lv = 0;
 export const level = () => lv;
 
 const bar = document.createElement('div');
-bar.style.cssText = 'position:fixed;left:50%;bottom:118px;transform:translateX(-50%);width:min(60vw,260px);height:8px;background:#000a;border-radius:4px;overflow:hidden;z-index:6;pointer-events:none;display:none';
-const fill = document.createElement('div');
-fill.style.cssText = 'height:100%;width:0;background:#7bd936';
-bar.appendChild(fill);
+bar.style.cssText = 'position:fixed;left:50%;bottom:72px;transform:translateX(-50%);width:min(70vw,300px);height:9px;display:none;gap:2px;z-index:6;pointer-events:none';
+const segs = [];
+for (let i = 0; i < 10; i++) {
+  const s = document.createElement('div');
+  s.style.cssText = 'flex:1;background:#0009;border:1px solid #1b3a10';
+  bar.appendChild(s);
+  segs.push(s);
+}
 const num = document.createElement('div');
-num.style.cssText = 'position:fixed;left:50%;bottom:128px;transform:translateX(-50%);font:700 14px system-ui;color:#9cff4a;text-shadow:0 0 3px #000;z-index:6;pointer-events:none;display:none';
+num.style.cssText = 'position:fixed;left:50%;bottom:84px;transform:translateX(-50%);font:700 15px system-ui;color:#9cff4a;text-shadow:0 0 3px #000,0 0 3px #000;z-index:6;pointer-events:none;display:none';
 document.body.append(bar, num);
 
 function draw() {
   const on = !!G.room;
-  bar.style.display = num.style.display = on ? 'block' : 'none';
-  fill.style.width = Math.min(100, xp / need(lv) * 100) + '%';
-  num.textContent = lv;
+  bar.style.display = on ? 'flex' : 'none';
+  num.style.display = on ? 'block' : 'none';
+  const f = xp / need(lv) * 10;
+  segs.forEach((s, i) => {
+    s.style.background = i + 1 <= Math.floor(f) ? '#7bd936' : '#0009';
+  });
+  num.textContent = lv + ' · ' + xp + '/' + need(lv);
 }
 
 export function addXp(n) {
+  if (isCreative() || P.ghost) return;
   xp += n;
   while (xp >= need(lv)) {
     xp -= need(lv); lv++;
@@ -38,4 +49,7 @@ export function addXp(n) {
 const ORE = { [N.KOMUR_CEVHERI]: 2, [N.DEMIR_CEVHERI]: 3, [N.ALTIN_CEVHERI]: 4, [N.ELMAS_CEVHERI]: 8 };
 export const oreXp = t => ORE[t] || 0;
 
-setInterval(() => { if (G.room) draw(); else { xp = 0; lv = 0; bar.style.display = num.style.display = 'none'; } }, 1000);
+setInterval(() => {
+  if (G.room) draw();
+  else { xp = 0; lv = 0; bar.style.display = num.style.display = 'none'; }
+}, 1000);
