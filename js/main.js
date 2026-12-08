@@ -62,6 +62,7 @@ import './game/biomeblocks.js';
 import './game/shield.js';
 import './game/xp.js';
 import './game/xpbottle.js';
+import './game/snowball.js';
 import './game/handview.js'; // Elde 3D eşya görünümü
 
 // Admin Paneli ve Oda Sahibi GM Modülü
