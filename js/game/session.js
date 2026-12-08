@@ -46,11 +46,11 @@ export function enterGame(info) {
   const data = my.data;
   delete my.data;
 
-  restoreSavedMode();
   resetEco();
   resetHealth();
   resetFood();
   resetVitals();
+  restoreSavedMode();
 
   generate(info.seed, info.kind || 'normal');   // arazi chunk chunk yüklenir
   setSimulate(my.sim);
