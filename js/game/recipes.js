@@ -1,3 +1,4 @@
+// js/game/recipes.js
 import { N } from '../world/idtable.js';
 
 export const LOG = 'log';
@@ -48,7 +49,7 @@ const ok = (tok, t) => {
   if (tok === undefined) return false;
   if (tok === 0) return t === 0;
   if (tok === LOG) return t === N.ODUN || t === N.HUS_ODUN;
-  if (tok === WOOLANY) return t === N.YUN || (t >= N.MOR_YUN && t <= N.BEYAZ_YUN);
+  if (tok === WOOLANY) return t === N.YUN || (t >= N.MOR_YUN && t <= N.SIYAH_YUN);
   return tok === t;
 };
 
@@ -82,3 +83,5 @@ export function findRecipe(cells, size) {
   }
   return null;
 }
+
+RECIPES.push({ out: [N.SIYAH_BOYA, 2], shapeless: [N.KOMUR] });
