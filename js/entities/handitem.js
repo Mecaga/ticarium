@@ -1,4 +1,5 @@
 import { iconURL } from '../world/textures.js';
+import { TYPES } from '../world/world.js';
 
 // Avatarın sağ koluna eldeki eşyayı takar. Geometri ortak, materyal eşya başına bir kez.
 const geo = new THREE.PlaneGeometry(0.36, 0.36);
@@ -7,7 +8,14 @@ const mats = new Map();
 function matOf(id) {
   if (mats.has(id)) return mats.get(id);
   const url = iconURL(id);
-  if (!url) return null;   // ikon henüz hazır değil, sonraki güncellemede denenir
+  if (!url) {
+    const m = new THREE.MeshBasicMaterial({
+      color: (TYPES[id] && TYPES[id].color) || 0xcccccc,
+      side: THREE.DoubleSide
+    });
+    mats.set(id, m);
+    return m;
+  }
   const tex = new THREE.TextureLoader().load(url);
   tex.magFilter = THREE.NearestFilter;
   const m = new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.2, side: THREE.DoubleSide });
@@ -24,7 +32,7 @@ export function showHand(o, id) {
   o.handId = id;
   if (!id) return;
   const m = matOf(id);
-  if (!m) { o.handId = -1; return; }   // sonra tekrar denenir
+  if (!m) { o.handId = -1; return; }
   const mesh = new THREE.Mesh(geo, m);
   mesh.position.set(0, -0.62, -0.2);
   mesh.rotation.y = Math.PI / 2;
@@ -40,4 +48,12 @@ export function showShield(o, code) {
   if (!o.shMesh) { o.shMesh = new THREE.Mesh(shGeo, shMat); arm.add(o.shMesh); }
   o.shMesh.position.set(code === 2 ? 0.0 : -0.1, -0.6, code === 2 ? -0.28 : 0);
   o.shMesh.rotation.y = code === 2 ? Math.PI / 2 : 0;
+}
+
+const bobGeo = new THREE.SphereGeometry(0.07, 8, 6), bobMat = new THREE.MeshBasicMaterial({ color: 0xe53935 });
+export function showBob(o, fl, parent) {
+  if (!fl) { if (o.bob) { parent.remove(o.bob); o.bob = null; } return; }
+  const [x, y, z] = String(fl).split(',').map(Number);
+  if (!o.bob) { o.bob = new THREE.Mesh(bobGeo, bobMat); parent.add(o.bob); }
+  o.bob.position.set(x, y, z);
 }
