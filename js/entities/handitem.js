@@ -1,3 +1,4 @@
+// DOSYA: js/game/handitem.js
 import { iconURL, atlas, FACE_TILES, isFlat, iconCanvas, hasIcon } from '../world/textures.js';
 import { onBlockLoad } from '../world/textures/blockmap.js';
 import { TYPES } from '../world/world.js';
@@ -34,6 +35,7 @@ function voxel(id) {
 }
 
 export function showHand(o, id) {
+  if (localStorage.getItem('bd_hand') === '0') id = 0;
   id = +id || 0;
   if (o.handId === id && o.handMesh && vox.has(id)) return;
   if (o.handId === id && !id) return;
