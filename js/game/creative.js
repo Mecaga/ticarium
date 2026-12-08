@@ -1,17 +1,34 @@
-// DOSYA: js/game/creative.js
+// js/game/creative.js — Plan Adım 1: GM Kalıcılığı
 import { eco } from './economy.js';
 import { TYPES } from '../world/world.js';
 import { hp, healFull } from '../entities/health.js';
 import { drawHud } from '../ui/ui.js';
 import { syncLayout } from './inventory.js';
 
+const GM_KEY = 'bd_gm';
 const mode = { creative: false, saved: null, dur: null };
+
 export const isCreative = () => mode.creative;
+export const savedMode = () => {
+  try { return localStorage.getItem(GM_KEY) || '0'; } catch (e) { return '0'; }
+};
+export function setSavedGm(val) {
+  try { localStorage.setItem(GM_KEY, String(val)); } catch (e) {}
+}
 
 // Yaratıcı: tüm eşyalar çantada, hasar yok. Normale dönünce eski çanta geri gelir.
-export function setCreative(on) {
-  if (on === mode.creative) return;
-  if (on) {
+export function setCreative(on, opts = {}) {
+  const target = !!on;
+  if (!opts.persistGm !== false) {
+    if (!target) setSavedGm('0');
+    else if (savedMode() !== '2') setSavedGm('1');
+  }
+  if (target === mode.creative) {
+    if (target) hp.god = true;
+    drawHud();
+    return;
+  }
+  if (target) {
     mode.saved = Object.assign({}, eco.inv);
     mode.dur = JSON.parse(JSON.stringify(eco.dur || {}));
     for (const t in TYPES) eco.inv[t] = 64;
