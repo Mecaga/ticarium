@@ -1,6 +1,7 @@
 // DOSYA: js/game/handview.js (yeni)
 import { TYPES, BOXES } from '../world/world.js';
 import { FACE_TILES, atlas, isFlat, iconCanvas, hasIcon } from '../world/textures.js';
+import { onBlockLoad } from '../world/textures/blockmap.js';
 import { G } from '../core/state.js';
 import { eco } from './economy.js';
 import { isCreative } from './creative.js';
@@ -62,6 +63,11 @@ function build(id) {
   cache.set(id, m);
   return m;
 }
+
+let rt = 0;
+const refresh = () => { clearTimeout(rt); rt = setTimeout(() => { cache.clear(); curId = -1; }, 250); };
+onBlockLoad(refresh);
+setInterval(() => { if (eco.sel !== curId && curId !== -1) return; }, 1000);
 
 export const kickHand = () => { swingT = 0.3; };
 addEventListener('mousedown', kickHand);
