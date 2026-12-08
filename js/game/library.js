@@ -1,3 +1,4 @@
+// js/game/library.js
 import { N, EMEKLI } from '../world/idtable.js';
 import { TYPES, CATS } from '../world/world.js';
 import { FACE_TILES, tileOf, addFlat, isFlat } from '../world/textures.js';
@@ -81,8 +82,8 @@ const TARIM = SET('FIDAN', 'LAVANTA', 'PAPATYA', 'GELINCIK', 'MAVI_GELINCIK', 'T
   'AMBER', 'BUGDAY_TOHUMU', 'BUGDAY', 'KEMIK_TOZU', 'INEK_YUMURTASI', 'KOYUN_YUMURTASI', 'TAVUK_YUMURTASI', 'ORUMCEK_YUMURTASI');
 const FIRIN = SET('OCAK', 'KOMUR', 'DEMIR_KULCE', 'ALTIN_KULCE', 'PISMIS_TUGLA');
 const BOYA = SET('MOR_BOYA', 'SARI_BOYA', 'KIRMIZI_BOYA', 'MAVI_BOYA', 'TURUNCU_BOYA', 'PEMBE_BOYA', 'YESIL_BOYA',
-  'BEYAZ_BOYA', 'YUN', 'MOR_YUN', 'SARI_YUN', 'KIRMIZI_YUN', 'MAVI_YUN', 'TURUNCU_YUN', 'PEMBE_YUN', 'YESIL_YUN',
-  'BEYAZ_YUN', 'MUZIK_KUTUSU', 'DISK_1', 'DISK_2', 'DISK_3', 'TUVAL');
+  'SIYAH_BOYA', 'YUN', 'MOR_YUN', 'SARI_YUN', 'KIRMIZI_YUN', 'MAVI_YUN', 'TURUNCU_YUN', 'PEMBE_YUN', 'YESIL_YUN',
+  'SIYAH_YUN', 'MUZIK_KUTUSU', 'DISK_1', 'DISK_2', 'DISK_3', 'TUVAL');
 const MALZ = SET('CUBUK', 'IP', 'DERI', 'KEMIK', 'KIL', 'HAMUR', 'SUT_KOVASI', 'YUMURTA', 'ELMAS', 'KAR_TOPU', 'ANSIKLOPEDI');
 const ALET_X = SET('OK', 'KOVA', 'SU_KOVASI', 'LAV_KOVASI');
 const YIYECEK_X = SET('KIRPI_BALIGI');
@@ -123,7 +124,7 @@ function buckets() {
 /* ===== 4) Tarif ve kart çizimi ===== */
 const recipesOf = id => RECIPES.filter(r => r.out && r.out[0] === id);
 const tokHit = (t, id) => t === id || (t === LOG && (id === N.ODUN || id === N.HUS_ODUN)) ||
-  (t === WOOLANY && (id === N.YUN || (id >= N.MOR_YUN && id <= N.BEYAZ_YUN)));
+  (t === WOOLANY && (id === N.YUN || (id >= N.MOR_YUN && id <= N.SIYAH_YUN)));
 const usesOf = id => {
   const out = new Set();
   for (const r of RECIPES) {
