@@ -245,4 +245,8 @@ function loop(now) {
 }
 requestAnimationFrame(loop);
 
+document.addEventListener('touchmove', e => {
+  if (!e.target.closest('#menu,#bagBox,#chBox,#furnBox,#panel,#setBox,#plBox,#cpSheet,#anB,#chatHist')) e.preventDefault();
+}, { passive: false });
+
 window.P = P; window.eco = eco; window.G = G;
