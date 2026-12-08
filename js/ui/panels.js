@@ -1,4 +1,4 @@
-// js/ui/panels.js — Plan Adım 1: GM1/GM2 Can ve Açlık Bar Gizleme
+// js/ui/panels.js — Plan Adım 1: GM1/GM2 Can ve Açlık Bar Gizleme + Eldeki Eşya Ayarı
 import { G } from '../core/state.js';
 import { toast } from './ui.js';
 import { sfx } from '../core/sound.js';
@@ -87,6 +87,7 @@ function drawSettings() {
     }
   }
   h += `<div class="row"><div class="n">Ses<small>Vuruş, kırma, koyma sesleri</small></div>${on(!sfx.isMuted(), 'setSnd')}</div>`;
+  h += `<div class="row"><div class="n">Eldeki eşya<small>Elindeki eşyayı göster (sen ve diğerleri)</small></div>${on(localStorage.getItem('bd_hand') !== '0', 'setHand')}</div>`;
   if (canSave()) {
     h += `<div class="row"><div class="n">Kaydet<small>Otomatik: 15 sn'de bir</small></div><button id="setSave" class="buy">💾 Kaydet</button></div>`;
   } else {
@@ -115,6 +116,7 @@ $('setBox').addEventListener('click', async e => {
   if (b.classList.contains('closeBtn')) return toggleSettings();
   if (b.id === 'setSave') return autosave(true);
   if (b.id === 'setSnd') { sfx.setMuted(!sfx.isMuted()); return drawSettings(); }
+  if (b.id === 'setHand') { localStorage.setItem('bd_hand', localStorage.getItem('bd_hand') === '0' ? '1' : '0'); return drawSettings(); }
   if (b.id === 'setCopy') {
     try { await navigator.clipboard.writeText(room.code); toast('Kod kopyalandı: ' + room.code); }
     catch (err) { toast('Kod: ' + room.code); }
