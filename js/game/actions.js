@@ -50,6 +50,7 @@ import { swing } from './combat.js';
 import { placeTorch } from './torch.js';
 import { addXp, oreXp } from './xp.js';
 import { throwBottle } from './xpbottle.js';
+import { throwSnowball } from './snowball.js';
 
 // Açlık puanları: et, elma, ekmek, pişmiş et, patates, havuç, domates, biber, soğan, çiğköfte vb.
 const FOOD = {
@@ -459,6 +460,7 @@ export function placeBlock() {
   const t = eco.sel;
   if (t === N.MESALE) return placeTorch();
   if (t === N.XP_SISESI) return throwBottle();
+  if (t === N.KAR_TOPU) return throwSnowball();
   if (!isCreative() && (eco.inv[t] || 0) < 1 && t !== N.KOVA) return;
 
   if (t === N.TABELA_EYA) return placeSign();
