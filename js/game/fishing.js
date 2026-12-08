@@ -48,7 +48,7 @@ RECIPES.push({ out: [N.TNT, 1], pat: [[N.KUM, N.CAKIL, N.KUM], [N.CAKIL, N.KUM, 
 const LINE_MAT = new THREE.LineBasicMaterial({ color: 0xf0f0f0 });
 const BOB_MAT = new THREE.MeshBasicMaterial({ color: 0xe53935 });
 const linePos = new Float32Array(6);
-let cast = null;   // { x, y, z: suyun hücresi, item, st: 'fly' | 'wait' | 'bite', t0, next, biteEnd }
+let cast = null;   // { x, y, z: suyun hücresi, item, st: 'fly' | 'wait' | 'bite', t0, next, biteEnd, wait }
 let bob = null, line = null;
 
 export const isCasting = () => !!cast;
@@ -74,7 +74,7 @@ function handPos() {
 }
 
 function cancel(msg) {
-  cast = null; setLure(false); hideVisual();
+  cast = null; window.__rod = 0; setLure(false); hideVisual();
   if (msg) toast(msg);
 }
 
@@ -92,7 +92,11 @@ export function useRod() {
   ensureVisual();
   if (cast) return cast.st === 'bite' ? catchFish() : cancel('🎣 Olta toplandı');
   if (!wtarget || get(wtarget[0], wtarget[1], wtarget[2]) !== WATER) return toast('Oltayı suya bakarak kullan');
-  cast = { x: wtarget[0], y: wtarget[1], z: wtarget[2], item: 0, st: 'fly', t0: performance.now(), next: 0, biteEnd: 0 };
+  cast = {
+    x: wtarget[0], y: wtarget[1], z: wtarget[2],
+    item: 0, st: 'fly', t0: performance.now(), next: 0, biteEnd: 0,
+    wait: 3000 + Math.random() * 7000
+  };
   toast('🎣 Olta atıldı. Balık ısırınca Koy\'a bas');
 }
 
@@ -113,9 +117,11 @@ function updateCast() {
     by = ty + Math.sin(n / 260) * 0.02;
     if (n >= c.next) {
       c.next = n + 250;
-      const it = lureBite();
-      if (it) { c.st = 'bite'; c.item = it; c.biteEnd = n + 1600; toast('❗ Balık ısırdı! Koy\'a bas'); }
-      else if (n - c.t0 > 14000) return cancel('🎣 Balık gelmedi');
+      if (n - c.t0 > c.wait) {
+        const it = lureBite();
+        if (it) { c.st = 'bite'; c.item = it; c.biteEnd = n + 1000; toast('❗ Balık ısırdı! Koy\'a bas'); }
+        else if (n - c.t0 > 20000) return cancel('🎣 Balık gelmedi');
+      }
     }
   } else {
     by = ty - 0.12 + Math.sin(n / 60) * 0.03;
@@ -125,6 +131,7 @@ function updateCast() {
   linePos.set([hx, hy, hz, bx, by, bz]);
   line.geometry.attributes.position.needsUpdate = true;
   line.visible = true;
+  window.__rod = [Math.round(bx * 10) / 10, Math.round(by * 10) / 10, Math.round(bz * 10) / 10].join(',');
 }
 
 function tick() {
