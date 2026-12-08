@@ -13,7 +13,7 @@ import { setPaint, removePaint } from '../world/paints.js';
 import { G } from '../core/state.js';
 import { mineHooks, makeCrack } from '../game/mining.js';
 import { showArmor } from '../entities/armorvis.js';
-import { showHand, showShield } from '../entities/handitem.js';
+import { showHand, showShield, showBob } from '../entities/handitem.js';
 import { shieldCode } from '../game/shield.js';
 
 const DMG = 4;
@@ -213,6 +213,7 @@ export function startOnline(sc, roomCode, opts = {}) {
       o.dead = !!v.dead;
       showArmor(o, v.arm);
       showHand(o, v.h);
+      showBob(o, v.fl, group);
       showShield(o, v.sh || 0);
       o.sneak = !!v.sn;
       if (typeof v.x === 'number') {
@@ -243,6 +244,7 @@ export function startOnline(sc, roomCode, opts = {}) {
     });
     for (const k in others) if (!seen[k]) {
       group.remove(others[k].mesh);
+      if (others[k].bob) { group.remove(others[k].bob); others[k].bob = null; }
       if (others[k].crack) others[k].crack.remove();
       delete others[k];
     }
@@ -265,7 +267,8 @@ function sendPos() {
     arm: [eco.armor.head, eco.armor.chest, eco.armor.legs, eco.armor.feet].join(','),
     h: (isCreative() || (eco.inv[eco.sel] || 0) > 0) ? eco.sel : 0,
     sn: P.sneak ? 1 : 0,
-    sh: shieldCode()
+    sh: shieldCode(),
+    fl: window.__rod || 0
   };
   const s = JSON.stringify(d);
   if (s === last) return;
@@ -391,7 +394,11 @@ export function stopOnline() {
   timer = beatT = chatTimer = null;
   unsubs.forEach(u => { try { u(); } catch (e) {} });
   unsubs = [];
-  for (const k in others) { group.remove(others[k].mesh); if (others[k].crack) others[k].crack.remove(); }
+  for (const k in others) {
+    group.remove(others[k].mesh);
+    if (others[k].bob) { group.remove(others[k].bob); others[k].bob = null; }
+    if (others[k].crack) others[k].crack.remove();
+  }
   others = {};
   if (scene) scene.remove(group);
   net.active = false; net.owner = false; net.trade = null; net.setPrice = null;
