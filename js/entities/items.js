@@ -49,6 +49,7 @@ export function initItems(scene) {
   group = new THREE.Group();
   scene.add(group);
   cubeMat = new THREE.MeshLambertMaterial({ map: atlas.tex, alphaTest: 0.5 });
+  crisp(atlas.tex);
   sprMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   // Bir blok yüzü PNG'si yüklenince, yerdeki aynı türdeki blok eşyaları PNG yüzlerine geçer
   onBlockLoad(key => {
@@ -162,8 +163,7 @@ function pngFor(t) {
       pngLoading.delete(t);
       const tex = new THREE.Texture(img);
       tex.magFilter = THREE.NearestFilter;
-      tex.minFilter = THREE.LinearFilter;
-      tex.needsUpdate = true;
+      crisp(tex);
       const mat = new THREE.MeshLambertMaterial({ map: tex, vertexColors: true, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide });
       pngCache.set(t, { mat, geo: buildThickGeometry(img) });
       for (const it of list.values()) if (it.t === t && !it.png) swapToPlane(it);
@@ -199,7 +199,7 @@ function boxMatsFor(t) {
   if (texs.some(tx => !tx)) return null;   // yükleniyor ya da dosya yok: atlas küpü kalır, yükleme bitince tekrar denenir
   const byTex = new Map();
   const mats = texs.map(tx => {
-    if (!byTex.has(tx)) byTex.set(tx, new THREE.MeshLambertMaterial({ map: tx, alphaTest: 0.5 }));
+    if (!byTex.has(tx)) byTex.set(tx, new THREE.MeshLambertMaterial({ map: crisp(tx), alphaTest: 0.5 }));
     return byTex.get(tx);
   });
   boxCache.set(t, mats);
@@ -226,11 +226,15 @@ function swapToBox(it) {
   it.png = true;
 }
 
+const DROP_S = 0.35;   // yerdeki eşya boyutu (1 = eski boyut)
+const crisp = tex => { if (tex) { tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.needsUpdate = true; } return tex; };
+
 const encC = a => ((a.d != null && isGear(a.t)) ? 100000 + Math.max(1, Math.round(a.d)) : a.c);
 
 export function spawnItem(id, d) {
-  if (!d || !FACE_TILES[d.t]) return;
-  if (!group || list.has(id) || !TYPES[d.t]) return;
+  if (!d || !TYPES[d.t]) return;
+  if (!FACE_TILES[d.t]) FACE_TILES[d.t] = [0, 0, 0];
+  if (!group || list.has(id)) return;
   const t = +d.t;
   let c = d.c, dur = null;
   if (c >= 100000) { dur = c - 100000; c = 1; }
@@ -242,7 +246,7 @@ export function spawnItem(id, d) {
     const mats = PNG_NAME[t] ? boxMatsFor(t) : null;
     mesh = mats ? new THREE.Mesh(boxGeometry(), mats) : new THREE.Mesh(cubeGeometry(t), cubeMat);
   }
-  if (c > 1) mesh.scale.setScalar(1.3);
+  mesh.scale.setScalar(DROP_S * (c > 1 ? 1.3 : 1));
   mesh.position.set(d.x, d.y, d.z);
   group.add(mesh);
   const it = {
@@ -342,7 +346,7 @@ export function updateItems(dt, canPick) {
       it.vy = 0; ny = it.y;
     }
     it.x = nx; it.y = ny; it.z = nz;
-    it.mesh.position.set(it.x, it.y + (it.flat ? 0.1 : 0) + (it.ground ? 0.06 + Math.sin(tm * 2 + it.ph) * 0.05 : 0), it.z);
+    it.mesh.position.set(it.x, it.y + (it.flat ? 0.04 : 0) + (it.ground ? 0.03 + Math.sin(tm * 2 + it.ph) * 0.02 : 0), it.z);
     it.mesh.rotation.y += dt * 1.6;
 
     if (it.y < -15 || now - it.n > 300000) {
