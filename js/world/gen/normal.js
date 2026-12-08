@@ -1,4 +1,4 @@
-// DOSYA: js/world/gen/normal.js
+// js/world/gen/normal.js — Plan Adım 2: Mağara Üretimi (Tüneller ve Odalar)
 import { N } from '../idtable.js';
 import { hash } from '../textures.js';
 import { BEDROCK, OBSIDIAN, LAVA, WATER, TALL } from '../defs.js';
@@ -7,6 +7,12 @@ export function genNormal(c, X) {
   const { b, put, trees, x0, z0, CW, H, YMIN, YO, SEA, SNOW_H, seed, heightAt, oreAt, ruinAt, ruinCells, treeAt, treeCells, flowerAt, grassAt } = X;
   const hs = new Int16Array(CW * CW);
   const I = (x, y, z) => ((y + YO) * CW + z) * CW + x;
+  const cave = (x, y, z) => {
+    const a = hash((x >> 2) + y * 3, (z >> 2) - y, seed + 101), b2 = hash((x >> 3) - y, (z >> 3) + y * 2, seed + 102);
+    const tube = Math.abs(a - 0.5) < 0.07 && Math.abs(b2 - 0.5) < 0.16;      // ince tüneller
+    const room = hash((x >> 3) * 5 + (y >> 2), (z >> 3) * 3, seed + 103) < 0.05 && hash(x + y, z, seed + 104) < 0.85;  // geniş odalar
+    return tube || room;
+  };
   const biome = (x, z) => {
     const t = hash(Math.floor(x / 48), Math.floor(z / 48), seed + 90);
     return t < 0.18 ? 1 : t < 0.32 ? 2 : t < 0.42 ? 3 : 0;
@@ -37,6 +43,7 @@ export function genNormal(c, X) {
           else if (y === YMIN + 4 && hash(x >> 1, z >> 1, seed + 5) < 0.012) t = LAVA;
         }
       }
+      if (y > YMIN + 4 && y < h - 4 && t !== BEDROCK && cave(x, y, z)) t = 0;
       b[I(lx, y, lz)] = t;
     }
     for (let y = h + 1; y <= SEA; y++) b[I(lx, y, lz)] = WATER;
