@@ -65,8 +65,13 @@
       color: #f8dc8c;
     }
     button.list-btn {
-      background: rgba(63, 185, 80, 0.14);
-      border-color: rgba(63, 185, 80, 0.45);
+      background: rgba(88, 166, 255, 0.14);
+      border-color: rgba(88, 166, 255, 0.45);
+      color: #9ecbff;
+    }
+    button.done-btn {
+      background: rgba(63, 185, 80, 0.15);
+      border-color: rgba(63, 185, 80, 0.48);
       color: #8ee09e;
     }
     .pager {
@@ -360,6 +365,26 @@
       gap: 8px;
     }
     .modal-title { font-size: 16px; font-weight: 700; }
+
+    /* Liste Modal içi sayfa okları ve yavaş kaybolan satırlar */
+    .list-nav {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+    .list-nav-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+      text-align: center;
+      flex: 1 1 180px;
+    }
     .list-cat-block {
       background: var(--card);
       border: 1px solid var(--border);
@@ -394,6 +419,22 @@
       border: 1px solid rgba(255, 255, 255, 0.05);
       border-radius: 6px;
       padding: 6px 8px;
+      max-height: 80px;
+      overflow: hidden;
+      opacity: 1;
+      transform: translateX(0);
+      transition: opacity 0.85s ease, transform 0.85s ease, max-height 0.85s ease, padding 0.85s ease, margin 0.85s ease, border-width 0.85s ease;
+    }
+    .list-path-row.fading-out {
+      opacity: 0;
+      transform: translateX(18px);
+      max-height: 0;
+      padding-top: 0;
+      padding-bottom: 0;
+      margin-top: 0;
+      margin-bottom: 0;
+      border-width: 0;
+      pointer-events: none;
     }
     .list-path-code {
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
@@ -404,6 +445,64 @@
       color: var(--muted);
       margin-left: 6px;
     }
+
+    /* Yaptıklarımız / Eklenenler Modal */
+    .done-item-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #11161e;
+      border: 1px solid rgba(63, 185, 80, 0.28);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 12px;
+    }
+    .done-item-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .done-item-thumb {
+      width: 34px;
+      height: 34px;
+      border-radius: 6px;
+      background: #0b0e14;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .done-item-thumb img {
+      width: 28px;
+      height: 28px;
+      image-rendering: pixelated;
+      object-fit: contain;
+    }
+    .done-item-meta {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .done-item-title {
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .done-item-path {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
     #bigCanvas3d {
       width: 240px;
       height: 240px;
@@ -512,6 +611,7 @@
       <option value="ALL">Tüm Kategoriler</option>
     </select>
     <button id="listBtn" class="list-btn" type="button">📋 Liste</button>
+    <button id="doneListBtn" class="done-btn" type="button">✅ Yaptıklarımız (<span id="doneBtnCount">0</span>)</button>
     <select id="filter" title="Durum Filtresi">
       <option value="all">Tümü</option>
       <option value="icons">Sadece icon.png (Envanter)</option>
@@ -541,13 +641,31 @@
     <div id="tex3dGrid" class="tex3d-grid"></div>
   </section>
 
+  <!-- Liste Modal: Sağ/Sol Oklar + Eklenenler Yavaşça Yok Olur -->
   <div id="modalList" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-box wide">
       <div class="modal-top">
-        <span class="modal-title">Eşya &amp; Blok Dosya Yolları Listesi</span>
+        <span class="modal-title">Kalan Dosya Yolları Listesi</span>
         <button id="closeListModal" type="button">Kapat</button>
       </div>
+      <div class="list-nav">
+        <button id="listPrevBtn" type="button">« Sol (Önceki)</button>
+        <span id="listPageInfo" class="list-nav-title">Sayfa 1 / 1</span>
+        <button id="listNextBtn" type="button">Sağ (Sonraki) »</button>
+      </div>
+      <div class="sub" style="margin:0;">Siteye eklenen (`EKLİ`) dosyalar listeden yavaşça silinir. Eklediklerini görmek için <b>Yaptıklarımız</b> butonuna bas.</div>
       <div id="listModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Yaptıklarımız / Eklediklerimiz Modal -->
+  <div id="modalDone" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box wide">
+      <div class="modal-top">
+        <span class="modal-title">Yaptıklarımız — Siteye Eklenen Eşya ve Bloklar</span>
+        <button id="closeDoneModal" type="button">Kapat</button>
+      </div>
+      <div id="doneModalBody" class="list-paths"></div>
     </div>
   </div>
 
@@ -934,7 +1052,9 @@ js/world/textures/armor/gold_boots.png</textarea>
     let tex3dOpen = true;
     let activeItemsOnly = false;
     let currentPage = 0;
+    let listPage = 0;
     let selectedBagItem = null;
+    const previouslyAddedPaths = new Set();
 
     const TR_NAMES = {
       pick: 'Kazma', sword: 'Kılıç', shovel: 'Kürek', axe: 'Balta', hoe: 'Çapa',
@@ -1243,53 +1363,79 @@ js/world/textures/armor/gold_boots.png</textarea>
       if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
     }
 
-    function renderListModal() {
+    function updateDoneCounterButton() {
+      const doneCount = entries.filter(e => e.exists).length;
+      $('doneBtnCount').textContent = doneCount;
+    }
+
+    function renderListModal(newlyAddedPaths = new Set()) {
       const body = $('listModalBody');
       body.innerHTML = '';
-      const groups = [...new Set(entries.map(e => e.group))];
 
-      for (const g of groups) {
-        const items = entries.filter(e => e.group === g);
-        const { ok, total } = getGroupCounts(g);
+      const allGroups = [...new Set(entries.map(e => e.group))];
+      const totalPages = Math.max(1, allGroups.length);
+      if (listPage >= totalPages) listPage = totalPages - 1;
+      if (listPage < 0) listPage = 0;
 
-        const block = document.createElement('div');
-        block.className = 'list-cat-block';
+      const activeGroup = allGroups[listPage] || '';
+      $('listPageInfo').textContent = `Sayfa ${listPage + 1} / ${totalPages}${activeGroup ? ' — ' + activeGroup : ''}`;
+      $('listPrevBtn').disabled = listPage <= 0;
+      $('listNextBtn').disabled = listPage >= totalPages - 1;
 
-        const head = document.createElement('div');
-        head.className = 'list-cat-head';
+      if (!activeGroup) {
+        body.innerHTML = '<div class="sub">Gösterilecek kategori bulunamadı.</div>';
+        return;
+      }
 
-        const titleEl = document.createElement('div');
-        titleEl.className = 'list-cat-title';
-        titleEl.textContent = `${g} (${ok}/${total})`;
+      const itemsInGroup = entries.filter(e => e.group === activeGroup);
+      const remainingItems = itemsInGroup.filter(e => !e.exists || newlyAddedPaths.has(e.path));
+      const { ok, total } = getGroupCounts(activeGroup);
 
-        const right = document.createElement('div');
-        right.style.display = 'flex';
-        right.style.alignItems = 'center';
-        right.style.gap = '8px';
+      const block = document.createElement('div');
+      block.className = 'list-cat-block';
 
-        const badge = document.createElement('span');
-        badge.className = `badge ${total > 0 && ok === total ? 'ok' : 'miss'}`;
-        badge.textContent = `(${ok}/${total})`;
+      const head = document.createElement('div');
+      head.className = 'list-cat-head';
 
-        const goBtn = document.createElement('button');
-        goBtn.type = 'button';
-        goBtn.textContent = 'Kategoriye Git';
-        goBtn.style.padding = '4px 9px';
-        goBtn.style.fontSize = '11px';
-        goBtn.addEventListener('click', () => {
-          $('catSelect').value = g;
-          currentPage = 0;
-          render();
-          $('modalList').classList.remove('open');
-        });
+      const titleEl = document.createElement('div');
+      titleEl.className = 'list-cat-title';
+      titleEl.textContent = `${activeGroup} (${ok}/${total})`;
 
-        right.append(badge, goBtn);
-        head.append(titleEl, right);
+      const right = document.createElement('div');
+      right.style.display = 'flex';
+      right.style.alignItems = 'center';
+      right.style.gap = '8px';
 
-        const listEl = document.createElement('div');
-        listEl.className = 'list-paths';
+      const badge = document.createElement('span');
+      badge.className = `badge ${total > 0 && ok === total ? 'ok' : 'miss'}`;
+      badge.textContent = `Kalan: ${remainingItems.length} • (${ok}/${total})`;
 
-        for (const it of items) {
+      const goBtn = document.createElement('button');
+      goBtn.type = 'button';
+      goBtn.textContent = 'Panele Git';
+      goBtn.style.padding = '4px 9px';
+      goBtn.style.fontSize = '11px';
+      goBtn.addEventListener('click', () => {
+        $('catSelect').value = activeGroup;
+        currentPage = 0;
+        render();
+        $('modalList').classList.remove('open');
+      });
+
+      right.append(badge, goBtn);
+      head.append(titleEl, right);
+
+      const listEl = document.createElement('div');
+      listEl.className = 'list-paths';
+
+      if (!remainingItems.length) {
+        const doneMsg = document.createElement('div');
+        doneMsg.className = 'sub';
+        doneMsg.style.margin = '0';
+        doneMsg.textContent = 'Bu kategorideki tüm dosyalar eklenmiş! Yaptıklarımız penceresinden görebilirsin.';
+        listEl.appendChild(doneMsg);
+      } else {
+        for (const it of remainingItems) {
           const row = document.createElement('div');
           row.className = 'list-path-row';
 
@@ -1308,10 +1454,71 @@ js/world/textures/armor/gold_boots.png</textarea>
 
           row.append(left, st);
           listEl.appendChild(row);
+
+          if (newlyAddedPaths.has(it.path)) {
+            requestAnimationFrame(() => {
+              requestAnimationFrame(() => {
+                row.classList.add('fading-out');
+              });
+            });
+            setTimeout(() => {
+              if (row.parentNode) row.remove();
+              if (!listEl.querySelector('.list-path-row')) {
+                listEl.innerHTML = '<div class="sub" style="margin:0;">Bu kategorideki tüm dosyalar eklenmiş! Yaptıklarımız penceresinden görebilirsin.</div>';
+              }
+            }, 900);
+          }
+        }
+      }
+
+      block.append(head, listEl);
+      body.appendChild(block);
+    }
+
+    function renderDoneModal() {
+      const body = $('doneModalBody');
+      body.innerHTML = '';
+      const addedItems = entries.filter(e => e.exists);
+
+      if (!addedItems.length) {
+        body.innerHTML = '<div class="sub">Henüz sitede ekli (EKLİ) görünen dosya yok.</div>';
+        return;
+      }
+
+      for (const it of addedItems) {
+        const row = document.createElement('div');
+        row.className = 'done-item-row';
+
+        const left = document.createElement('div');
+        left.className = 'done-item-left';
+
+        const thumb = document.createElement('div');
+        thumb.className = 'done-item-thumb';
+        if (it.imgEl) {
+          const clone = it.imgEl.cloneNode();
+          thumb.appendChild(clone);
         }
 
-        block.append(head, listEl);
-        body.appendChild(block);
+        const meta = document.createElement('div');
+        meta.className = 'done-item-meta';
+
+        const t = document.createElement('div');
+        t.className = 'done-item-title';
+        t.textContent = `${it.title} (${it.group})`;
+
+        const p = document.createElement('div');
+        p.className = 'done-item-path';
+        p.textContent = it.path;
+
+        meta.append(t, p);
+        left.append(thumb, meta);
+
+        const b = document.createElement('span');
+        b.className = 'badge ok';
+        b.textContent = 'EKLİ';
+
+        row.append(left, b);
+        body.appendChild(row);
       }
     }
 
@@ -1322,6 +1529,22 @@ js/world/textures/armor/gold_boots.png</textarea>
     $('closeListModal').addEventListener('click', () => $('modalList').classList.remove('open'));
     $('modalList').addEventListener('click', e => {
       if (e.target.id === 'modalList') $('modalList').classList.remove('open');
+    });
+    $('listPrevBtn').addEventListener('click', () => {
+      if (listPage > 0) { listPage--; renderListModal(); }
+    });
+    $('listNextBtn').addEventListener('click', () => {
+      const totalPages = Math.max(1, [...new Set(entries.map(e => e.group))].length);
+      if (listPage < totalPages - 1) { listPage++; renderListModal(); }
+    });
+
+    $('doneListBtn').addEventListener('click', () => {
+      renderDoneModal();
+      $('modalDone').classList.add('open');
+    });
+    $('closeDoneModal').addEventListener('click', () => $('modalDone').classList.remove('open'));
+    $('modalDone').addEventListener('click', e => {
+      if (e.target.id === 'modalDone') $('modalDone').classList.remove('open');
     });
 
     function checkPath(path) {
@@ -1739,11 +1962,22 @@ js/world/textures/armor/gold_boots.png</textarea>
         item.exists = res.ok;
         item.imgEl = res.img;
       }));
+
+      const newlyAdded = new Set();
+      for (const item of entries) {
+        if (item.exists && !previouslyAddedPaths.has(item.path)) {
+          newlyAdded.add(item.path);
+          previouslyAddedPaths.add(item.path);
+        }
+      }
+
       populateCategorySelect();
+      updateDoneCounterButton();
       render();
       renderEnvBag();
       if (tex3dOpen) render3dBlockTextures();
-      if ($('modalList').classList.contains('open')) renderListModal();
+      if ($('modalList').classList.contains('open')) renderListModal(newlyAdded);
+      if ($('modalDone').classList.contains('open')) renderDoneModal();
     }
 
     $('prevPageBtn').addEventListener('click', () => {
