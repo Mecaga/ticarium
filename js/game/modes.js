@@ -1,6 +1,7 @@
+// js/game/modes.js — Plan Adım 1: GM Kalıcılığı ve Mod Komutları
 import { P } from '../entities/player.js';
 import { hp } from '../entities/health.js';
-import { isCreative, setCreative } from './creative.js';
+import { isCreative, setCreative, setSavedGm } from './creative.js';
 import { G } from '../core/state.js';
 import { clock } from '../world/sky.js';
 import { toast } from '../ui/ui.js';
@@ -47,7 +48,15 @@ export function setGhost(v) {
   P.ghost = v;
   const hide = v ? 'none' : '';
   ['hotbar', 'bJump', 'bBreak', 'bPlace', 'bAttack', 'bDrop'].forEach(i => { const e = $(i); if (e) e.style.display = hide; });
-  if (v) { hp.god = true; setFly(true); }
+  if (v) {
+    hp.god = true;
+    setSavedGm('2');
+    setFly(true);
+  } else if (isCreative()) {
+    setSavedGm('1');
+  } else {
+    setSavedGm('0');
+  }
   if (G.online) G.online.setDead(v);
 }
 export function clearModes() { setGhost(false); }
@@ -87,7 +96,8 @@ export function extraCmd(cmd) {
   const sc = socialCmd(cmd); if (sc) return sc;
   const wx = weatherCmd(cmd); if (wx) return wx;
   if (cmd === '/gm2') {
-    if (!isCreative()) setCreative(true);
+    setSavedGm('2');
+    if (!isCreative()) setCreative(true, { persistGm: false });
     setGhost(true);
     return ['👻 Hayalet modu: kimse seni göremez, her yerden geçersin.', 'Normale dönmek için /gm1 ya da /gm0'];
   }
