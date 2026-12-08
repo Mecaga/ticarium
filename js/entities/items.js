@@ -226,7 +226,8 @@ function swapToBox(it) {
   it.png = true;
 }
 
-const DROP_S = 0.35;   // yerdeki eşya boyutu (1 = eski boyut)
+const DROP_S = 0.65;   // 1 = eski boyut. Büyük/küçük gelirse 0.5-0.8 arası dene
+const dropScale = () => (typeof window !== 'undefined' && typeof window.DROP_S === 'number' ? window.DROP_S : DROP_S);
 const crisp = tex => { if (tex) { tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.needsUpdate = true; } return tex; };
 
 const encC = a => ((a.d != null && isGear(a.t)) ? 100000 + Math.max(1, Math.round(a.d)) : a.c);
@@ -246,7 +247,7 @@ export function spawnItem(id, d) {
     const mats = PNG_NAME[t] ? boxMatsFor(t) : null;
     mesh = mats ? new THREE.Mesh(boxGeometry(), mats) : new THREE.Mesh(cubeGeometry(t), cubeMat);
   }
-  mesh.scale.setScalar(DROP_S * (c > 1 ? 1.3 : 1));
+  mesh.scale.setScalar(dropScale() * (c > 1 ? 1.3 : 1));
   mesh.position.set(d.x, d.y, d.z);
   group.add(mesh);
   const it = {
@@ -346,7 +347,7 @@ export function updateItems(dt, canPick) {
       it.vy = 0; ny = it.y;
     }
     it.x = nx; it.y = ny; it.z = nz;
-    it.mesh.position.set(it.x, it.y + (it.flat ? 0.04 : 0) + (it.ground ? 0.03 + Math.sin(tm * 2 + it.ph) * 0.02 : 0), it.z);
+    it.mesh.position.set(it.x, it.y + (it.flat ? 0.08 : 0) + (it.ground ? 0.05 + Math.sin(tm * 2 + it.ph) * 0.03 : 0), it.z);
     it.mesh.rotation.y += dt * 1.6;
 
     if (it.y < -15 || now - it.n > 300000) {
