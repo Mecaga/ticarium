@@ -12,16 +12,16 @@ export const PLANKS = N.TAHTA, STICK = N.CUBUK, CRAFT = N.CALISMA_MASASI, SEEDS 
 export const FARM = 75, TALL = 76;
 export const CROP_MIN = N.BUGDAY_0, CROP_MAX = N.BUGDAY_3;
 export const FURNACE = N.OCAK, COAL = N.KOMUR, INGOT_I = N.DEMIR_KULCE, INGOT_G = N.ALTIN_KULCE, GEM = N.ELMAS, COOKED = N.PISMIS_ET;
-export const DYE_MIN = N.MOR_BOYA, DYE_MAX = N.BEYAZ_BOYA;
-export const WOOLC_MIN = N.MOR_YUN, WOOLC_MAX = N.BEYAZ_YUN;
+export const DYE_MIN = N.MOR_BOYA, DYE_MAX = N.SIYAH_BOYA;
+export const WOOLC_MIN = N.MOR_YUN, WOOLC_MAX = N.SIYAH_YUN;
 export const VCROP_MIN = SEBZE_ILK, VCROP_MAX = SEBZE_ILK + SEBZE_SIRA.length * 4 - 1;
 export const POTATO = N.PATATES, CARROT = N.HAVUC, TOMATO = N.DOMATES, PEPPER = N.BIBER, ONION = N.SOGAN, CIGKOFTE = N.CIGKOFTE;
 
 // Sebzeler: [ilk aşama bloğu, eşya]. Her sebzenin 4 aşaması ardışık.
 export const VEG = SEBZE_SIRA.map((k, i) => [SEBZE_ILK + i * 4, N[k]]);
 
-export const DYE_COL = [0x9a5fd0, 0xf2c91e, 0xd02228, 0x3050cd, 0xf3861f, 0xf078ac, 0x3ca03c, 0xf0f0f0];
-export const DYE_NAMES = ['Mor', 'Sarı', 'Kırmızı', 'Mavi', 'Turuncu', 'Pembe', 'Yeşil', 'Beyaz'];
+export const DYE_COL = [0x9a5fd0, 0xf2c91e, 0xd02228, 0x3050cd, 0xf3861f, 0xf078ac, 0x3ca03c, 0x1d1d21];
+export const DYE_NAMES = ['Mor', 'Sarı', 'Kırmızı', 'Mavi', 'Turuncu', 'Pembe', 'Yeşil', 'Siyah'];
 
 export const isCrop = t => (t >= CROP_MIN && t <= CROP_MAX) || (t >= VCROP_MIN && t <= VCROP_MAX);
 export const isPlant = t => t === SAPLING || t === TALL || (t >= FLOWER_MIN && t <= FLOWER_MAX) || isCrop(t);
@@ -56,10 +56,10 @@ const L = [
   ['YATAK_BASI', 'Yatak', 0xc03030, 60], ['KAPI_BASI', 'Kapı', 0x9a6a30, 30],
   ['MOR_BOYA', 'Mor boya', 0x9a5fd0, 8], ['SARI_BOYA', 'Sarı boya', 0xf2c91e, 8], ['KIRMIZI_BOYA', 'Kırmızı boya', 0xd02228, 8],
   ['MAVI_BOYA', 'Mavi boya', 0x3050cd, 8], ['TURUNCU_BOYA', 'Turuncu boya', 0xf3861f, 8], ['PEMBE_BOYA', 'Pembe boya', 0xf078ac, 8],
-  ['YESIL_BOYA', 'Yeşil boya', 0x3ca03c, 8], ['BEYAZ_BOYA', 'Beyaz boya', 0xf0f0f0, 8],
+  ['YESIL_BOYA', 'Yeşil boya', 0x3ca03c, 8], ['SIYAH_BOYA', 'Siyah boya', 0x1d1d21, 8],
   ['MOR_YUN', 'Mor yün', 0x9a5fd0, 16], ['SARI_YUN', 'Sarı yün', 0xf2c91e, 16], ['KIRMIZI_YUN', 'Kırmızı yün', 0xd02228, 16],
   ['MAVI_YUN', 'Mavi yün', 0x3050cd, 16], ['TURUNCU_YUN', 'Turuncu yün', 0xf3861f, 16], ['PEMBE_YUN', 'Pembe yün', 0xf078ac, 16],
-  ['YESIL_YUN', 'Yeşil yün', 0x3ca03c, 16], ['BEYAZ_YUN', 'Beyaz yün', 0xf0f0f0, 16],
+  ['YESIL_YUN', 'Yeşil yün', 0x3ca03c, 16], ['SIYAH_YUN', 'Siyah yün', 0x1d1d21, 16],
   ['AHSAP_KAZMA', 'Ahşap kazma', 0xb08850, 20], ['TAS_KAZMA', 'Taş kazma', 0x9a9a9a, 30], ['DEMIR_KAZMA', 'Demir kazma', 0xd8d8d8, 60], ['ELMAS_KAZMA', 'Elmas kazma', 0x4de0d0, 150],
   ['AHSAP_BALTA', 'Ahşap balta', 0xb08850, 20], ['TAS_BALTA', 'Taş balta', 0x9a9a9a, 30], ['DEMIR_BALTA', 'Demir balta', 0xd0d0d0, 60], ['ELMAS_BALTA', 'Elmas balta', 0x4de0d0, 150],
   ['AHSAP_KUREK', 'Ahşap kürek', 0xb08850, 18], ['TAS_KUREK', 'Taş kürek', 0x9a9a9a, 28], ['DEMIR_KUREK', 'Demir kürek', 0xc8c8c8, 50], ['ELMAS_KUREK', 'Elmas kürek', 0x4de0d0, 140],
@@ -78,7 +78,7 @@ for (const [k, name, color, base] of L) {
 const K = a => a.map(k => N[k]).filter(v => v !== undefined);
 export const CATS = [
   ['🧱 Bloklar', K(['CIM', 'TOPRAK', 'TAS', 'ODUN', 'YAPRAK', 'KUM', 'TUGLA', 'KAR', 'CAM', 'ALTIN_BLOK', 'HUS_ODUN', 'HUS_YAPRAK', 'YUN',
-    'MOR_YUN', 'SARI_YUN', 'KIRMIZI_YUN', 'MAVI_YUN', 'TURUNCU_YUN', 'PEMBE_YUN', 'YESIL_YUN', 'BEYAZ_YUN', 'OBSIDIYEN',
+    'MOR_YUN', 'SARI_YUN', 'KIRMIZI_YUN', 'MAVI_YUN', 'TURUNCU_YUN', 'PEMBE_YUN', 'YESIL_YUN', 'SIYAH_YUN', 'OBSIDIYEN',
     'KOMUR_CEVHERI', 'DEMIR_CEVHERI', 'ALTIN_CEVHERI', 'ELMAS_CEVHERI', 'DEMIR_BLOK', 'ELMAS_BLOK', 'TAHTA', 'CALISMA_MASASI',
     'OCAK', 'SANDIK', 'MUZIK_KUTUSU', 'SEMA_BLOGU', 'YATAK_BASI', 'KAPI_BASI'])],
   ['🌱 Fidan ve çiçekler', K(['FIDAN', 'LAVANTA', 'PAPATYA', 'GELINCIK', 'MAVI_GELINCIK', 'TURUNCU_LALE', 'PEMBE_LALE', 'BEYAZ_LALE', 'BUGDAY_TOHUMU'])],
@@ -90,7 +90,7 @@ export const CATS = [
     'AHSAP_KILIC', 'TAS_KILIC', 'DEMIR_KILIC', 'ELMAS_KILIC',
     'DEMIR_MIGFER', 'DEMIR_ZIRH', 'DEMIR_PANTOLON', 'DEMIR_BOT', 'ELMAS_MIGFER', 'ELMAS_ZIRH', 'ELMAS_PANTOLON', 'ELMAS_BOT'])],
   ['💎 Malzemeler', K(['CUBUK', 'KOMUR', 'DEMIR_KULCE', 'ALTIN_KULCE', 'ELMAS', 'YUMURTA', 'SUT_KOVASI',
-    'MOR_BOYA', 'SARI_BOYA', 'KIRMIZI_BOYA', 'MAVI_BOYA', 'TURUNCU_BOYA', 'PEMBE_BOYA', 'YESIL_BOYA', 'BEYAZ_BOYA',
+    'MOR_BOYA', 'SARI_BOYA', 'KIRMIZI_BOYA', 'MAVI_BOYA', 'TURUNCU_BOYA', 'PEMBE_BOYA', 'YESIL_BOYA', 'SIYAH_BOYA',
     'DISK_1', 'DISK_2', 'DISK_3',
     'INEK_YUMURTASI', 'KOYUN_YUMURTASI', 'TAVUK_YUMURTASI'])]
 ];
