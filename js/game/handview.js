@@ -18,16 +18,20 @@ function flatModel(id) {
   const ic = hasIcon(id) ? iconCanvas(id) : null;
   const src = ic ? ic.getContext('2d').getImageData(0, 0, 16, 16).data
     : atlas.cv.getContext('2d').getImageData(sideTile(id) * 16, 0, 16, 16).data;
-  const g = new THREE.Group(), col = new THREE.Color();
-  const geo = new THREE.BoxGeometry(1 / T, 1 / T, 1 / T * 1.5);
-  const mats = new Map();
-  for (let y = 0; y < T; y++) for (let x = 0; x < T; x++) {
-    const i = (y * T + x) * 4;
-    if (src[i + 3] < 100) continue;
-    col.setRGB(src[i] / 255, src[i + 1] / 255, src[i + 2] / 255);
-    const k = col.getHex();
-    if (!mats.has(k)) mats.set(k, new THREE.MeshLambertMaterial({ color: k }));
-    const m = new THREE.Mesh(geo, mats.get(k));
+  const on = (x, y) => x >= 0 && y >= 0 && x < T && y < T && src[(y * T + x) * 4 + 3] > 100;
+  const g = new THREE.Group(), geo = new THREE.BoxGeometry(1 / T, 1 / T, 3 / T);
+  const mats = new Map(), col = new THREE.Color();
+  const mat = k => { if (!mats.has(k)) mats.set(k, new THREE.MeshLambertMaterial({ color: k })); return mats.get(k); };
+  const dark = mat(0x1a1410);
+  for (let y = -1; y <= T; y++) for (let x = -1; x <= T; x++) {
+    let m;
+    if (on(x, y)) {
+      const i = (y * T + x) * 4;
+      col.setRGB(src[i] / 255, src[i + 1] / 255, src[i + 2] / 255);
+      m = new THREE.Mesh(geo, mat(col.getHex()));
+    } else if (on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1)) {
+      m = new THREE.Mesh(geo, dark);   // 1 piksel dış kenar çizgisi
+    } else continue;
     m.position.set(x / T - 0.5, 0.5 - y / T, 0);
     g.add(m);
   }
