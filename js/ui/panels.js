@@ -1,3 +1,4 @@
+// js/ui/panels.js — Plan Adım 1: GM1/GM2 Can ve Açlık Bar Gizleme
 import { G } from '../core/state.js';
 import { toast } from './ui.js';
 import { sfx } from '../core/sound.js';
@@ -5,6 +6,8 @@ import { autosave, canSave, setChanges } from '../game/progress.js';
 import { clearSolo } from '../core/save.js';
 import { showFood } from '../entities/hunger.js';
 import { setChatVisible } from './chat.js';
+import { isCreative } from '../game/creative.js';
+import { P } from '../entities/player.js';
 
 const $ = id => document.getElementById(id);
 export const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -14,14 +17,24 @@ export const phooks = { leave: null }; // main.js doldurur
 let settingsOpen = false, playersOpen = false, plTimer = null;
 export const panelOpen = () => settingsOpen || playersOpen;
 
+const isHiddenVitalsMode = () => !!(isCreative() || P.ghost);
+
 // ---------- Can / kırmızı ekran ----------
 export function drawHearts(cur, max) {
+  const el = $('hearts');
+  if (!el) return;
+  if (!G.room || isHiddenVitalsMode()) {
+    el.style.display = 'none';
+    return;
+  }
+  el.style.display = 'block';
   const full = Math.ceil(cur / 2), tot = Math.ceil(max / 2);
-  $('hearts').textContent = '❤️'.repeat(full) + '🖤'.repeat(Math.max(0, tot - full));
+  el.textContent = '❤️'.repeat(full) + '🖤'.repeat(Math.max(0, tot - full));
 }
 
 export function flash() {
   const f = $('flash');
+  if (!f) return;
   f.style.opacity = 0.45;
   setTimeout(() => { f.style.opacity = 0; }, 160);
 }
@@ -39,13 +52,14 @@ export function updateInfo() {
 export function applyRoomUI() {
   const room = G.room;
   const on = !!(room && !room.solo);
+  const showVitals = !!room && !isHiddenVitalsMode();
   $('bAttack').style.display = room ? 'flex' : 'none';   // hayvanlara vurmak için her yerde
-  $('hearts').style.display = room ? 'block' : 'none';
+  $('hearts').style.display = showVitals ? 'block' : 'none';
   $('bSettings').style.display = room ? 'flex' : 'none';
   $('bPlayers').style.display = on ? 'flex' : 'none';
   $('bLeave').style.display = room ? 'flex' : 'none';
   $('coord').style.display = room ? 'block' : 'none';
-  showFood(!!room);
+  showFood(showVitals);
   setChatVisible(on);
   updateInfo();
 }
