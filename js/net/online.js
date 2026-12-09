@@ -1,3 +1,4 @@
+// DOSYA: js/net/online.js
 import { db, ref, set, update, remove, push, get as dbGet, onValue } from '../core/firebase.js';
 import { uid } from '../core/auth.js';
 import { onChildAdded, onChildChanged, onChildRemoved, runTransaction, query, limitToLast } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
@@ -205,7 +206,7 @@ export function startOnline(sc, roomCode, opts = {}) {
         o = others[ch.key] = {
           name: v.name || '?', mesh: makeAvatar(v.name || '?', ch.key),
           tx: 0, ty: 0, tz: 0, tyaw: 0, tpitch: 0, init: false, dead: false, tt: 0, phase: 0, swing: 0,
-          mine: null, mineN: 0, mineAt: 0, crack: null, sneak: false
+          mine: null, mineN: 0, mineAt: 0, crack: null, sneak: false, riding: false
         };
         group.add(o.mesh);
       }
@@ -213,6 +214,7 @@ export function startOnline(sc, roomCode, opts = {}) {
       o.dead = !!v.dead;
       showArmor(o, v.arm);
       showHand(o, v.h);
+      o.riding = !!v.rd;
       showBob(o, v.fl, group);
       showShield(o, v.sh || 0);
       o.sneak = !!v.sn;
@@ -267,6 +269,7 @@ function sendPos() {
     arm: [eco.armor.head, eco.armor.chest, eco.armor.legs, eco.armor.feet].join(','),
     h: (isCreative() || (eco.inv[eco.sel] || 0) > 0) ? eco.sel : 0,
     sn: P.sneak ? 1 : 0,
+    rd: P.riding ? 1 : 0,
     sh: shieldCode(),
     fl: window.__rod || 0
   };
@@ -367,7 +370,7 @@ export function updateOthers(dt) {
     if (!o.init) continue;
     const p = o.mesh.position, ox = p.x, oz = p.z;
     p.x += (o.tx - p.x) * k;
-    p.y += (o.ty - p.y) * k;
+    p.y += (o.ty - (o.riding ? 0.35 : 0) - p.y) * k;
     p.z += (o.tz - p.z) * k;
     o.mesh.rotation.y += (o.tyaw - o.mesh.rotation.y) * k;
     const hd = o.mesh.userData.head;
@@ -381,6 +384,10 @@ export function updateOthers(dt) {
 
     o.mesh.scale.y = o.sneak ? 0.88 : 1;
     if (hd) hd.position.z = o.sneak ? -0.12 : 0;
+    const u2 = o.mesh.userData;
+    if (u2 && u2.legL && u2.legR) {
+      u2.legL.visible = u2.legR.visible = !o.riding;
+    }
 
     animateAvatar(o, Math.hypot(p.x - ox, p.z - oz) / Math.max(dt, 0.001), dt);
   }
