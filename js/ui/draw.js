@@ -1,3 +1,4 @@
+// DOSYA: js/ui/draw.js
 const st = document.createElement('style');
 st.textContent = `
 #drawPanel{position:fixed;inset:0;background:#000c;z-index:28;display:none;align-items:center;justify-content:center;touch-action:none}
@@ -14,8 +15,11 @@ document.head.appendChild(st);
 
 const S = 64;
 const COLORS = ['#000000', '#ffffff', '#e53935', '#fb8c00', '#fdd835', '#43a047', '#1e88e5', '#8e24aa', '#8d6e63', '#ec407a', '#26c6da', '#9e9e9e'];
-let el = null, cv = null, cx = null, open = false, color = '#000000', size = 2, tool = 'brush', cb = null, down = false, last = null;
+let el = null, cv = null, cx = null, open = false, color = '#000000', size = 2, tool = 'brush', cb = null, down = false, last = null, hist = [];
 export const isDrawOpen = () => open;
+
+function snap() { hist.push(cx.getImageData(0, 0, S, S)); if (hist.length > 20) hist.shift(); }
+function undo() { const h = hist.pop(); if (h) cx.putImageData(h, 0, 0); }
 
 function pt(e) {
   const r = cv.getBoundingClientRect();
@@ -65,7 +69,7 @@ function build() {
   el.id = 'drawPanel';
   el.innerHTML = '<div id="drawBox"><canvas id="drawCv" width="64" height="64"></canvas><div id="drawCols"></div><div id="drawTools">' +
     '<button data-a="brush">🖌 Fırça</button><button data-a="erase">🧽 Silgi</button><button data-a="fill">🪣 Doldur</button>' +
-    '<button data-a="size">Kalınlık: 2</button><button data-a="clear">Temizle</button>' +
+    '<button data-a="undo">↩ Geri al</button><button data-a="size">Kalınlık: 2</button><button data-a="clear">Temizle</button>' +
     '<button data-a="save" style="background:#2e7d32">✔ Kaydet ve çık</button>' +
     '<button data-a="cancel" style="background:#b3261e">✖ İptal</button></div></div>';
   document.body.appendChild(el);
@@ -86,8 +90,9 @@ function build() {
     if (!b) return;
     const a = b.dataset.a;
     if (a === 'brush' || a === 'erase' || a === 'fill') tool = a;
+    else if (a === 'undo') undo();
     else if (a === 'size') size = size === 1 ? 2 : size === 2 ? 4 : 1;
-    else if (a === 'clear') clear();
+    else if (a === 'clear') { snap(); clear(); }
     else if (a === 'save') { const data = cv.toDataURL('image/png'); const f = cb; close(); if (f) f(data); return; }
     else if (a === 'cancel') { close(); return; }
     refresh();
@@ -96,6 +101,7 @@ function build() {
     e.preventDefault();
     cv.setPointerCapture(e.pointerId);
     const p = pt(e);
+    snap();
     if (tool === 'fill') { fill(p[0], p[1]); return; }
     down = true; last = p; plot(p[0], p[1]);
   });
@@ -116,6 +122,7 @@ export function openDraw(initial, onSave) {
   if (!el) build();
   cb = onSave; tool = 'brush'; down = false;
   clear();
+  hist = [];
   open = true;
   if (initial) {
     const im = new Image();
