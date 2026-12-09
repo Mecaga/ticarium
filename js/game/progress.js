@@ -1,4 +1,6 @@
+// DOSYA: js/game/progress.js
 import { TYPES, inBounds } from '../world/world.js';
+import { N } from '../world/idtable.js';
 import { P, collides } from '../entities/player.js';
 import { eco } from './economy.js';
 import { drawHud, toast } from '../ui/ui.js';
@@ -61,7 +63,8 @@ function snapshotState() {
   for (const s of SLOTS4) { armor[s] = eco.armor[s] || 0; armD[s] = Math.round(eco.armDur[s] || 0); }
   const r = n => +n.toFixed(2);
   return {
-    inv, dur: durSnapshot(real), armor, armD, layout: layout().slice(), hotbar: eco.hotbar.slice(), hsel: eco.hsel,
+    inv, dur: durSnapshot(real), armor, armD, off: eco.off || 0,
+    layout: layout().slice(), hotbar: eco.hotbar.slice(), hsel: eco.hsel,
     food: food.cur, stack: stack.slice(),
     x: r(P.x), y: r(P.y), z: r(P.z), yaw: r(P.yaw), pitch: r(P.pitch), t: Date.now()
   };
@@ -96,6 +99,8 @@ export function applyState(s) {
   }
   eco.hsel = Math.min(Math.max(0, s.hsel | 0), eco.hotbar.length - 1);
   eco.sel = eco.hotbar[eco.hsel];
+  const shieldId = N.KALKAN || 285;
+  eco.off = (+s.off === shieldId || +s.off === 286) && TYPES[+s.off] ? +s.off : 0;
   if (typeof s.food === 'number') setFood(s.food);
   stack.length = 0;
   if (Array.isArray(s.stack)) s.stack.slice(0, 12).forEach(d => { if (typeof d === 'string') stack.push(d); });
