@@ -104,6 +104,7 @@ function afterWear(t, amt) {
 
 // Blok kırılınca düşen eşyalar [[eşya, adet], ...]
 function dropsOf(t) {
+  if (t === 157 || t === 158) return [[N.VAGON, 1]];
   if (t === N.TABELA) return [[N.TABELA_EYA, 1]];
   if (t === N.KAYIK_BLOK) return [[N.KAYIK, 1]];
   if (t === 78) return [[N.SALTER, 1]]; // Açık şalter kırıldığında normal şalter eşyası düşer
@@ -262,10 +263,10 @@ export function breakBlock(canDrop = true) {
       recordPaint(x, y, z, null);
     }
   }
-  set(x, y, z, 0);
+  set(x, y, z, (t === 157) ? N.RAY : (t === 158 ? 156 : 0));
   if (canDrop) for (const [it, n] of dropsOf(t)) give(it, n);
   else toast('⚠️ Bu blok için daha iyi kazma gerekir, eşya düşmedi');
-  commit(x, y, z, 0);
+  commit(x, y, z, get(x, y, z));
   popPlant(x, y + 1, z);
   popSnow(x, y + 1, z);
   pairFix(x, y, z, t);
