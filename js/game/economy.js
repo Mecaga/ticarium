@@ -1,3 +1,4 @@
+// DOSYA: js/game/economy.js
 import { TYPES } from '../world/world.js';
 
 export const eco = {
@@ -9,6 +10,7 @@ export const eco = {
   dur: {},
   armor: { head: 0, chest: 0, legs: 0, feet: 0 },
   armDur: { head: 0, chest: 0, legs: 0, feet: 0 },
+  off: 0,
   inv: {}, raw: {}, trend: {}
 };
 
@@ -24,7 +26,8 @@ export function resetEco() {
   eco.dur = {};
   eco.armor = { head: 0, chest: 0, legs: 0, feet: 0 };
   eco.armDur = { head: 0, chest: 0, legs: 0, feet: 0 };
-  
+  eco.off = 0;
+
   if (TYPES) {
     for (const t in TYPES) {
       const base = getBase(t);
