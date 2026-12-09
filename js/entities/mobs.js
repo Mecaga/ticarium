@@ -1,3 +1,4 @@
+// DOSYA: js/entities/mobs.js
 import { N } from '../world/idtable.js';
 import { H, solid, get, WATER, LAVA, SEA, losBlocked, surfaceY, worldKind, isLoaded, skyTops, WOOLC_MIN, DYE_COL } from '../world/world.js';
 import { dropItems } from './items.js';
@@ -307,7 +308,7 @@ function sim(m, dt) {
   if (m.vy <= 0 && solid(Math.floor(m.x), Math.floor(ny), Math.floor(m.z))) {
     m.y = Math.floor(ny) + 1; m.vy = 0; m.grounded = true;
   } else { m.y = ny; m.grounded = false; }
-  if (m.y < -5) {
+  if (m.y < -40) {
     const p = landSpot();
     if (p) { m.x = p.x; m.y = p.y; m.z = p.z; m.vy = 0; }
     else dropMob(m);
