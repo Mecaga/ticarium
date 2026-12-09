@@ -351,9 +351,12 @@ function useCanvas() {
     if (eco.inv[CANVAS] < 1) return toast('Tuval yok.');
     const c = get(x, y, z);
     if (c !== 0 && !isPlant(c) && c !== WATER) return toast('Orası doldu');
-    set(x, y, z, CANVAS);
+    const vx = P.x - (x + 0.5), vz = P.z - (z + 0.5);
+    const f = Math.abs(vz) >= Math.abs(vx) ? (vz < 0 ? 0 : 2) : (vx > 0 ? 1 : 3);
+    const cv = CANVAS | (f << 8);
+    set(x, y, z, cv);
     if (collides(P.x, P.y, P.z)) { set(x, y, z, 0); return toast('Oyuncunun üstüne konmaz'); }
-    commit(x, y, z, CANVAS);
+    commit(x, y, z, cv);
     setPaint(x, y, z, data);
     recordPaint(x, y, z, data);
     take(CANVAS);
