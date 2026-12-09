@@ -15,7 +15,8 @@ function placePlane(p, x, y, z) {
   const dx = [0, 1, 0, -1][f], dz = [-1, 0, 1, 0][f];
   // levhanın ön yüzü (oyuncu tarafı) kenardan 0.1 içeride + 0.003
   p.mesh.position.set(x + 0.5 - dx * 0.4 + dx * 0.003, y + 0.5, z + 0.5 - dz * 0.4 + dz * 0.003);
-  p.mesh.rotation.y = [0, -Math.PI / 2, Math.PI, Math.PI / 2][f];
+  p.mesh.rotation.y = [Math.PI, Math.PI / 2, 0, -Math.PI / 2][f];
+  p.mesh.scale.set(1, 1, 1);
 }
 
 export function initPaints(scene) {
