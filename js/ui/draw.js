@@ -13,7 +13,7 @@ st.textContent = `
 `;
 document.head.appendChild(st);
 
-const S = 64;
+let S = 64;
 const COLORS = ['#000000', '#ffffff', '#e53935', '#fb8c00', '#fdd835', '#43a047', '#1e88e5', '#8e24aa', '#8d6e63', '#ec407a', '#26c6da', '#9e9e9e'];
 let el = null, cv = null, cx = null, open = false, color = '#000000', size = 2, tool = 'brush', cb = null, down = false, last = null, hist = [];
 export const isDrawOpen = () => open;
@@ -118,8 +118,11 @@ function build() {
 }
 
 // initial: kayıtlı çizim (data URL) ya da null. onSave(dataURL) kaydedilince çağrılır.
-export function openDraw(initial, onSave) {
+export function openDraw(initial, onSave, newSize) {
   if (!el) build();
+  S = newSize || 64;
+  cv.width = cv.height = S;
+  cx.imageSmoothingEnabled = false;
   cb = onSave; tool = 'brush'; down = false;
   clear();
   hist = [];
