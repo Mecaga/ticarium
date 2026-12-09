@@ -10,13 +10,16 @@ st.textContent = `
 #drawTools{display:flex;flex-wrap:wrap;gap:6px}
 #drawTools button{flex:1;min-width:92px;padding:10px 6px;border:0;border-radius:8px;background:#444;color:#fff;font-weight:700}
 #drawTools button.on{background:#1565c0}
+#drawSub{margin-top:6px;padding:8px;background:#141923;border-radius:8px;display:none;width:100%}
+#drawSub button{margin:3px;padding:7px 8px;border:0;border-radius:6px;background:#3a4254;color:#fff;font-weight:700}
+#drawSub button.on{background:#1565c0}
 `;
 document.head.appendChild(st);
 
 let S = 64;
 const COLORS = ['#000000', '#ffffff', '#e53935', '#fb8c00', '#fdd835', '#43a047', '#1e88e5', '#8e24aa', '#8d6e63', '#ec407a', '#26c6da', '#9e9e9e'];
 let el = null, cv = null, cx = null, open = false, color = '#000000', size = 2, tool = 'brush', cb = null, down = false, last = null, hist = [];
-let shape = null, fillOn = false, sp = null;
+let shape = 'kare', fillOn = false, sp = null, txt = '', tsz = 12, tbold = false;
 export const isDrawOpen = () => open;
 
 function snap() { hist.push(cx.getImageData(0, 0, S, S)); if (hist.length > 20) hist.shift(); }
@@ -70,6 +73,18 @@ function drawShape(a, b) {
   fillOn ? cx.fill() : cx.stroke();
 }
 
+function sub(k) {
+  const d = el.querySelector('#drawSub');
+  if (!k) { d.style.display = 'none'; return; }
+  d.style.display = 'block';
+  const B = (a, v, l, on) => '<button data-a="' + a + '" data-v="' + v + '"' + (on ? ' class="on"' : '') + '>' + l + '</button>';
+  d.innerHTML = k === 'shape'
+    ? [['kare', '⬛ Kare'], ['daire', '⚪ Daire'], ['ucgen', '🔺 Üçgen'], ['cizgi', '➖ Çizgi'], ['ok', '➡ Ok'], ['yildiz', '⭐ Yıldız'], ['kalp', '❤ Kalp']]
+        .map(([v, l]) => B('shp', v, l, shape === v)).join('') + B('fillt', 0, fillOn ? '■ Dolu' : '□ Çerçeve', fillOn)
+    : '<input id="drawTxt" maxlength="20" placeholder="Yazı" value="' + txt.replace(/"/g, '&quot;') + '" style="width:100%;padding:8px;font-size:16px;border-radius:6px;border:0">' +
+      B('tsz', -2, 'A−') + '<span style="color:#fff"> ' + tsz + ' </span>' + B('tsz', 2, 'A+') + B('tbd', 0, 'Kalın', tbold) + B('tput', 0, '✔ Yaz');
+}
+
 function refresh() {
   el.querySelectorAll('#drawTools button').forEach(b => {
     const a = b.dataset.a;
@@ -87,7 +102,8 @@ function build() {
     '<button data-a="shape">🔷 Şekil</button><button data-a="text">🔤 Yazı</button>' +
     '<button data-a="undo">↩ Geri al</button><button data-a="size">Kalınlık: 2</button><button data-a="clear">Temizle</button>' +
     '<button data-a="save" style="background:#2e7d32">✔ Kaydet ve çık</button>' +
-    '<button data-a="cancel" style="background:#b3261e">✖ İptal</button></div></div>';
+    '<button data-a="cancel" style="background:#b3261e">✖ İptal</button>' +
+    '<div id="drawSub" style="display:none;width:100%"></div></div></div>';
   document.body.appendChild(el);
   cv = el.querySelector('#drawCv');
   cx = cv.getContext('2d');
@@ -105,16 +121,18 @@ function build() {
     const b = e.target.closest('button');
     if (!b) return;
     const a = b.dataset.a;
-    if (a === 'brush' || a === 'erase' || a === 'fill') tool = a;
-    else if (a === 'shape') {
-      const k = prompt('Şekil: kare, daire, ucgen, cizgi, ok, yildiz, kalp\n(sonuna * = dolu)', 'kare*');
-      if (k) { shape = k.replace('*', '').trim(); fillOn = k.includes('*'); tool = 'shape'; }
-    } else if (a === 'text') {
-      const t = prompt('Yazı:', ''); if (!t) return;
-      const sz = +prompt('Boyut (8-' + Math.round(S / 2) + '):', String(Math.round(S / 6))) || 12;
-      const b = confirm('Kalın olsun mu?');
-      snap(); cx.fillStyle = color; cx.textBaseline = 'top';
-      cx.font = (b ? 'bold ' : '') + sz + 'px sans-serif'; cx.fillText(t, Math.round(S / 10), Math.round(S / 2 - sz / 2));
+    if (a === 'brush' || a === 'erase' || a === 'fill') { tool = a; sub(); }
+    else if (a === 'shape') { sub('shape'); return; }
+    else if (a === 'text') { sub('text'); return; }
+    else if (a === 'shp') { shape = b.dataset.v; tool = 'shape'; sub(); refresh(); return; }
+    else if (a === 'fillt') { fillOn = !fillOn; sub('shape'); return; }
+    else if (a === 'tsz') { tsz = Math.max(6, Math.min(S / 2, tsz + (+b.dataset.v))); sub('text'); return; }
+    else if (a === 'tbd') { tbold = !tbold; sub('text'); return; }
+    else if (a === 'tput') {
+      const t = el.querySelector('#drawTxt'); txt = t ? t.value : '';
+      if (txt) { snap(); cx.fillStyle = color; cx.textBaseline = 'middle'; cx.textAlign = 'center';
+        cx.font = (tbold ? 'bold ' : '') + tsz + 'px sans-serif'; cx.fillText(txt, S / 2, S / 2); }
+      sub(); return;
     }
     else if (a === 'undo') undo();
     else if (a === 'size') size = size === 1 ? 2 : size === 2 ? 4 : 1;
@@ -154,6 +172,7 @@ export function openDraw(initial, onSave, newSize) {
   cv.width = cv.height = S;
   cx.imageSmoothingEnabled = false;
   cb = onSave; tool = 'brush'; down = false; sp = null;
+  sub();
   clear();
   hist = [];
   open = true;
