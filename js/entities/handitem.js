@@ -55,9 +55,14 @@ const shGeo = new THREE.BoxGeometry(0.06, 0.42, 0.34), shMat = new THREE.MeshLam
 export function showShield(o, code) {
   const arm = o.mesh && o.mesh.userData && o.mesh.userData.armL;
   if (!arm) return;
-  if (!code) { if (o.shMesh) { arm.remove(o.shMesh); o.shMesh = null; } return; }
+  if (!code) {
+    if (o.shMesh) { arm.remove(o.shMesh); o.shMesh = null; }
+    o.shCode = 0;
+    return;
+  }
   if (!o.shMesh) { o.shMesh = new THREE.Mesh(shGeo, shMat); arm.add(o.shMesh); }
-  o.shMesh.position.set(code === 2 ? 0.0 : -0.1, -0.6, code === 2 ? -0.28 : 0);
+  o.shCode = code;
+  o.shMesh.position.set(code === 2 ? -0.02 : -0.14, -0.4, code === 2 ? -0.3 : 0);
   o.shMesh.rotation.y = code === 2 ? Math.PI / 2 : 0;
 }
 
