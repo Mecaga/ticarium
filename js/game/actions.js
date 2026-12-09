@@ -513,7 +513,7 @@ export function placeBlock() {
 
   const pc = prev;
   if (!pc) return;
-  if (eco.inv[t] < 1) return toast(TYPES[t].name + ' yok.');
+  if (!isCreative() && eco.inv[t] < 1) return toast(TYPES[t].name + ' yok.');
   const [x, y, z] = pc;
   if (!inBounds(x, y, z)) return toast(y >= H ? 'Yükseklik sınırı (' + H + ')' : 'Dünya sınırı');
   const old = get(x, y, z);
