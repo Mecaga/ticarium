@@ -1,5 +1,6 @@
+// DOSYA: js/game/boat.js
 import { N } from '../world/idtable.js';
-import { TYPES, CATS, BOXES, MBOX, get, set, rebuild, isLoaded, wtarget, WATER } from '../world/world.js';
+import { TYPES, CATS, BOXES, MBOX, get, set, rebuild, isLoaded, wtarget, WATER, solid } from '../world/world.js';
 import { FACE_TILES, tileOf, addFlat } from '../world/textures.js';
 import { eco } from './economy.js';
 import { RECIPES } from './recipes.js';
@@ -46,7 +47,7 @@ MBOX[BOAT_B] = (x, y, z, f) => [
 const commit = (x, y, z, t) => { recordChange(x, y, z, t); if (G.online) G.online.sendBlock(x, y, z, t); };
 const put = (x, y, z, t) => { set(x, y, z, t); commit(x, y, z, t); };
 const boatVal = dir => BOAT_B | (dir << 8);
-export const isBoat = t => t === BOAT_B;
+export const isBoat = t => (t & 255) === BOAT_B;
 
 let ride = null;   // { x, y, z: kayık hücresi, dir: burnun yönü, prog: hücre merkezinden ofset (-0.5..0.5) }
 
@@ -61,10 +62,11 @@ function dirToward(back) {
   return back ? (best + 2) & 3 : best;
 }
 
-// Kayığı bir hücre taşır. Hedef su üstü ve boş olmalı.
+// Kayığı bir hücre taşır. Hedef su üstü veya katı zemin üstü ve boş olmalı.
 function step(d) {
   const nx = ride.x + DX[d], nz = ride.z + DZ[d], y = ride.y;
-  if (!isLoaded(nx, nz) || get(nx, y - 1, nz) !== WATER || get(nx, y, nz) !== 0) return false;
+  const below = get(nx, y - 1, nz);
+  if (!isLoaded(nx, nz) || get(nx, y, nz) !== 0 || (below !== WATER && !solid(nx, y - 1, nz))) return false;
   put(ride.x, y, ride.z, 0);
   put(nx, y, nz, boatVal(ride.dir));
   ride.x = nx; ride.z = nz;
@@ -79,12 +81,14 @@ function seat() {
   P.vy = 0; P.ground = true; P.fallY = P.y;
 }
 
-// Yerleştirme: suya bakıp Koy. Kayık suyun üstüne oturur, burnu sana bakar.
+// Yerleştirme: suya bakıp Koy. Kayık suyun üstüne oturur, burnu sana bakar; alt boşsa zemine iner.
 export function placeBoat() {
   if (ride) return;
   if (!wtarget) return toast('Kayığı suya bakarak koy');
-  const [x, y, z] = wtarget, by = y + 1;
+  const [x, y, z] = wtarget;
+  let by = y + 1;
   if (!isLoaded(x, z)) return;
+  while (get(x, by - 1, z) === 0 && by > -30) by--;
   if (get(x, by, z) !== 0) return toast('Burada yer yok');
   if (!isCreative() && (eco.inv[N.KAYIK] || 0) < 1) return toast('Kayık yok');
   put(x, by, z, boatVal(dirToward(false)));
@@ -96,7 +100,7 @@ export function placeBoat() {
 export function rideBoat(p) {
   if (ride || P.riding) return;
   const [x, y, z] = p;
-  if (get(x, y, z) !== BOAT_B) return;
+  if (!isBoat(get(x, y, z))) return;
   ride = { x, y, z, dir: dirToward(false), prog: 0 };
   put(x, y, z, boatVal(ride.dir));   // burun bakış yönüne döner
   P.riding = true; P.seatH = SEAT_H; P.kx = P.kz = 0;
@@ -120,7 +124,12 @@ let last = performance.now();
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
   if (!ride) return;
-  if (!G.room || isDead() || P.sneak || get(ride.x, ride.y, ride.z) !== BOAT_B) return dismount();
+  if (get(ride.x, ride.y - 1, ride.z) === 0) {
+    put(ride.x, ride.y, ride.z, 0);
+    ride.y--;
+    put(ride.x, ride.y, ride.z, boatVal(ride.dir));
+  }
+  if (!G.room || isDead() || P.sneak || !isBoat(get(ride.x, ride.y, ride.z))) return dismount();
   const f = -input.jy + (input.keys.KeyW ? 1 : 0) - (input.keys.KeyS ? 1 : 0);
   if (Math.abs(f) > 0.2) {
     const want = dirToward(f < 0);                  // geri tuşunda tersi: kayık geri gider
