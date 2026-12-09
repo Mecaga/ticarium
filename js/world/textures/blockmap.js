@@ -1,3 +1,4 @@
+// DOSYA: js/world/textures/blockmap.js
 import { N } from '../idtable.js';
 
 // Blok yüz ve ikon PNG'lerini yükler. Her dosya ayrı THREE.Texture olarak önbelleğe alınır.
@@ -19,14 +20,17 @@ export const PNG_NAME = {
   [N.KOMUR_CEVHERI]: 'coal_ore', [N.DEMIR_CEVHERI]: 'iron_ore', [N.ALTIN_CEVHERI]: 'gold_ore', [N.ELMAS_CEVHERI]: 'diamond_ore',
   [N.ALTIN_BLOK]: 'gold_block', [N.DEMIR_BLOK]: 'iron_block', [N.ELMAS_BLOK]: 'diamond_block', [N.REDSTONE_BLOK]: 'redstone_block',
   [N.SANDIK]: 'chest', [N.OCAK]: 'furnace', [N.MUZIK_KUTUSU]: 'jukebox',
-  // Oyunun 8 yün rengi, 16 renkli dosya listesinden eşlendi (istersen buradan değiştirebilirsin)
-  [N.YUN]: 'wool_white', [N.BEYAZ_YUN]: 'wool_white', [N.MOR_YUN]: 'wool_purple', [N.SARI_YUN]: 'wool_yellow',
+  // Yün eşlemeleri
+  [N.YUN]: 'wool_white', [N.SIYAH_YUN]: 'wool_black', [N.MOR_YUN]: 'wool_purple', [N.SARI_YUN]: 'wool_yellow',
   [N.KIRMIZI_YUN]: 'wool_red', [N.MAVI_YUN]: 'wool_blue', [N.TURUNCU_YUN]: 'wool_orange',
   [N.PEMBE_YUN]: 'wool_pink', [N.YESIL_YUN]: 'wool_green',
-  [N.BASAMAK_MESE]: 'oak_slab', [N.BASAMAK_HUS]: 'birch_slab',
+  [N.BASAMAK_MESE]: 'oak_slab', [N.BASAMAK_HUS]: 'birch_slab', [N.BASAMAK_TAS]: 'stone_slab',
   [N.KAR_1]: 'snow', [N.KAR_2]: 'snow', [N.KAR_3]: 'snow',
   [N.KOMUR_BLOK]: 'coal_block', [N.SPRUCE_ODUN]: 'spruce_log', [N.SPRUCE_TAHTA]: 'spruce_planks',
-  [N.SPRUCE_YAPRAK]: 'spruce_leaves', [N.SPRUCE_BASAMAK]: 'spruce_slab'
+  [N.SPRUCE_YAPRAK]: 'spruce_leaves', [N.SPRUCE_BASAMAK]: 'spruce_slab',
+  [N.CIT_MESE]: 'fence_oak', [N.CIT_HUS]: 'fence_birch', [N.CIT_SPRUCE]: 'fence_spruce',
+  [N.KOSELI_MESE]: 'stairs_oak', [N.KOSELI_HUS]: 'stairs_birch', [N.KOSELI_SPRUCE]: 'stairs_spruce', [N.KOSELI_TAS]: 'stairs_stone',
+  [N.TIRMANMA_MERDIVEN]: 'ladder'
 };
 
 // Blok adı -> dosyası olabilecek yüzler (ön yükleme için)
@@ -34,6 +38,10 @@ export const BLOCK_FACES = {
   oak_log: ['top', 'side'], oak_planks: ['side'], oak_slab: ['side'], oak_leaves: ['side'],
   birch_log: ['top', 'side'], birch_planks: ['side'], birch_slab: ['side'], birch_leaves: ['side'],
   spruce_log: ['top', 'side'], spruce_planks: ['side'], spruce_slab: ['side'], spruce_leaves: ['side'],
+  stone_slab: ['side'],
+  fence_oak: ['side'], fence_birch: ['side'], fence_spruce: ['side'],
+  stairs_oak: ['side'], stairs_birch: ['side'], stairs_spruce: ['side'], stairs_stone: ['side'],
+  ladder: ['side'],
   sand: ['side'], gravel: ['side'], brick: ['side'], snow: ['side'],
   coal_block: ['side'], iron_block: ['side'], gold_block: ['side'], diamond_block: ['side'], redstone_block: ['side'],
   coal_ore: ['side'], iron_ore: ['side'], gold_ore: ['side'], diamond_ore: ['side'],
