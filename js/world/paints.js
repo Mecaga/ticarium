@@ -4,7 +4,7 @@ import { wlHook, get, CANVAS, isLoaded, faceAt } from './world.js';
 // Kırılan tuvallerin çizimleri (son kırılan ilk yerleştirilir)
 export const stack = [];
 
-const DX = [0, 1, 0, -1], DZ = [-1, 0, 1, 0];
+const FRONT = [[0, -1], [1, 0], [0, 1], [-1, 0]];   // f yönünde oyuncuya bakan yüz
 
 let group = null, light = 1, acc = 0;
 const items = new Map();   // 'x_y_z' -> { mesh, mat, data, miss, f }
@@ -14,8 +14,10 @@ function placePlane(p, x, y, z) {
   const f = faceAt(x, y, z) & 3;
   if (p.f === f) return;
   p.f = f;
-  p.mesh.position.set(x + 0.5 + DX[f] * 0.43, y + 0.5, z + 0.5 + DZ[f] * 0.43);
-  p.mesh.rotation.y = Math.atan2(DX[f], DZ[f]);
+  // levha, f'nin tersindeki kenara yapışık: ön yüz f yönüne bakar
+  const bx = -FRONT[f][0], bz = -FRONT[f][1];
+  p.mesh.position.set(x + 0.5 + bx * 0.43, y + 0.5, z + 0.5 + bz * 0.43);
+  p.mesh.rotation.y = [Math.PI, -Math.PI / 2, 0, Math.PI / 2][f];
 }
 
 export function initPaints(scene) {
@@ -34,7 +36,7 @@ export function setPaint(x, y, z, data) {
     return;
   }
   if (!p) {
-    const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color().setScalar(light) });
+    const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color().setScalar(light), side: THREE.DoubleSide });
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.96, 0.96), mat);
     mesh.visible = false;
     group.add(mesh);
