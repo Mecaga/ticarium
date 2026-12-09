@@ -40,7 +40,7 @@ export function openBig(g) {
         for (const [px, py, pz, r, c] of g.cells) {
           const cc = colOf(g.f, c, n);
           const t = document.createElement('canvas'); t.width = t.height = S;
-          t.getContext('2d').drawImage(im, cc * S, (n - 1 - r) * S, S, S, 0, 0, S, S);
+          t.getContext('2d').drawImage(im, cc * S, r * S, S, S, 0, 0, S, S);
           const d = t.toDataURL('image/png');
           setPaint(px, py, pz, d); recordPaint(px, py, pz, d);
         }
@@ -53,7 +53,7 @@ export function openBig(g) {
     const d = getPaint(px, py, pz);
     if (!d) { if (--pending === 0) done(); continue; }
     const im = new Image();
-    im.onload = () => { c2.drawImage(im, cc * S, (n - 1 - r) * S, S, S); if (--pending === 0) done(); };
+    im.onload = () => { c2.drawImage(im, cc * S, r * S, S, S); if (--pending === 0) done(); };
     im.src = d;
   }
 }
