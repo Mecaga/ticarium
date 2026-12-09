@@ -51,7 +51,7 @@ export const isLava = (x, y, z) => get(x, y, z) === LAVA;
 export const BOXES = {};   // ince bloklar: id -> [x0,y0,z0,x1,y1,z1] (yatak, kapı)
 export const BOXFN = {};   // yöne ya da komşuya bağlı şekiller: id -> (x, y, z, f) => [[x0,y0,z0,x1,y1,z1], ...]
 const CV_PLATE = [[0.02, 0.02, 0.86, 0.98, 0.98, 1], [0, 0.02, 0.02, 0.14, 0.98, 0.98], [0.02, 0.02, 0, 0.98, 0.98, 0.14], [0.86, 0.02, 0.02, 1, 0.98, 0.98]];
-BOXFN[N.TUVAL] = (x, y, z, f) => [CV_PLATE[[2, 3, 0, 1][f & 3]]];
+BOXFN[N.TUVAL] = (x, y, z, f) => [CV_PLATE[(f + 2) & 3]];
 export const MBOX = {};   // çok kutulu çizim: (x,y,z,yön) => [[kutu, yüzler], ...] (sadece görünüm)
 for (let i = 0; i < 3; i++) {
   BOXES[N.KAR_1 + i] = [0, 0, 0, 1, 0.25 * (i + 1), 1];
