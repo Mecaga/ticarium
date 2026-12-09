@@ -2,7 +2,7 @@
 const st = document.createElement('style');
 st.textContent = `
 #drawPanel{position:fixed;inset:0;background:#000c;z-index:28;display:none;align-items:center;justify-content:center;touch-action:none}
-#drawBox{background:#1d2330;color:#fff;border-radius:14px;padding:12px;width:min(96vw,380px);max-height:96vh;overflow:auto}
+#drawBox{background:#1d2330;color:#fff;border-radius:14px;padding:12px;width:min(96vw,380px);max-height:92vh;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain}
 #drawCv{display:block;margin:0 auto;width:min(86vw,320px);height:min(86vw,320px);image-rendering:pixelated;background:#fff;border-radius:4px;touch-action:none}
 #drawCols{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
 #drawCols i{width:30px;height:30px;border-radius:6px;border:3px solid #fff4;display:block}
@@ -10,8 +10,8 @@ st.textContent = `
 #drawTools{display:flex;flex-wrap:wrap;gap:6px}
 #drawTools button{flex:1;min-width:92px;padding:10px 6px;border:0;border-radius:8px;background:#444;color:#fff;font-weight:700}
 #drawTools button.on{background:#1565c0}
-#drawSub{margin-top:6px;padding:8px;background:#141923;border-radius:8px;display:none;width:100%}
-#drawSub button{margin:3px;padding:7px 8px;border:0;border-radius:6px;background:#3a4254;color:#fff;font-weight:700}
+#drawSub{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;padding:8px;background:#141923;border-radius:8px;width:100%}
+#drawSub button{flex:1;min-width:80px;padding:9px 6px;border:0;border-radius:6px;background:#3a4254;color:#fff;font-weight:700}
 #drawSub button.on{background:#1565c0}
 `;
 document.head.appendChild(st);
@@ -76,13 +76,14 @@ function drawShape(a, b) {
 function sub(k) {
   const d = el.querySelector('#drawSub');
   if (!k) { d.style.display = 'none'; return; }
-  d.style.display = 'block';
+  d.style.display = 'flex';
   const B = (a, v, l, on) => '<button data-a="' + a + '" data-v="' + v + '"' + (on ? ' class="on"' : '') + '>' + l + '</button>';
   d.innerHTML = k === 'shape'
     ? [['kare', '⬛ Kare'], ['daire', '⚪ Daire'], ['ucgen', '🔺 Üçgen'], ['cizgi', '➖ Çizgi'], ['ok', '➡ Ok'], ['yildiz', '⭐ Yıldız'], ['kalp', '❤ Kalp']]
         .map(([v, l]) => B('shp', v, l, shape === v)).join('') + B('fillt', 0, fillOn ? '■ Dolu' : '□ Çerçeve', fillOn)
     : '<input id="drawTxt" maxlength="20" placeholder="Yazı" value="' + txt.replace(/"/g, '&quot;') + '" style="width:100%;padding:8px;font-size:16px;border-radius:6px;border:0">' +
       B('tsz', -2, 'A−') + '<span style="color:#fff"> ' + tsz + ' </span>' + B('tsz', 2, 'A+') + B('tbd', 0, 'Kalın', tbold) + B('tput', 0, '✔ Yaz');
+  d.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 
 function refresh() {
