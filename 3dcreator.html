@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>BlokDiyar — 3D Blok & Renk Tasarlayıcı</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" crossorigin="anonymous"></script>
+<style>
+  :root {
+    --bg: #070b14;
+    --panel: rgba(13, 20, 36, 0.92);
+    --panel2: rgba(20, 30, 54, 0.95);
+    --border: rgba(56, 189, 248, 0.25);
+    --neon: #38bdf8;
+    --neon2: #a855f7;
+    --ok: #22c55e;
+    --warn: #f59e0b;
+    --bad: #ef4444;
+    --txt: #e2e8f0;
+    --mut: #94a3b8;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--txt);
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  }
+  #stage { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
+
+  /* Üst Bar */
+  .topbar {
+    position: fixed; top: 10px; left: 10px; right: 10px; z-index: 20;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    pointer-events: none;
+  }
+  .topbar > * { pointer-events: auto; }
+  .brand {
+    background: var(--panel); border: 1px solid var(--border);
+    box-shadow: 0 0 18px rgba(56, 189, 248, 0.14);
+    padding: 8px 12px; border-radius: 12px;
+    display: flex; align-items: center; gap: 10px; backdrop-filter: blur(8px);
+  }
+  .brand h1 { margin: 0; font-size: 14px; letter-spacing: 0.4px; color: var(--neon); }
+  .brand span { font-size: 11px; color: var(--mut); }
+
+  .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+  button, select, input[type="text"] {
+    background: var(--panel2); color: var(--txt); border: 1px solid var(--border);
+    border-radius: 10px; padding: 8px 11px; font-size: 12px; font-weight: 600;
+    cursor: pointer; transition: 0.14s ease;
+  }
+  button:hover { border-color: var(--neon); box-shadow: 0 0 12px rgba(56, 189, 248, 0.22); }
+  button:active { transform: scale(0.97); }
+  button.active {
+    background: rgba(56, 189, 248, 0.2); border-color: var(--neon);
+    color: #fff; box-shadow: 0 0 14px rgba(56, 189, 248, 0.35);
+  }
+  button.result-btn {
+    background: linear-gradient(135deg, rgba(56, 189, 248, 0.28), rgba(168, 85, 247, 0.32));
+    border-color: var(--neon2); color: #fff; padding: 9px 14px; font-size: 13px;
+    box-shadow: 0 0 18px rgba(168, 85, 247, 0.35);
+  }
+  button.danger:hover { border-color: var(--bad); color: #fca5a5; }
+
+  /* Sol Araç ve Renk Paneli */
+  .left-dock {
+    position: fixed; left: 10px; top: 62px; bottom: 10px; width: 224px; z-index: 15;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    padding: 10px; display: flex; flex-direction: column; gap: 10px;
+    overflow-y: auto; backdrop-filter: blur(8px);
+  }
+  .sec-title {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.7px;
+    color: var(--mut); margin-bottom: 4px; display: flex; justify-content: space-between;
+  }
+  .tool-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .tool-grid button { padding: 8px 6px; font-size: 11px; text-align: center; }
+
+  .color-row { display: flex; align-items: center; gap: 8px; }
+  input[type="color"] {
+    width: 38px; height: 34px; border: 1px solid var(--border); border-radius: 8px;
+    background: transparent; padding: 0; cursor: pointer;
+  }
+  .hex-in { flex: 1; font-family: monospace; font-size: 12px; cursor: text; }
+
+  .swatches { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; }
+  .sw {
+    height: 24px; border-radius: 6px; border: 2px solid rgba(255,255,255,0.14);
+    cursor: pointer; transition: 0.1s;
+  }
+  .sw.sel { border-color: #fff; transform: scale(1.08); box-shadow: 0 0 10px var(--neon); }
+
+  .layer-box {
+    background: rgba(7, 11, 20, 0.65); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 10px; padding: 8px; display: flex; flex-direction: column; gap: 6px;
+  }
+  input[type="range"] { width: 100%; accent-color: var(--neon); cursor: pointer; }
+  .chk-line { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--txt); cursor: pointer; }
+  .chk-line input { accent-color: var(--neon); }
+
+  .stats { font-size: 11px; color: var(--mut); line-height: 1.5; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 8px; }
+  .stats b { color: var(--neon); }
+
+  /* Sağ Alt Kamera & Dokunmatik Yardım */
+  .hint-pill {
+    position: fixed; right: 10px; bottom: 10px; z-index: 15;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+    padding: 8px 12px; font-size: 11px; color: var(--mut); max-width: 320px; line-height: 1.45;
+    backdrop-filter: blur(8px);
+  }
+  .hint-pill b { color: var(--txt); }
+
+  /* Sonuç / Kod Modalı */
+  .modal-bg {
+    position: fixed; inset: 0; z-index: 50; background: rgba(2, 6, 15, 0.82);
+    display: none; align-items: center; justify-content: center; padding: 14px;
+    backdrop-filter: blur(6px);
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    width: min(860px, 100%); max-height: 90vh; background: #0c1324;
+    border: 1px solid var(--neon); border-radius: 16px; padding: 14px;
+    display: flex; flex-direction: column; gap: 10px;
+    box-shadow: 0 0 35px rgba(56, 189, 248, 0.25);
+  }
+  .modal-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .modal-top h2 { margin: 0; font-size: 15px; color: var(--neon); }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .part-meta { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .part-meta input { cursor: text; }
+  textarea {
+    width: 100%; min-height: 310px; flex: 1; resize: vertical;
+    background: #050811; color: #a5f3fc; border: 1px solid rgba(56, 189, 248, 0.3);
+    border-radius: 12px; padding: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px; line-height: 1.45; user-select: text;
+  }
+  .modal-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .toast {
+    position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 80;
+    background: rgba(15, 23, 42, 0.96); border: 1px solid var(--ok); color: #dcfce7;
+    padding: 8px 16px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s;
+  }
+  .toast.show { opacity: 1; }
+
+  @media (max-width: 720px) {
+    .left-dock { width: 176px; top: 58px; padding: 8px; gap: 8px; }
+    .brand span { display: none; }
+    .hint-pill { display: none; }
+  }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+
+<div class="topbar">
+  <div class="brand">
+    <div>
+      <h1>⚡ BlokDiyar 3D Creator</h1>
+      <span>16×16×16 Voxel • Renk & Kutu Çıktısı</span>
+    </div>
+  </div>
+  <div class="top-actions">
+    <button id="btnUndo" title="Geri Al (Ctrl+Z)">↩ Geri</button>
+    <button id="btnCamMode" class="active" title="Kamera Modu: Dokun/Sürükle ile Döndür">🎥 Kamera</button>
+    <button id="btnClear" class="danger">🗑 Temizle</button>
+    <button id="btnResult" class="result-btn">📋 Sonuç / Kodu Al</button>
+  </div>
+</div>
+
+<div class="left-dock">
+  <div>
+    <div class="sec-title"><span>Araç</span><span id="activeToolLbl">Ekle</span></div>
+    <div class="tool-grid">
+      <button id="tAdd" class="active">➕ Ekle</button>
+      <button id="tDel">✖ Sil</button>
+      <button id="tPaint">🎨 Boya</button>
+      <button id="tPick">💧 Damlalık</button>
+    </div>
+  </div>
+
+  <div>
+    <div class="sec-title"><span>Renk</span><span id="curHexLbl">#38BDF8</span></div>
+    <div class="color-row">
+      <input type="color" id="colorPicker" value="#38bdf8">
+      <input type="text" id="hexInput" class="hex-in" value="#38BDF8" maxlength="7">
+    </div>
+    <div class="swatches" id="swatches" style="margin-top:7px"></div>
+  </div>
+
+  <div>
+    <div class="sec-title"><span>Hazır Taslaklar</span></div>
+    <div class="tool-grid">
+      <button id="pShield">🛡 Kalkan</button>
+      <button id="pSlab">🧱 Basamak</button>
+      <button id="pFence">🚧 Çit</button>
+      <button id="pCore">💎 Kristal</button>
+    </div>
+  </div>
+
+  <div class="layer-box">
+    <div class="sec-title" style="margin:0"><span>Katman Filtresi (Y)</span><span id="layerLbl">Tümü</span></div>
+    <input type="range" id="layerSlider" min="0" max="16" value="16">
+    <label class="chk-line"><input type="checkbox" id="chkSliceOnly"> Sadece seçili Y katmanı</label>
+    <label class="chk-line"><input type="checkbox" id="chkRefBox" checked> 1×1 Blok sınırı göster</label>
+    <label class="chk-line"><input type="checkbox" id="chkGrid" checked> Taban ızgarası</label>
+  </div>
+
+  <div class="stats">
+    Voxel: <b id="stVoxels">0</b> • Birleşik Kutu: <b id="stBoxes">0</b><br>
+    İmleç: <b id="stHover">-</b>
+  </div>
+</div>
+
+<div class="hint-pill">
+  <b>Kamera açıkken:</b> Tek parmak / sol sürükle ile döndür, iki parmak / sağ sürükle kaydır, tekerlek / yakınlaş zoom.<br>
+  <b>Araç seçiliyken:</b> Blok yüzüne dokun/tıkla ile ekle, boya veya sil.
+</div>
+
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <div class="modal-top">
+      <h2>📦 Oluşturulan Görünüm & Kod Çıktısı</h2>
+      <div class="tabs">
+        <button class="tab active" data-tab="claude">🤖 Claude'a Hazır</button>
+        <button class="tab" data-tab="mbox">🧱 BlokDiyar MBOX</button>
+        <button class="tab" data-tab="three">📐 THREE.Group</button>
+        <button class="tab" data-tab="json">📄 JSON</button>
+      </div>
+      <button id="btnCloseModal">✖ Kapat</button>
+    </div>
+
+    <div class="part-meta">
+      <input type="text" id="partName" value="ozel_model" placeholder="Parça / Blok adı (örn: kalkan_model)" style="width:190px">
+      <input type="text" id="targetHint" value="js/game/shield.js" placeholder="Hedef dosya (örn: js/game/woodvar.js)" style="width:210px">
+      <button id="btnCopy">📋 Kopyala</button>
+    </div>
+
+    <textarea id="outCode" readonly></textarea>
+
+    <div class="modal-foot">
+      <span id="outSummary" style="font-size:12px;color:var(--mut)"></span>
+      <button id="btnDownloadJson">⬇ JSON İndir</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">Kopyalandı!</div>
+
+<script>
+const GRID = 16;
+const PALETTE = [
+  '#38bdf8', '#0284c7', '#1d4ed8', '#a855f7', '#ec4899', '#ef4444',
+  '#f97316', '#f59e0b', '#eab308', '#22c55e', '#10b981', '#14b8a6',
+  '#ffffff', '#cbd5e1', '#94a3b8', '#475569', '#1e293b', '#78350f'
+];
+
+// --- Three.js Sahne Kurulumu ---
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+stage.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x070b14);
+scene.fog = new THREE.FogExp2(0x070b14, 0.018);
+
+const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 120);
+
+scene.add(new THREE.AmbientLight(0xdbeafe, 0.72));
+const dirLight = new THREE.DirectionalLight(0xffffff, 0.95);
+dirLight.position.set(14, 24, 16);
+dirLight.castShadow = true;
+dirLight.shadow.mapSize.set(1024, 1024);
+scene.add(dirLight);
+
+const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.45);
+rimLight.position.set(-14, 10, -14);
+scene.add(rimLight);
+
+// Referanslar: 16x16x16 alan = 1.0 x 1.0 x 1.0 birim (her voxel 1/16)
+const UNIT = 1 / GRID;
+const gridHelper = new THREE.GridHelper(1, GRID, 0x38bdf8, 0x1e293b);
+gridHelper.position.set(0.5, 0, 0.5);
+scene.add(gridHelper);
+
+const refEdges = new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1));
+const refBox = new THREE.LineSegments(refEdges, new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.35 }));
+refBox.position.set(0.5, 0.5, 0.5);
+scene.add(refBox);
+
+// Seçili Y katmanı düzlemi
+const sliceGeo = new THREE.PlaneGeometry(1, 1);
+sliceGeo.rotateX(-Math.PI / 2);
+const sliceMesh = new THREE.Mesh(
+  sliceGeo,
+  new THREE.MeshBasicMaterial({ color: 0xa855f7, transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false })
+);
+sliceMesh.visible = false;
+scene.add(sliceMesh);
+
+const voxelGroup = new THREE.Group();
+scene.add(voxelGroup);
+
+// Hover önizleme kutusu
+const hoverWire = new THREE.LineSegments(
+  new THREE.EdgesGeometry(new THREE.BoxGeometry(UNIT * 1.03, UNIT * 1.03, UNIT * 1.03)),
+  new THREE.LineBasicMaterial({ color: 0xfef08a })
+);
+hoverWire.visible = false;
+scene.add(hoverWire);
+
+// --- Voxel Verisi ve Undo ---
+// Map key: "x,y,z" -> "#rrggbb"
+let voxels = new Map();
+let history = [];
+function pushHistory() {
+  history.push(JSON.stringify(Array.from(voxels.entries())));
+  if (history.length > 30) history.shift();
+}
+function undo() {
+  if (!history.length) return showToast('Geri alınacak adım yok');
+  voxels = new Map(JSON.parse(history.pop()));
+  rebuildVoxels();
+  showToast('Geri alındı');
+}
+
+const keyOf = (x, y, z) => `${x},${y},${z}`;
+const inGrid = (x, y, z) => x >= 0 && x < GRID && y >= 0 && y < GRID && z >= 0 && z < GRID;
+
+const voxelBoxGeo = new THREE.BoxGeometry(UNIT, UNIT, UNIT);
+const matCache = new Map();
+function getVoxelMat(hex) {
+  const h = hex.toLowerCase();
+  if (!matCache.has(h)) {
+    matCache.set(h, new THREE.MeshStandardMaterial({ color: h, roughness: 0.55, metalness: 0.08 }));
+  }
+  return matCache.get(h);
+}
+
+let layerLimit = 16;
+let sliceOnly = false;
+
+function isVisibleVoxel(x, y, z) {
+  if (sliceOnly) return y === Math.min(GRID - 1, layerLimit);
+  return y < layerLimit;
+}
+
+function rebuildVoxels() {
+  while (voxelGroup.children.length) voxelGroup.remove(voxelGroup.children[0]);
+  let visCount = 0;
+  voxels.forEach((hex, k) => {
+    const [x, y, z] = k.split(',').map(Number);
+    if (!isVisibleVoxel(x, y, z)) return;
+    const m = new THREE.Mesh(voxelBoxGeo, getVoxelMat(hex));
+    m.position.set((x + 0.5) * UNIT, (y + 0.5) * UNIT, (z + 0.5) * UNIT);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    m.userData = { x, y, z };
+    voxelGroup.add(m);
+    visCount++;
+  });
+  sliceMesh.visible = sliceOnly;
+  if (sliceOnly) {
+    sliceMesh.position.set(0.5, (Math.min(GRID - 1, layerLimit) + 0.5) * UNIT, 0.5);
+  }
+  const boxes = greedyMerge();
+  document.getElementById('stVoxels').textContent = `${visCount}/${voxels.size}`;
+  document.getElementById('stBoxes').textContent = boxes.length;
+}
+
+// --- Greedy Meshing (Bitişik Aynı Renkli Vokselleri Kutu Yapma) ---
+function greedyMerge() {
+  const visited = new Set();
+  const out = [];
+  const entries = [];
+  voxels.forEach((color, k) => {
+    const [x, y, z] = k.split(',').map(Number);
+    entries.push({ x, y, z, color: color.toLowerCase(), k });
+  });
+  entries.sort((a, b) => a.y - b.y || a.z - b.z || a.x - b.x);
+
+  for (const e of entries) {
+    if (visited.has(e.k)) continue;
+    let x1 = e.x;
+    while (x1 + 1 < GRID && !visited.has(keyOf(x1 + 1, e.y, e.z)) && voxels.get(keyOf(x1 + 1, e.y, e.z))?.toLowerCase() === e.color) {
+      x1++;
+    }
+    let z1 = e.z;
+    while (z1 + 1 < GRID) {
+      let ok = true;
+      for (let xx = e.x; xx <= x1; xx++) {
+        const kk = keyOf(xx, e.y, z1 + 1);
+        if (visited.has(kk) || voxels.get(kk)?.toLowerCase() !== e.color) { ok = false; break; }
+      }
+      if (!ok) break;
+      z1++;
+    }
+    let y1 = e.y;
+    while (y1 + 1 < GRID) {
+      let ok = true;
+      for (let xx = e.x; xx <= x1 && ok; xx++) {
+        for (let zz = e.z; zz <= z1; zz++) {
+          const kk = keyOf(xx, y1 + 1, zz);
+          if (visited.has(kk) || voxels.get(kk)?.toLowerCase() !== e.color) { ok = false; break; }
+        }
+      }
+      if (!ok) break;
+      y1++;
+    }
+    for (let xx = e.x; xx <= x1; xx++) {
+      for (let yy = e.y; yy <= y1; yy++) {
+        for (let zz = e.z; zz <= z1; zz++) {
+          visited.add(keyOf(xx, yy, zz));
+        }
+      }
+    }
+    out.push({
+      color: e.color,
+      box: [
+        +(e.x * UNIT).toFixed(4),
+        +(e.y * UNIT).toFixed(4),
+        +(e.z * UNIT).toFixed(4),
+        +((x1 + 1) * UNIT).toFixed(4),
+        +((y1 + 1) * UNIT).toFixed(4),
+        +((z1 + 1) * UNIT).toFixed(4)
+      ]
+    });
+  }
+  return out;
+}
+
+// --- Hazır Taslaklar ---
+function applyPreset(fn) {
+  pushHistory();
+  voxels.clear();
+  fn();
+  rebuildVoxels();
+  showToast('Taslak yüklendi');
+}
+
+document.getElementById('pShield').onclick = () => applyPreset(() => {
+  // Kalkan gövdesi + kenar çerçevesi + göbek
+  for (let y = 2; y <= 14; y++) {
+    for (let x = 3; x <= 12; x++) {
+      if (y <= 3 && (x < 4 || x > 11)) continue;
+      voxels.set(keyOf(x, y, 8), '#9a7040');
+      if (x === 3 || x === 12 || y === 14 || y === 2) voxels.set(keyOf(x, y, 8), '#64748b');
+    }
+  }
+  for (let y = 6; y <= 10; y++) for (let x = 6; x <= 9; x++) voxels.set(keyOf(x, y, 8), '#e2e8f0');
+});
+
+document.getElementById('pSlab').onclick = () => applyPreset(() => {
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 16; x++) for (let z = 0; z < 16; z++) {
+    voxels.set(keyOf(x, y, z), '#94a3b8');
+  }
+});
+
+document.getElementById('pFence').onclick = () => applyPreset(() => {
+  for (let y = 0; y < 16; y++) for (let x = 6; x <= 9; x++) for (let z = 6; z <= 9; z++) {
+    voxels.set(keyOf(x, y, z), '#a16207');
+  }
+  for (const ry of [4, 11]) for (let y = ry; y < ry + 3; y++) for (let x = 0; x < 16; x++) for (let z = 7; z <= 8; z++) {
+    voxels.set(keyOf(x, y, z), '#ca8a04');
+  }
+});
+
+document.getElementById('pCore').onclick = () => applyPreset(() => {
+  for (let y = 2; y <= 13; y++) {
+    const r = y < 8 ? Math.min(4, y - 1) : Math.min(4, 14 - y);
+    for (let x = 8 - r; x <= 7 + r; x++) for (let z = 8 - r; z <= 7 + r; z++) {
+      if (Math.abs(x - 7.5) + Math.abs(z - 7.5) <= r + 1.2) {
+        voxels.set(keyOf(x, y, z), (x + y + z) % 2 === 0 ? '#38bdf8' : '#a855f7');
+      }
+    }
+  }
+});
+
+// --- UI Durumu ---
+let tool = 'add'; // add | del | paint | pick
+let camMode = true;
+let curColor = '#38BDF8';
+
+function setTool(t) {
+  tool = t;
+  ['add', 'del', 'paint', 'pick'].forEach(id => {
+    document.getElementById('t' + id[0].toUpperCase() + id.slice(1)).classList.toggle('active', id === t);
+  });
+  const names = { add: 'Ekle', del: 'Sil', paint: 'Boya', pick: 'Damlalık' };
+  document.getElementById('activeToolLbl').textContent = names[t];
+  if (t !== 'add' && t !== 'del' && t !== 'paint' && t !== 'pick') return;
+  camMode = false;
+  document.getElementById('btnCamMode').classList.remove('active');
+}
+
+document.getElementById('tAdd').onclick = () => setTool('add');
+document.getElementById('tDel').onclick = () => setTool('del');
+document.getElementById('tPaint').onclick = () => setTool('paint');
+document.getElementById('tPick').onclick = () => setTool('pick');
+
+document.getElementById('btnCamMode').onclick = () => {
+  camMode = !camMode;
+  document.getElementById('btnCamMode').classList.toggle('active', camMode);
+  showToast(camMode ? 'Kamera modu aktif (döndür/kaydır)' : 'Düzenleme aracı aktif');
+};
+
+document.getElementById('btnUndo').onclick = undo;
+document.getElementById('btnClear').onclick = () => {
+  if (!voxels.size) return;
+  pushHistory();
+  voxels.clear();
+  rebuildVoxels();
+  showToast('Sahne temizlendi');
+};
+
+function setColor(hex) {
+  if (!/^#[0-9a-fA-F]{6}$/.test(hex)) return;
+  curColor = hex.toUpperCase();
+  document.getElementById('colorPicker').value = curColor;
+  document.getElementById('hexInput').value = curColor;
+  document.getElementById('curHexLbl').textContent = curColor;
+  document.querySelectorAll('.sw').forEach(el => {
+    el.classList.toggle('sel', el.dataset.c === curColor.toLowerCase());
+  });
+}
+
+const swWrap = document.getElementById('swatches');
+PALETTE.forEach(c => {
+  const b = document.createElement('div');
+  b.className = 'sw';
+  b.style.background = c;
+  b.dataset.c = c.toLowerCase();
+  b.onclick = () => setColor(c);
+  swWrap.appendChild(b);
+});
+setColor(curColor);
+
+document.getElementById('colorPicker').oninput = e => setColor(e.target.value);
+document.getElementById('hexInput').onchange = e => {
+  let v = e.target.value.trim();
+  if (!v.startsWith('#')) v = '#' + v;
+  setColor(v);
+};
+
+document.getElementById('layerSlider').oninput = e => {
+  layerLimit = Number(e.target.value);
+  document.getElementById('layerLbl').textContent = layerLimit >= GRID ? 'Tümü' : `0..${layerLimit - 1}`;
+  rebuildVoxels();
+};
+document.getElementById('chkSliceOnly').onchange = e => {
+  sliceOnly = e.target.checked;
+  if (sliceOnly && layerLimit >= GRID) {
+    layerLimit = 7;
+    document.getElementById('layerSlider').value = 7;
+    document.getElementById('layerLbl').textContent = 'Katman 7';
+  }
+  rebuildVoxels();
+};
+document.getElementById('chkRefBox').onchange = e => { refBox.visible = e.target.checked; };
+document.getElementById('chkGrid').onchange = e => { gridHelper.visible = e.target.checked; };
+
+// --- Yörünge Kamerası + Raycast Etkileşimi ---
+let theta = 0.78, phi = 1.05, radius = 2.2;
+let targetPos = new THREE.Vector3(0.5, 0.4, 0.5);
+function updateCamera() {
+  const sinP = Math.sin(phi);
+  camera.position.set(
+    targetPos.x + radius * sinP * Math.sin(theta),
+    targetPos.y + radius * Math.cos(phi),
+    targetPos.z + radius * sinP * Math.cos(theta)
+  );
+  camera.lookAt(targetPos);
+}
+updateCamera();
+
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+const floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+
+function setPointerNDC(clientX, clientY) {
+  const rect = renderer.domElement.getBoundingClientRect();
+  pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+  pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+}
+
+function pickCell(clientX, clientY) {
+  setPointerNDC(clientX, clientY);
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObjects(voxelGroup.children, false);
+  if (hits.length) {
+    const h = hits[0];
+    const { x, y, z } = h.object.userData;
+    const n = h.face ? h.face.normal : new THREE.Vector3(0, 1, 0);
+    return {
+      hit: { x, y, z, color: voxels.get(keyOf(x, y, z)) },
+      adj: { x: x + Math.round(n.x), y: y + Math.round(n.y), z: z + Math.round(n.z) }
+    };
+  }
+  const pt = new THREE.Vector3();
+  if (raycaster.ray.intersectPlane(floorPlane, pt)) {
+    const x = Math.floor(pt.x * GRID), z = Math.floor(pt.z * GRID);
+    const y = sliceOnly ? Math.min(GRID - 1, layerLimit) : 0;
+    if (inGrid(x, y, z)) return { hit: null, adj: { x, y, z } };
+  }
+  return null;
+}
+
+function updateHover(clientX, clientY) {
+  const res = pickCell(clientX, clientY);
+  if (!res) {
+    hoverWire.visible = false;
+    document.getElementById('stHover').textContent = '-';
+    return;
+  }
+  const cell = (tool === 'del' || tool === 'paint' || tool === 'pick') ? (res.hit || res.adj) : res.adj;
+  if (!inGrid(cell.x, cell.y, cell.z)) {
+    hoverWire.visible = false;
+    return;
+  }
+  hoverWire.visible = true;
+  hoverWire.position.set((cell.x + 0.5) * UNIT, (cell.y + 0.5) * UNIT, (cell.z + 0.5) * UNIT);
+  document.getElementById('stHover').textContent = `${cell.x},${cell.y},${cell.z}`;
+}
+
+function applyToolAt(clientX, clientY) {
+  const res = pickCell(clientX, clientY);
+  if (!res) return;
+  if (tool === 'pick' && res.hit) {
+    setColor(res.hit.color);
+    setTool('add');
+    showToast(`Renk alındı: ${res.hit.color.toUpperCase()}`);
+    return;
+  }
+  if (tool === 'paint' && res.hit) {
+    pushHistory();
+    voxels.set(keyOf(res.hit.x, res.hit.y, res.hit.z), curColor);
+    rebuildVoxels();
+    return;
+  }
+  if (tool === 'del' && res.hit) {
+    pushHistory();
+    voxels.delete(keyOf(res.hit.x, res.hit.y, res.hit.z));
+    rebuildVoxels();
+    return;
+  }
+  if (tool === 'add' && res.adj && inGrid(res.adj.x, res.adj.y, res.adj.z)) {
+    const k = keyOf(res.adj.x, res.adj.y, res.adj.z);
+    if (voxels.get(k)?.toLowerCase() === curColor.toLowerCase()) return;
+    pushHistory();
+    voxels.set(k, curColor);
+    rebuildVoxels();
+  }
+}
+
+// Pointer / Touch / Wheel olayları
+let pointers = new Map();
+let lastSingle = null;
+let lastPinchDist = null;
+let dragMoved = false;
+
+renderer.domElement.addEventListener('pointerdown', e => {
+  renderer.domElement.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, btn: e.button });
+  dragMoved = false;
+  if (pointers.size === 1) {
+    lastSingle = { x: e.clientX, y: e.clientY, btn: e.button };
+  } else if (pointers.size === 2) {
+    const arr = Array.from(pointers.values());
+    lastPinchDist = Math.hypot(arr[0].x - arr[1].x, arr[0].y - arr[1].y);
+  }
+});
+
+renderer.domElement.addEventListener('pointermove', e => {
+  if (!pointers.has(e.pointerId)) {
+    if (!camMode) updateHover(e.clientX, e.clientY);
+    return;
+  }
+  const prev = pointers.get(e.pointerId);
+  const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
+  if (Math.hypot(dx, dy) > 4) dragMoved = true;
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, btn: prev.btn });
+
+  if (pointers.size === 2) {
+    const arr = Array.from(pointers.values());
+    const dist = Math.hypot(arr[0].x - arr[1].x, arr[0].y - arr[1].y);
+    if (lastPinchDist) {
+      radius = Math.max(0.9, Math.min(6.0, radius * (lastPinchDist / dist)));
+      updateCamera();
+    }
+    lastPinchDist = dist;
+    return;
+  }
+
+  const isPan = e.buttons === 2 || e.shiftKey;
+  if (isPan) {
+    targetPos.x -= dx * 0.0025;
+    targetPos.y += dy * 0.0025;
+    updateCamera();
+  } else if (camMode || dragMoved) {
+    theta -= dx * 0.008;
+    phi = Math.max(0.15, Math.min(Math.PI - 0.15, phi - dy * 0.008));
+    updateCamera();
+  }
+});
+
+renderer.domElement.addEventListener('pointerup', e => {
+  const wasTap = !dragMoved && pointers.size === 1;
+  pointers.delete(e.pointerId);
+  if (pointers.size < 2) lastPinchDist = null;
+  if (wasTap && !camMode && e.button !== 2) {
+    applyToolAt(e.clientX, e.clientY);
+  }
+});
+
+renderer.domElement.addEventListener('wheel', e => {
+  e.preventDefault();
+  radius = Math.max(0.9, Math.min(6.0, radius * (e.deltaY > 0 ? 1.08 : 0.92)));
+  updateCamera();
+}, { passive: false });
+
+renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
+
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
+  if (e.key === '1') setTool('add');
+  if (e.key === '2') setTool('del');
+  if (e.key === '3') setTool('paint');
+  if (e.key === '4') setTool('pick');
+  if (e.key.toLowerCase() === 'c') {
+    camMode = !camMode;
+    document.getElementById('btnCamMode').classList.toggle('active', camMode);
+  }
+});
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// --- Çıktı Üretici & Modal ---
+let activeTab = 'claude';
+const modalBg = document.getElementById('modalBg');
+const outCode = document.getElementById('outCode');
+const outSummary = document.getElementById('outSummary');
+
+function buildOutput() {
+  const rawName = (document.getElementById('partName').value || 'ozel_model').trim().replace(/[^a-zA-Z0-9_]/g, '_') || 'ozel_model';
+  const targetFile = (document.getElementById('targetHint').value || 'js/game/shield.js').trim();
+  const boxes = greedyMerge();
+  const hexToNum = h => '0x' + h.replace('#', '');
+
+  const mboxLines = boxes.map(b => {
+    const [x0, y0, z0, x1, y1, z1] = b.box;
+    return `  [[${x0}, ${y0}, ${z0}, ${x1}, ${y1}, ${z1}], ${hexToNum(b.color)}], // ${b.color.toUpperCase()}`;
+  }).join('\n');
+
+  const mboxCode = `// BlokDiyar parça listesi (${rawName}) — ${boxes.length} kutu\nconst ${rawName.toUpperCase()}_PARTS = [\n${mboxLines}\n];`;
+
+  const threeLines = boxes.map((b, i) => {
+    const [x0, y0, z0, x1, y1, z1] = b.box;
+    const w = +(x1 - x0).toFixed(4), h = +(y1 - y0).toFixed(4), d = +(z1 - z0).toFixed(4);
+    const cx = +((x0 + x1) / 2).toFixed(4), cy = +((y0 + y1) / 2).toFixed(4), cz = +((z0 + z1) / 2).toFixed(4);
+    return `  { const m = new THREE.Mesh(new THREE.BoxGeometry(${w}, ${h}, ${d}), new THREE.MeshLambertMaterial({ color: ${hexToNum(b.color)} })); m.position.set(${cx}, ${cy}, ${cz}); g.add(m); } // #${i + 1}`;
+  }).join('\n');
+
+  const threeCode = `function build_${rawName}() {\n  const g = new THREE.Group();\n${threeLines}\n  return g;\n}`;
+
+  const jsonObj = {
+    name: rawName,
+    target: targetFile,
+    grid: GRID,
+    voxelCount: voxels.size,
+    boxCount: boxes.length,
+    boxes
+  };
+  const jsonCode = JSON.stringify(jsonObj, null, 2);
+
+  const claudeCode = `BlokDiyar projesinde "${targetFile}" dosyası için "${rawName}" görünüm ve renk tasarımını uygulayalım.\n` +
+    `Toplam ${voxels.size} voxel, birleştirilmiş ${boxes.length} kutu (0..1 normalize koordinat, +X sağ, +Y yukarı, +Z ön):\n\n` +
+    `${mboxCode}\n\n` +
+    `İstenen davranış: Bu parça ve renkleri sahneye/modele düzgün ölçekle ve hizala.`;
+
+  outSummary.textContent = `${voxels.size} voxel → ${boxes.length} optimize kutu`;
+  if (activeTab === 'mbox') outCode.value = mboxCode;
+  else if (activeTab === 'three') outCode.value = threeCode;
+  else if (activeTab === 'json') outCode.value = jsonCode;
+  else outCode.value = claudeCode;
+}
+
+document.getElementById('btnResult').onclick = () => {
+  buildOutput();
+  modalBg.classList.add('open');
+};
+document.getElementById('btnCloseModal').onclick = () => modalBg.classList.remove('open');
+modalBg.onclick = e => { if (e.target === modalBg) modalBg.classList.remove('open'); };
+
+document.querySelectorAll('.tab').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    activeTab = btn.dataset.tab;
+    buildOutput();
+  };
+});
+document.getElementById('partName').oninput = buildOutput;
+document.getElementById('targetHint').oninput = buildOutput;
+
+document.getElementById('btnCopy').onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(outCode.value);
+    showToast('Kod panoya kopyalandı!');
+  } catch {
+    outCode.select();
+    document.execCommand('copy');
+    showToast('Kod seçildi / kopyalandı!');
+  }
+};
+
+document.getElementById('btnDownloadJson').onclick = () => {
+  const name = (document.getElementById('partName').value || 'ozel_model').trim() || 'ozel_model';
+  const boxes = greedyMerge();
+  const blob = new Blob([JSON.stringify({ name, grid: GRID, boxes }, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${name}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+};
+
+let toastTimer = null;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 1600);
+}
+
+// Başlangıçta hazır bir kalkan taslağıyla aç
+document.getElementById('pShield').click();
+
+(function renderLoop() {
+  requestAnimationFrame(renderLoop);
+  renderer.render(scene, camera);
+})();
+</script>
+</body>
+</html>
