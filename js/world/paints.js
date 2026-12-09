@@ -1,11 +1,22 @@
-import { wlHook, get, CANVAS, isLoaded } from './world.js';
+// DOSYA: js/world/paints.js
+import { wlHook, get, CANVAS, isLoaded, faceAt } from './world.js';
 
 // Kırılan tuvallerin çizimleri (son kırılan ilk yerleştirilir)
 export const stack = [];
 
+const DX = [0, 1, 0, -1], DZ = [-1, 0, 1, 0];
+
 let group = null, light = 1, acc = 0;
-const items = new Map();   // 'x_y_z' -> { mesh, mat, data, miss }
+const items = new Map();   // 'x_y_z' -> { mesh, mat, data, miss, f }
 const keyOf = (x, y, z) => x + '_' + y + '_' + z;
+
+function placePlane(p, x, y, z) {
+  const f = faceAt(x, y, z) & 3;
+  if (p.f === f) return;
+  p.f = f;
+  p.mesh.position.set(x + 0.5 + DX[f] * 0.43, y + 0.5, z + 0.5 + DZ[f] * 0.43);
+  p.mesh.rotation.y = Math.atan2(DX[f], DZ[f]);
+}
 
 export function initPaints(scene) {
   group = new THREE.Group();
@@ -18,16 +29,19 @@ export function setPaint(x, y, z, data) {
   if (typeof data !== 'string' || !data) return removePaint(x, y, z);
   const k = keyOf(x, y, z);
   let p = items.get(k);
-  if (p && p.data === data) return;
+  if (p && p.data === data) {
+    placePlane(p, x, y, z);
+    return;
+  }
   if (!p) {
     const mat = new THREE.MeshBasicMaterial({ color: new THREE.Color().setScalar(light) });
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(1.006, 1.006, 1.006), mat);
-    mesh.position.set(x + 0.5, y + 0.5, z + 0.5);
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(0.96, 0.96), mat);
     mesh.visible = false;
     group.add(mesh);
-    p = { mesh, mat, data: '', miss: 0 };
+    p = { mesh, mat, data: '', miss: 0, f: -1 };
     items.set(k, p);
   }
+  placePlane(p, x, y, z);
   p.data = data;
   const img = new Image();
   img.onload = () => {
@@ -72,7 +86,7 @@ export function updatePaints(dt) {
   for (const [k, p] of [...items]) {
     const [x, y, z] = k.split('_').map(Number);
     if (!isLoaded(x, z)) continue;
-    if (get(x, y, z) === CANVAS) p.miss = 0;
+    if (get(x, y, z) === CANVAS) { p.miss = 0; placePlane(p, x, y, z); }
     else if (++p.miss >= 3) removePaint(x, y, z);
   }
 }
