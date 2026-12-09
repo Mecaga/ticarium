@@ -4,7 +4,7 @@ import { hash, atlas, FACE_TILES, T, initAtlas, tileOf } from './textures.js';
 import { faceTexture, PNG_NAME, onBlockLoad } from './textures/blockmap.js';
 import {
   BEDROCK, SAPLING, BIRCH_LOG, BIRCH_LEAF, WATER, GLASS, WATER_MAX, LAVA, LAVA_MAX, OBSIDIAN,
-  COAL_ORE, IRON_ORE, GOLD_ORE, DIAMOND_ORE, FLOWER_MIN, TALL, isPlant, isCrop
+  COAL_ORE, IRON_ORE, GOLD_ORE, DIAMOND_ORE, FLOWER_MIN, TALL, CANVAS, isPlant, isCrop
 } from './defs.js';
 export * from './defs.js';
 export { atlas, sideTile } from './textures.js';
@@ -50,8 +50,10 @@ export const isWater = (x, y, z) => get(x, y, z) === WATER;
 export const isLava = (x, y, z) => get(x, y, z) === LAVA;
 export const BOXES = {};   // ince bloklar: id -> [x0,y0,z0,x1,y1,z1] (yatak, kapı)
 export const BOXFN = {};   // yöne ya da komşuya bağlı şekiller: id -> (x, y, z, f) => [[x0,y0,z0,x1,y1,z1], ...]
-const CV_PLATE = [[0.02, 0.02, 0.86, 0.98, 0.98, 1], [0, 0.02, 0.02, 0.14, 0.98, 0.98], [0.02, 0.02, 0, 0.98, 0.98, 0.14], [0.86, 0.02, 0.02, 1, 0.98, 0.98]];
-BOXFN[N.TUVAL] = (x, y, z, f) => [CV_PLATE[(f + 2) & 3]];
+// f = oyuncuya bakan yön (0 K, 1 D, 2 G, 3 B). Levha arkada, yani f'nin tersindeki kenarda.
+const CV_PLATE = [[0, 0, 0.9, 1, 1, 1], [0, 0, 0, 0.1, 1, 1], [0, 0, 0, 1, 1, 0.1], [0.9, 0, 0, 1, 1, 1]];
+BOXFN[CANVAS] = (x, y, z, f) => [CV_PLATE[f & 3]];
+BOXES[CANVAS] = CV_PLATE[0];
 export const MBOX = {};   // çok kutulu çizim: (x,y,z,yön) => [[kutu, yüzler], ...] (sadece görünüm)
 for (let i = 0; i < 3; i++) {
   BOXES[N.KAR_1 + i] = [0, 0, 0, 1, 0.25 * (i + 1), 1];
