@@ -92,7 +92,7 @@
   /* Sol Araç ve Renk Paneli */
   .left-dock {
     position: fixed; left: calc(8px + env(safe-area-inset-left)); top: 96px; bottom: calc(64px + env(safe-area-inset-bottom));
-    width: 246px; z-index: 20;
+    width: 248px; z-index: 20;
     background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
     padding: 10px; display: flex; flex-direction: column; gap: 10px;
     overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; backdrop-filter: blur(8px);
@@ -130,7 +130,7 @@
   .chk-line { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--txt); cursor: pointer; min-height: 24px; }
   .chk-line input { accent-color: var(--neon); width: 16px; height: 16px; }
 
-  /* 2D Kaplama / Doku Atlası (64x64) */
+  /* 2D Kaplama / Blok Boyama Alanları (64x64) */
   .tex2d-wrap {
     display: none; flex-direction: column; gap: 6px;
     background: #050811; border: 1px solid rgba(168, 85, 247, 0.38);
@@ -140,12 +140,11 @@
   .tex2d-note { font-size: 10px; color: var(--mut); line-height: 1.35; }
   .tex2d-canvas-box {
     display: flex; justify-content: center; align-items: center;
-    background: repeating-conic-gradient(#1e293b 0% 25%, #0f172a 0% 50%) 50% / 16px 16px;
-    border-radius: 8px; padding: 6px; border: 1px solid rgba(255,255,255,0.12);
+    background: #070c18; border-radius: 8px; padding: 6px; border: 1px solid rgba(255,255,255,0.12);
   }
   #tex2dCanvas {
-    width: 192px; height: 192px; image-rendering: pixelated;
-    border: 1px solid var(--neon); border-radius: 4px; touch-action: none; cursor: crosshair;
+    width: 196px; height: 196px; image-rendering: pixelated;
+    border: 1px solid rgba(56, 189, 248, 0.45); border-radius: 4px; touch-action: none; cursor: crosshair;
   }
   .tex2d-tools { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
   .tex2d-tools button { padding: 6px 4px; font-size: 10px; min-height: 34px; }
@@ -217,11 +216,11 @@
     .brand span { display: none; }
     .top-actions button { padding: 6px 8px; min-height: 36px; font-size: 11px; }
     .left-dock {
-      width: min(224px, calc(100vw - 20px));
+      width: min(226px, calc(100vw - 20px));
       top: 116px; bottom: calc(60px + env(safe-area-inset-bottom));
       padding: 8px; gap: 8px;
     }
-    #tex2dCanvas { width: 160px; height: 160px; }
+    #tex2dCanvas { width: 168px; height: 168px; }
     .quick-bar { bottom: calc(6px + env(safe-area-inset-bottom)); gap: 6px; }
     .quick-bar > button { padding: 9px 11px; min-height: 40px; font-size: 11px; }
   }
@@ -237,7 +236,7 @@
     <button id="btnTogglePanel" type="button" class="active" title="Sol Paneli Aç/Kapa">📂 Panel</button>
     <div>
       <h1>⚡ BlokDiyar 3D Creator</h1>
-      <span>16×16×16 Voxel • 64×64 2D Kaplama</span>
+      <span>16×16×16 Voxel • Blok Alanlı 64×64 2D</span>
     </div>
   </div>
   <div class="top-actions">
@@ -270,10 +269,10 @@
   </div>
 
   <div class="tex2d-box">
-    <div class="sec-title" style="margin:0"><span>2D Kaplama (Skin)</span><span>64×64 PNG</span></div>
-    <button id="btnToggleTex2D" type="button">🖼 2D Kaplamayı Aç</button>
+    <div class="sec-title" style="margin:0"><span>Blok 2D Alanları</span><span id="slotCountLbl">0 Alan</span></div>
+    <button id="btnToggleTex2D" type="button">🖼 2D Alanları Aç</button>
     <div class="tex2d-wrap" id="tex2dWrap">
-      <div class="tex2d-note">Eklenen her blok 64×64 2D resme kendi karesine yerleşir; 2D'de boyayınca 3D'ye işlenir.</div>
+      <div class="tex2d-note">Sadece eklenen blokların 2D boyama alanları ve ince sınır çizgileri görünür. İçini boyayınca 3D'ye işlenir.</div>
       <div class="tex2d-tools">
         <button id="texBrush" type="button" class="active">🖌 Fırça</button>
         <button id="texErase" type="button">🧽 Silgi</button>
@@ -284,7 +283,7 @@
         <canvas id="tex2dCanvas" width="64" height="64"></canvas>
       </div>
       <div class="tex2d-actions">
-        <button id="texSync3D" type="button">🔄 2D'yi 3D'ye İşle</button>
+        <button id="texResetOrder" type="button">📐 Alanları Diz</button>
         <button id="texPng" type="button">⬇ PNG İndir</button>
       </div>
     </div>
@@ -331,28 +330,28 @@
         <h3>📂 Panel & Üst Butonlar</h3>
         <p>
           <b>📂 Panel:</b> Sol araç çekmecesini açar/kapatır.<br>
-          <b>ℹ Bilgi:</b> Bu rehberi açar.<br>
+          <b>ℹ Bilgi:</b> Tüm butonların görevini gösterir.<br>
           <b>🎯 Nişan:</b> Ekran ortasına nişan koyar; sağ alttaki yeşil butonla hedefe uygular.<br>
-          <b>↩ Geri:</b> Son voxel ve 2D kaplama durumunu geri alır.<br>
-          <b>🗑 Temizle:</b> Sahnedeki tüm voxelleri ve kaplamayı temizler.<br>
-          <b>📋 Kod Al:</b> Claude, BlokDiyar MBOX, THREE.Group ve JSON çıktısı verir.
+          <b>↩ Geri:</b> Son voxel ve 2D boyama adımını geri alır.<br>
+          <b>🗑 Temizle:</b> Sahnedeki tüm blokları ve 2D alanlarını temizler.<br>
+          <b>📋 Kod Al:</b> Claude, BlokDiyar MBOX, THREE.Group ve JSON çıktısı üretir.
         </p>
       </div>
       <div class="help-card">
         <h3>🧊 3D Araçlar</h3>
         <p>
-          <b>➕ Ekle:</b> Hedef yüzeye seçili renkte voxel ekler ve 2D kaplamaya işler.<br>
+          <b>➕ Ekle:</b> Hedef yüzeye seçili renkte blok ekler ve 2D tuvalde kendine has bir alan açar.<br>
           <b>✖ Sil / Sil (2x):</b> Güvenlik için aynı hedefe <b>2 kez</b> basınca siler.<br>
-          <b>🎨 Boya:</b> Dokunduğun voxeli seçili renge boyar.<br>
-          <b>💧 Damlalık:</b> Voxeldeki rengi seçer.
+          <b>🎨 Boya:</b> Dokunduğun bloğu seçili renge boyar.<br>
+          <b>💧 Damlalık:</b> Bloktaki rengi seçer.
         </p>
       </div>
       <div class="help-card">
-        <h3>🖼 2D Kaplama (Minecraft Skin Mantığı)</h3>
+        <h3>🖼 Blok 2D Alanları (Minecraft Skin Mantığı)</h3>
         <p>
-          Eklenen bloklar <b>64×64</b> 2D resimde kendilerine ayrılan 2×2 piksel hücreye yerleşir.<br>
-          <b>🖌 Fırça / 🧽 Silgi / 🪣 Doldur / 💧 Al:</b> 2D resim üstünde doğrudan boyama yapar; yapılan boyama anında 3D voxele işlenir.<br>
-          <b>⬇ PNG İndir:</b> 64×64 kaplama resmini PNG olarak kaydeder.
+          Yalnızca eklediğin blokların <b>2D boyama alanları</b> ve <b>ince sınır çizgileri</b> 64×64 tuvalde görünür.<br>
+          Bir bloğun alanını 2D'de boyadığında doğrudan o 3D bloğa işlenir.<br>
+          <b>⬇ PNG İndir:</b> 64×64 2D kaplamayı PNG olarak indirir.
         </p>
       </div>
       <div class="help-card">
@@ -401,8 +400,11 @@
 <script>
 const GRID = 16;
 const ATLAS_SIZE = 64;
-const CELL_PX = 2; // 32x32 hücre -> 64x64 atlas (4096 voxel slotu)
-const ATLAS_COLS = ATLAS_SIZE / CELL_PX; // 32
+const SLOT_W = 4; // Her blok için 4x4 piksel özel 2D alan
+const SLOT_H = 4;
+const SLOTS_PER_ROW = Math.floor(ATLAS_SIZE / SLOT_W); // 16
+const MAX_SLOTS = SLOTS_PER_ROW * Math.floor(ATLAS_SIZE / SLOT_H); // 256 alan
+
 const PALETTE = [
   '#38bdf8', '#0284c7', '#1d4ed8', '#a855f7', '#ec4899', '#ef4444',
   '#f97316', '#f59e0b', '#eab308', '#22c55e', '#10b981', '#14b8a6',
@@ -464,7 +466,12 @@ const hoverWire = new THREE.LineSegments(
 hoverWire.visible = false;
 scene.add(hoverWire);
 
-// --- 2D Kaplama Atlası (64x64) ---
+// --- Blok -> 2D Alan Eşlemesi (Sadece eklenen bloklar yer alır) ---
+// blockMap: key -> { color: '#RRGGBB', rect: { x, y, w, h } }
+let blockMap = new Map();
+const keyOf = (x, y, z) => `${x},${y},${z}`;
+const inGrid = (x, y, z) => x >= 0 && x < GRID && y >= 0 && y < GRID && z >= 0 && z < GRID;
+
 const texCanvas = document.getElementById('tex2dCanvas');
 const texCtx = texCanvas.getContext('2d', { willReadFrequently: true });
 texCtx.imageSmoothingEnabled = false;
@@ -474,103 +481,86 @@ threeAtlasTex.magFilter = THREE.NearestFilter;
 threeAtlasTex.minFilter = THREE.NearestFilter;
 threeAtlasTex.generateMipmaps = false;
 
-const keyOf = (x, y, z) => `${x},${y},${z}`;
-const inGrid = (x, y, z) => x >= 0 && x < GRID && y >= 0 && y < GRID && z >= 0 && z < GRID;
-
-// Her (x, y, z) hücresi 64x64 atlas üzerinde sabit bir 2x2 piksel bloğa karşılık gelir
-function atlasSlot(x, y, z) {
-  const idx = x + z * GRID + y * GRID * GRID;
-  const col = idx % ATLAS_COLS;
-  const row = Math.floor(idx / ATLAS_COLS);
-  return { px: col * CELL_PX, py: row * CELL_PX };
+function allocateSlotRect(index) {
+  const safeIdx = index % MAX_SLOTS;
+  const col = safeIdx % SLOTS_PER_ROW;
+  const row = Math.floor(safeIdx / SLOTS_PER_ROW);
+  return { x: col * SLOT_W, y: row * SLOT_H, w: SLOT_W, h: SLOT_H };
 }
 
-function coordFromAtlas(px, py) {
-  const col = Math.floor(px / CELL_PX);
-  const row = Math.floor(py / CELL_PX);
-  const idx = row * ATLAS_COLS + col;
-  const y = Math.floor(idx / (GRID * GRID));
-  const rem = idx % (GRID * GRID);
-  const z = Math.floor(rem / GRID);
-  const x = rem % GRID;
-  return { x, y, z };
+function addBlockEntry(x, y, z, hex) {
+  const k = keyOf(x, y, z);
+  const h = hex.toUpperCase();
+  if (blockMap.has(k)) {
+    blockMap.get(k).color = h;
+    return;
+  }
+  const rect = allocateSlotRect(blockMap.size);
+  blockMap.set(k, { color: h, rect });
+}
+
+function removeBlockEntry(x, y, z) {
+  const k = keyOf(x, y, z);
+  if (!blockMap.has(k)) return;
+  blockMap.delete(k);
+  // Kalan blokların 2D alanlarını yeniden sırala ki arada boşluk kalmasın
+  let idx = 0;
+  blockMap.forEach(entry => {
+    entry.rect = allocateSlotRect(idx++);
+  });
+}
+
+function render2DBlockAreas() {
+  texCtx.clearRect(0, 0, ATLAS_SIZE, ATLAS_SIZE);
+  // Arka plan koyu zemin
+  texCtx.fillStyle = '#060a14';
+  texCtx.fillRect(0, 0, ATLAS_SIZE, ATLAS_SIZE);
+
+  // Yalnızca eklenmiş blokların alanlarını çiz
+  blockMap.forEach((entry, k) => {
+    const { x, y, w, h } = entry.rect;
+    // İç dolgu (1px kenar payı bırakarak ince çizgiyi netleştir)
+    texCtx.fillStyle = entry.color;
+    texCtx.fillRect(x, y, w, h);
+
+    // Bloğa ait ince sınır çizgisi
+    texCtx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+    texCtx.lineWidth = 0.5;
+    texCtx.strokeRect(x + 0.25, y + 0.25, w - 0.5, h - 0.5);
+  });
+
+  document.getElementById('slotCountLbl').textContent = `${blockMap.size} Alan`;
+  threeAtlasTex.needsUpdate = true;
+}
+
+function findBlockAt2D(px, py) {
+  for (const [k, entry] of blockMap.entries()) {
+    const { x, y, w, h } = entry.rect;
+    if (px >= x && px < x + w && py >= y && py < y + h) {
+      return { key: k, entry };
+    }
+  }
+  return null;
 }
 
 function rgbToHex(r, g, b) {
   return '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('').toUpperCase();
 }
 
-function writeVoxelToAtlas(x, y, z, hexOrNull) {
-  const { px, py } = atlasSlot(x, y, z);
-  if (!hexOrNull) {
-    texCtx.clearRect(px, py, CELL_PX, CELL_PX);
-  } else {
-    texCtx.fillStyle = hexOrNull.toLowerCase();
-    texCtx.fillRect(px, py, CELL_PX, CELL_PX);
-  }
-  threeAtlasTex.needsUpdate = true;
-}
-
-function syncAtlasFromVoxels() {
-  texCtx.clearRect(0, 0, ATLAS_SIZE, ATLAS_SIZE);
-  voxels.forEach((hex, k) => {
-    const [x, y, z] = k.split(',').map(Number);
-    writeVoxelToAtlas(x, y, z, hex);
-  });
-  threeAtlasTex.needsUpdate = true;
-}
-
-function syncVoxelsFromAtlas() {
-  const img = texCtx.getImageData(0, 0, ATLAS_SIZE, ATLAS_SIZE).data;
-  const next = new Map();
-  for (let row = 0; row < ATLAS_COLS; row++) {
-    for (let col = 0; col < ATLAS_COLS; col++) {
-      const px = col * CELL_PX;
-      const py = row * CELL_PX;
-      // Hücre içindeki ilk opak pikseli oku
-      let found = null;
-      for (let dy = 0; dy < CELL_PX && !found; dy++) {
-        for (let dx = 0; dx < CELL_PX && !found; dx++) {
-          const i = ((py + dy) * ATLAS_SIZE + (px + dx)) * 4;
-          if (img[i + 3] > 50) {
-            found = rgbToHex(img[i], img[i + 1], img[i + 2]);
-          }
-        }
-      }
-      if (found) {
-        const { x, y, z } = coordFromAtlas(px, py);
-        if (inGrid(x, y, z)) next.set(keyOf(x, y, z), found);
-      }
-    }
-  }
-  voxels = next;
-  threeAtlasTex.needsUpdate = true;
-  rebuildVoxels(false);
-}
-
-// --- Voxel Verisi ve Undo ---
-let voxels = new Map();
+// --- Undo Geçmişi ---
 let history = [];
+function serializeState() {
+  return JSON.stringify(Array.from(blockMap.entries()));
+}
 function pushHistory() {
-  history.push({
-    voxels: Array.from(voxels.entries()),
-    atlasUrl: texCanvas.toDataURL('image/png')
-  });
+  history.push(serializeState());
   if (history.length > 30) history.shift();
 }
 function undo() {
   if (!history.length) return showToast('Geri alınacak adım yok');
-  const snap = history.pop();
-  voxels = new Map(snap.voxels);
+  blockMap = new Map(JSON.parse(history.pop()));
   resetDeleteArm();
-  const im = new Image();
-  im.onload = () => {
-    texCtx.clearRect(0, 0, ATLAS_SIZE, ATLAS_SIZE);
-    texCtx.drawImage(im, 0, 0);
-    threeAtlasTex.needsUpdate = true;
-  };
-  im.src = snap.atlasUrl;
-  rebuildVoxels(false);
+  rebuildVoxels();
   showToast('Geri alındı');
 }
 
@@ -592,18 +582,18 @@ function getVoxelMat(hex) {
 let layerLimit = 16;
 let sliceOnly = false;
 
-function isVisibleVoxel(x, y, z) {
+function isVisibleVoxel(y) {
   if (sliceOnly) return y === Math.min(GRID - 1, layerLimit);
   return y < layerLimit;
 }
 
-function rebuildVoxels(reAtlas = true) {
+function rebuildVoxels() {
   while (voxelGroup.children.length) voxelGroup.remove(voxelGroup.children[0]);
   let visCount = 0;
-  voxels.forEach((hex, k) => {
+  blockMap.forEach((entry, k) => {
     const [x, y, z] = k.split(',').map(Number);
-    if (!isVisibleVoxel(x, y, z)) return;
-    const m = new THREE.Mesh(voxelBoxGeo, getVoxelMat(hex));
+    if (!isVisibleVoxel(y)) return;
+    const m = new THREE.Mesh(voxelBoxGeo, getVoxelMat(entry.color));
     m.position.set((x + 0.5) * UNIT, (y + 0.5) * UNIT, (z + 0.5) * UNIT);
     m.castShadow = true;
     m.receiveShadow = true;
@@ -611,13 +601,15 @@ function rebuildVoxels(reAtlas = true) {
     voxelGroup.add(m);
     visCount++;
   });
-  if (reAtlas) syncAtlasFromVoxels();
+
+  render2DBlockAreas();
+
   sliceMesh.visible = sliceOnly;
   if (sliceOnly) {
     sliceMesh.position.set(0.5, (Math.min(GRID - 1, layerLimit) + 0.5) * UNIT, 0.5);
   }
   const boxes = greedyMerge();
-  document.getElementById('stVoxels').textContent = `${visCount}/${voxels.size}`;
+  document.getElementById('stVoxels').textContent = `${visCount}/${blockMap.size}`;
   document.getElementById('stBoxes').textContent = boxes.length;
   updateAimTarget();
 }
@@ -627,22 +619,22 @@ function greedyMerge() {
   const visited = new Set();
   const out = [];
   const entries = [];
-  voxels.forEach((color, k) => {
+  blockMap.forEach((entry, k) => {
     const [x, y, z] = k.split(',').map(Number);
-    entries.push({ x, y, z, color: color.toLowerCase(), k });
+    entries.push({ x, y, z, color: entry.color.toLowerCase(), k });
   });
   entries.sort((a, b) => a.y - b.y || a.z - b.z || a.x - b.x);
 
   for (const e of entries) {
     if (visited.has(e.k)) continue;
     let x1 = e.x;
-    while (x1 + 1 < GRID && !visited.has(keyOf(x1 + 1, e.y, e.z)) && voxels.get(keyOf(x1 + 1, e.y, e.z))?.toLowerCase() === e.color) x1++;
+    while (x1 + 1 < GRID && !visited.has(keyOf(x1 + 1, e.y, e.z)) && blockMap.get(keyOf(x1 + 1, e.y, e.z))?.color.toLowerCase() === e.color) x1++;
     let z1 = e.z;
     while (z1 + 1 < GRID) {
       let ok = true;
       for (let xx = e.x; xx <= x1; xx++) {
         const kk = keyOf(xx, e.y, z1 + 1);
-        if (visited.has(kk) || voxels.get(kk)?.toLowerCase() !== e.color) { ok = false; break; }
+        if (visited.has(kk) || blockMap.get(kk)?.color.toLowerCase() !== e.color) { ok = false; break; }
       }
       if (!ok) break;
       z1++;
@@ -653,7 +645,7 @@ function greedyMerge() {
       for (let xx = e.x; xx <= x1 && ok; xx++) {
         for (let zz = e.z; zz <= z1; zz++) {
           const kk = keyOf(xx, y1 + 1, zz);
-          if (visited.has(kk) || voxels.get(kk)?.toLowerCase() !== e.color) { ok = false; break; }
+          if (visited.has(kk) || blockMap.get(kk)?.color.toLowerCase() !== e.color) { ok = false; break; }
         }
       }
       if (!ok) break;
@@ -678,10 +670,10 @@ function greedyMerge() {
 // --- Hazır Taslaklar ---
 function applyPreset(fn) {
   pushHistory();
-  voxels.clear();
+  blockMap.clear();
   resetDeleteArm();
   fn();
-  rebuildVoxels(true);
+  rebuildVoxels();
   showToast('Taslak yüklendi');
 }
 
@@ -689,34 +681,34 @@ document.getElementById('pShield').onclick = () => applyPreset(() => {
   for (let y = 2; y <= 14; y++) {
     for (let x = 3; x <= 12; x++) {
       if (y <= 3 && (x < 4 || x > 11)) continue;
-      voxels.set(keyOf(x, y, 8), '#9a7040');
-      if (x === 3 || x === 12 || y === 14 || y === 2) voxels.set(keyOf(x, y, 8), '#64748b');
+      addBlockEntry(x, y, 8, '#9a7040');
+      if (x === 3 || x === 12 || y === 14 || y === 2) addBlockEntry(x, y, 8, '#64748b');
     }
   }
-  for (let y = 6; y <= 10; y++) for (let x = 6; x <= 9; x++) voxels.set(keyOf(x, y, 8), '#e2e8f0');
+  for (let y = 6; y <= 10; y++) for (let x = 6; x <= 9; x++) addBlockEntry(x, y, 8, '#e2e8f0');
 });
 
 document.getElementById('pSlab').onclick = () => applyPreset(() => {
-  for (let y = 0; y < 8; y++) for (let x = 0; x < 16; x++) for (let z = 0; z < 16; z++) {
-    voxels.set(keyOf(x, y, z), '#94a3b8');
+  for (let y = 0; y < 4; y++) for (let x = 4; x < 12; x++) for (let z = 4; z < 12; z++) {
+    addBlockEntry(x, y, z, '#94a3b8');
   }
 });
 
 document.getElementById('pFence').onclick = () => applyPreset(() => {
-  for (let y = 0; y < 16; y++) for (let x = 6; x <= 9; x++) for (let z = 6; z <= 9; z++) {
-    voxels.set(keyOf(x, y, z), '#a16207');
+  for (let y = 0; y < 12; y++) for (let x = 7; x <= 8; x++) for (let z = 7; z <= 8; z++) {
+    addBlockEntry(x, y, z, '#a16207');
   }
-  for (const ry of [4, 11]) for (let y = ry; y < ry + 3; y++) for (let x = 0; x < 16; x++) for (let z = 7; z <= 8; z++) {
-    voxels.set(keyOf(x, y, z), '#ca8a04');
+  for (const ry of [3, 9]) for (let y = ry; y < ry + 2; y++) for (let x = 2; x < 14; x++) for (let z = 7; z <= 8; z++) {
+    addBlockEntry(x, y, z, '#ca8a04');
   }
 });
 
 document.getElementById('pCore').onclick = () => applyPreset(() => {
-  for (let y = 2; y <= 13; y++) {
-    const r = y < 8 ? Math.min(4, y - 1) : Math.min(4, 14 - y);
+  for (let y = 2; y <= 12; y++) {
+    const r = y < 7 ? Math.min(3, y - 1) : Math.min(3, 13 - y);
     for (let x = 8 - r; x <= 7 + r; x++) for (let z = 8 - r; z <= 7 + r; z++) {
-      if (Math.abs(x - 7.5) + Math.abs(z - 7.5) <= r + 1.2) {
-        voxels.set(keyOf(x, y, z), (x + y + z) % 2 === 0 ? '#38bdf8' : '#a855f7');
+      if (Math.abs(x - 7.5) + Math.abs(z - 7.5) <= r + 1.1) {
+        addBlockEntry(x, y, z, (x + y + z) % 2 === 0 ? '#38bdf8' : '#a855f7');
       }
     }
   }
@@ -767,7 +759,6 @@ function setTool(t) {
   updateAimTarget();
 }
 
-// Panel aç/kapa butonunda olay taşmasını kesip diğer butonlara basılmasını engeller
 btnTogglePanel.addEventListener('pointerdown', e => {
   e.stopPropagation();
 });
@@ -818,11 +809,11 @@ document.getElementById('tPick').onclick = () => setTool('pick');
 
 document.getElementById('btnUndo').onclick = undo;
 document.getElementById('btnClear').onclick = () => {
-  if (!voxels.size) return;
+  if (!blockMap.size) return;
   pushHistory();
-  voxels.clear();
+  blockMap.clear();
   resetDeleteArm();
-  rebuildVoxels(true);
+  rebuildVoxels();
   showToast('Sahne temizlendi');
 };
 
@@ -855,7 +846,7 @@ document.getElementById('hexInput').onchange = e => {
   setColor(v);
 };
 
-// --- 2D Kaplama Boyama (64x64) ---
+// --- Blok 2D Boyama Alanları ---
 let tex2dOpen = false;
 let texTool = 'brush'; // brush | erase | fill | pick
 let texDrawing = false;
@@ -864,7 +855,7 @@ document.getElementById('btnToggleTex2D').onclick = () => {
   tex2dOpen = !tex2dOpen;
   document.getElementById('tex2dWrap').classList.toggle('open', tex2dOpen);
   document.getElementById('btnToggleTex2D').classList.toggle('active', tex2dOpen);
-  document.getElementById('btnToggleTex2D').textContent = tex2dOpen ? '🖼 2D Kaplamayı Kapat' : '🖼 2D Kaplamayı Aç';
+  document.getElementById('btnToggleTex2D').textContent = tex2dOpen ? '🖼 2D Alanları Kapat' : '🖼 2D Alanları Aç';
 };
 
 function setTexTool(t) {
@@ -889,82 +880,41 @@ function texCoords(e) {
   };
 }
 
-function floodFillAtlas(sx, sy, fillHex) {
-  const img = texCtx.getImageData(0, 0, ATLAS_SIZE, ATLAS_SIZE);
-  const d = img.data;
-  const idx0 = (sy * ATLAS_SIZE + sx) * 4;
-  const tr = d[idx0], tg = d[idx0 + 1], tb = d[idx0 + 2], ta = d[idx0 + 3];
-  const nr = parseInt(fillHex.slice(1, 3), 16);
-  const ng = parseInt(fillHex.slice(3, 5), 16);
-  const nb = parseInt(fillHex.slice(5, 7), 16);
-  if (tr === nr && tg === ng && tb === nb && ta === 255) return;
-
-  const stack = [[sx, sy]];
-  const seen = new Set();
-  while (stack.length) {
-    const [x, y] = stack.pop();
-    if (x < 0 || x >= ATLAS_SIZE || y < 0 || y >= ATLAS_SIZE) continue;
-    const k = `${x},${y}`;
-    if (seen.has(k)) continue;
-    seen.add(k);
-    const i = (y * ATLAS_SIZE + x) * 4;
-    if (d[i] !== tr || d[i + 1] !== tg || d[i + 2] !== tb || d[i + 3] !== ta) continue;
-    d[i] = nr; d[i + 1] = ng; d[i + 2] = nb; d[i + 3] = 255;
-    stack.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
-  }
-  texCtx.putImageData(img, 0, 0);
-}
-
-function paintCellOnAtlas(px, py, mode, hex) {
-  const gx = Math.floor(px / CELL_PX) * CELL_PX;
-  const gy = Math.floor(py / CELL_PX) * CELL_PX;
-  const { x, y, z } = coordFromAtlas(gx, gy);
-  const k = keyOf(x, y, z);
-
-  if (mode === 'erase') {
-    texCtx.clearRect(gx, gy, CELL_PX, CELL_PX);
-    if (inGrid(x, y, z)) voxels.delete(k);
-    return;
-  }
-  texCtx.fillStyle = hex;
-  texCtx.fillRect(gx, gy, CELL_PX, CELL_PX);
-  if (inGrid(x, y, z)) voxels.set(k, hex);
-}
-
 function applyTexAt(e) {
   const { x, y } = texCoords(e);
+  const target = findBlockAt2D(x, y);
+  if (!target) return;
+
   if (texTool === 'pick') {
-    const px = texCtx.getImageData(x, y, 1, 1).data;
-    if (px[3] > 20) {
-      setColor(rgbToHex(px[0], px[1], px[2]));
-      setTexTool('brush');
-      showToast('Kaplamadan renk alındı');
-    } else {
-      showToast('Bu alanda blok yok');
-    }
+    setColor(target.entry.color);
+    setTexTool('brush');
+    showToast(`Blok rengi alındı: ${target.entry.color}`);
     return;
   }
-  if (texTool === 'fill') {
-    pushHistory();
-    floodFillAtlas(x, y, curColor);
-    syncVoxelsFromAtlas();
-    showToast('2D kaplama boyandı ve 3D işlendi');
+
+  if (texTool === 'erase') {
+    const [bx, by, bz] = target.key.split(',').map(Number);
+    removeBlockEntry(bx, by, bz);
+    rebuildVoxels();
     return;
   }
-  paintCellOnAtlas(x, y, texTool === 'erase' ? 'erase' : 'brush', curColor);
-  threeAtlasTex.needsUpdate = true;
-  rebuildVoxels(false);
+
+  // Fırça veya doldur: ilgili bloğun 2D alanını ve 3D bloğunu seçili renge boyar
+  target.entry.color = curColor;
+  rebuildVoxels();
 }
 
 texCanvas.addEventListener('pointerdown', e => {
   e.stopPropagation();
+  const { x, y } = texCoords(e);
+  if (!findBlockAt2D(x, y)) return showToast('Yalnızca eklenmiş blok alanlarını boyayabilirsin');
   pushHistory();
   texCanvas.setPointerCapture(e.pointerId);
   texDrawing = true;
   applyTexAt(e);
 });
 texCanvas.addEventListener('pointermove', e => {
-  if (!texDrawing || texTool === 'fill' || texTool === 'pick') return;
+  if (!texDrawing || texTool === 'pick') return;
   e.stopPropagation();
   applyTexAt(e);
 });
@@ -973,19 +923,23 @@ texCanvas.addEventListener('pointerup', e => {
   texDrawing = false;
 });
 
-document.getElementById('texSync3D').onclick = () => {
+document.getElementById('texResetOrder').onclick = () => {
   pushHistory();
-  syncVoxelsFromAtlas();
-  showToast('2D kaplama 3D modele işlendi');
+  let idx = 0;
+  blockMap.forEach(entry => {
+    entry.rect = allocateSlotRect(idx++);
+  });
+  render2DBlockAreas();
+  showToast('2D blok alanları düzenli hizalandı');
 };
 
 document.getElementById('texPng').onclick = () => {
-  const rawName = (document.getElementById('partName').value || 'kaplama_64x64').trim().replace(/[^a-zA-Z0-9_]/g, '_') || 'kaplama_64x64';
+  const rawName = (document.getElementById('partName').value || 'blok_alanlari').trim().replace(/[^a-zA-Z0-9_]/g, '_') || 'blok_alanlari';
   const link = document.createElement('a');
   link.download = `${rawName}_64x64.png`;
   link.href = texCanvas.toDataURL('image/png');
   link.click();
-  showToast('64×64 PNG kaplama indirildi');
+  showToast('64×64 PNG indirildi');
 };
 
 // --- Katman & Görünüm Ayarları ---
@@ -993,7 +947,7 @@ document.getElementById('layerSlider').oninput = e => {
   layerLimit = Number(e.target.value);
   document.getElementById('layerLbl').textContent = layerLimit >= GRID ? 'Tümü' : `0..${layerLimit - 1}`;
   resetDeleteArm();
-  rebuildVoxels(false);
+  rebuildVoxels();
 };
 document.getElementById('chkSliceOnly').onchange = e => {
   sliceOnly = e.target.checked;
@@ -1003,7 +957,7 @@ document.getElementById('chkSliceOnly').onchange = e => {
     document.getElementById('layerLbl').textContent = 'Katman 7';
   }
   resetDeleteArm();
-  rebuildVoxels(false);
+  rebuildVoxels();
 };
 document.getElementById('chkRefBox').onchange = e => { refBox.visible = e.target.checked; };
 document.getElementById('chkGrid').onchange = e => { gridHelper.visible = e.target.checked; };
@@ -1042,7 +996,7 @@ function pickCell(clientX, clientY) {
     const { x, y, z } = h.object.userData;
     const n = h.face ? h.face.normal : new THREE.Vector3(0, 1, 0);
     return {
-      hit: { x, y, z, color: voxels.get(keyOf(x, y, z)) },
+      hit: { x, y, z, color: blockMap.get(keyOf(x, y, z))?.color },
       adj: { x: x + Math.round(n.x), y: y + Math.round(n.y), z: z + Math.round(n.z) }
     };
   }
@@ -1091,11 +1045,11 @@ function updateAimTarget() {
 
 function handleDeletePress() {
   if (!currentTargetCell || !currentTargetCell.hit) {
-    return showToast('Önce silinecek voxelin üzerine gel');
+    return showToast('Önce silinecek bloğun üzerine gel');
   }
   const { x, y, z } = currentTargetCell.hit;
   const k = keyOf(x, y, z);
-  if (!voxels.has(k)) {
+  if (!blockMap.has(k)) {
     resetDeleteArm();
     return showToast('Hedef boş');
   }
@@ -1111,11 +1065,10 @@ function handleDeletePress() {
     return;
   }
   pushHistory();
-  voxels.delete(k);
-  writeVoxelToAtlas(x, y, z, null);
+  removeBlockEntry(x, y, z);
   resetDeleteArm();
-  rebuildVoxels(false);
-  showToast('Voxel silindi ve 2D kaplamadan çıkarıldı');
+  rebuildVoxels();
+  showToast('Blok silindi ve 2D alanı kaldırıldı');
 }
 
 function applyToolAt(clientX, clientY, fromAimBtn = false) {
@@ -1123,7 +1076,7 @@ function applyToolAt(clientX, clientY, fromAimBtn = false) {
   if (!currentTargetCell) return;
 
   if (tool === 'del') {
-    if (!currentTargetCell.hit) return showToast('Silmek için bir voxelin üstüne gel');
+    if (!currentTargetCell.hit) return showToast('Silmek için bir bloğun üstüne gel');
     if (fromAimBtn) {
       handleDeletePress();
       return;
@@ -1141,36 +1094,33 @@ function applyToolAt(clientX, clientY, fromAimBtn = false) {
       return;
     }
     pushHistory();
-    voxels.delete(k);
-    writeVoxelToAtlas(x, y, z, null);
+    removeBlockEntry(x, y, z);
     resetDeleteArm();
-    rebuildVoxels(false);
-    showToast('Voxel silindi');
+    rebuildVoxels();
+    showToast('Blok silindi');
     return;
   }
 
   if (tool === 'pick' && currentTargetCell.hit) {
     setColor(currentTargetCell.hit.color);
     setTool('add');
-    showToast(`Renk alındı: ${currentTargetCell.hit.color.toUpperCase()}`);
+    showToast(`Renk alındı: ${currentTargetCell.hit.color}`);
     return;
   }
   if (tool === 'paint' && currentTargetCell.hit) {
     pushHistory();
     const { x, y, z } = currentTargetCell.hit;
-    voxels.set(keyOf(x, y, z), curColor);
-    writeVoxelToAtlas(x, y, z, curColor);
-    rebuildVoxels(false);
+    addBlockEntry(x, y, z, curColor);
+    rebuildVoxels();
     return;
   }
   if (tool === 'add' && currentTargetCell.adj) {
     const { x, y, z } = currentTargetCell.adj;
     const k = keyOf(x, y, z);
-    if (voxels.get(k)?.toLowerCase() === curColor.toLowerCase()) return;
+    if (blockMap.has(k)) return;
     pushHistory();
-    voxels.set(k, curColor);
-    writeVoxelToAtlas(x, y, z, curColor);
-    rebuildVoxels(false);
+    addBlockEntry(x, y, z, curColor);
+    rebuildVoxels();
   }
 }
 
@@ -1292,16 +1242,16 @@ function buildOutput() {
 
   const jsonObj = {
     name: rawName, target: targetFile, grid: GRID, atlas: ATLAS_SIZE,
-    voxelCount: voxels.size, boxCount: boxes.length, boxes
+    voxelCount: blockMap.size, boxCount: boxes.length, boxes
   };
   const jsonCode = JSON.stringify(jsonObj, null, 2);
 
   const claudeCode = `BlokDiyar projesinde "${targetFile}" dosyası için "${rawName}" görünüm ve renk tasarımını uygulayalım.\n` +
-    `Toplam ${voxels.size} voxel, birleştirilmiş ${boxes.length} kutu (0..1 normalize koordinat, +X sağ, +Y yukarı, +Z ön):\n\n` +
+    `Toplam ${blockMap.size} blok, birleştirilmiş ${boxes.length} kutu (0..1 normalize koordinat, +X sağ, +Y yukarı, +Z ön):\n\n` +
     `${mboxCode}\n\n` +
     `İstenen davranış: Bu parça ve renkleri sahneye/modele düzgün ölçekle ve hizala.`;
 
-  outSummary.textContent = `${voxels.size} voxel → ${boxes.length} optimize kutu • 64×64 kaplama senkron`;
+  outSummary.textContent = `${blockMap.size} blok (${blockMap.size} 2D alan) → ${boxes.length} optimize kutu`;
   if (activeTab === 'mbox') outCode.value = mboxCode;
   else if (activeTab === 'three') outCode.value = threeCode;
   else if (activeTab === 'json') outCode.value = jsonCode;
