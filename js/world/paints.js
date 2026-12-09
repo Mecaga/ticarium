@@ -4,8 +4,6 @@ import { wlHook, get, CANVAS, isLoaded, faceAt } from './world.js';
 // Kırılan tuvallerin çizimleri (son kırılan ilk yerleştirilir)
 export const stack = [];
 
-const FRONT = [[0, -1], [1, 0], [0, 1], [-1, 0]];   // f yönünde oyuncuya bakan yüz
-
 let group = null, light = 1, acc = 0;
 const items = new Map();   // 'x_y_z' -> { mesh, mat, data, miss, f }
 const keyOf = (x, y, z) => x + '_' + y + '_' + z;
@@ -14,10 +12,10 @@ function placePlane(p, x, y, z) {
   const f = faceAt(x, y, z) & 3;
   if (p.f === f) return;
   p.f = f;
-  // levha, f'nin tersindeki kenara yapışık: ön yüz f yönüne bakar
-  const bx = -FRONT[f][0], bz = -FRONT[f][1];
-  p.mesh.position.set(x + 0.5 + bx * 0.43, y + 0.5, z + 0.5 + bz * 0.43);
-  p.mesh.rotation.y = [Math.PI, -Math.PI / 2, 0, Math.PI / 2][f];
+  const dx = [0, 1, 0, -1][f], dz = [-1, 0, 1, 0][f];
+  // levhanın ön yüzü (oyuncu tarafı) kenardan 0.1 içeride + 0.003
+  p.mesh.position.set(x + 0.5 - dx * 0.4 + dx * 0.003, y + 0.5, z + 0.5 - dz * 0.4 + dz * 0.003);
+  p.mesh.rotation.y = [0, -Math.PI / 2, Math.PI, Math.PI / 2][f];
 }
 
 export function initPaints(scene) {
