@@ -16,6 +16,7 @@ document.head.appendChild(st);
 let S = 64;
 const COLORS = ['#000000', '#ffffff', '#e53935', '#fb8c00', '#fdd835', '#43a047', '#1e88e5', '#8e24aa', '#8d6e63', '#ec407a', '#26c6da', '#9e9e9e'];
 let el = null, cv = null, cx = null, open = false, color = '#000000', size = 2, tool = 'brush', cb = null, down = false, last = null, hist = [];
+let shape = null, fillOn = false, sp = null;
 export const isDrawOpen = () => open;
 
 function snap() { hist.push(cx.getImageData(0, 0, S, S)); if (hist.length > 20) hist.shift(); }
@@ -53,7 +54,21 @@ function fill(x, y) {
   cx.putImageData(img, 0, 0);
 }
 function clear() { cx.fillStyle = '#ffffff'; cx.fillRect(0, 0, S, S); }
-function close() { open = false; el.style.display = 'none'; cb = null; down = false; }
+function close() { open = false; el.style.display = 'none'; cb = null; down = false; sp = null; }
+
+function drawShape(a, b) {
+  const x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]), w = Math.abs(b[0] - a[0]) + 1, h = Math.abs(b[1] - a[1]) + 1;
+  const cxm = x + w / 2, cym = y + h / 2;
+  cx.fillStyle = cx.strokeStyle = color; cx.lineWidth = size; cx.beginPath();
+  if (shape === 'kare') cx.rect(x, y, w, h);
+  else if (shape === 'daire') cx.ellipse(cxm, cym, w / 2, h / 2, 0, 0, 7);
+  else if (shape === 'ucgen') { cx.moveTo(cxm, y); cx.lineTo(x + w, y + h); cx.lineTo(x, y + h); cx.closePath(); }
+  else if (shape === 'cizgi') { cx.moveTo(a[0], a[1]); cx.lineTo(b[0], b[1]); }
+  else if (shape === 'ok') { cx.moveTo(a[0], a[1]); cx.lineTo(b[0], b[1]); const an = Math.atan2(b[1] - a[1], b[0] - a[0]); for (const s of [-0.5, 0.5]) { cx.moveTo(b[0], b[1]); cx.lineTo(b[0] - Math.cos(an + s) * 6, b[1] - Math.sin(an + s) * 6); } }
+  else if (shape === 'yildiz') { for (let i = 0; i < 10; i++) { const r = i % 2 ? Math.min(w, h) / 4 : Math.min(w, h) / 2, t = -Math.PI / 2 + i * Math.PI / 5; cx[i ? 'lineTo' : 'moveTo'](cxm + Math.cos(t) * r, cym + Math.sin(t) * r); } cx.closePath(); }
+  else if (shape === 'kalp') { cx.moveTo(cxm, y + h); cx.bezierCurveTo(x - w / 4, cym, x + w / 4, y - h / 4, cxm, y + h / 4); cx.bezierCurveTo(x + w * 0.75, y - h / 4, x + w * 1.25, cym, cxm, y + h); }
+  fillOn ? cx.fill() : cx.stroke();
+}
 
 function refresh() {
   el.querySelectorAll('#drawTools button').forEach(b => {
@@ -69,6 +84,7 @@ function build() {
   el.id = 'drawPanel';
   el.innerHTML = '<div id="drawBox"><canvas id="drawCv" width="64" height="64"></canvas><div id="drawCols"></div><div id="drawTools">' +
     '<button data-a="brush">🖌 Fırça</button><button data-a="erase">🧽 Silgi</button><button data-a="fill">🪣 Doldur</button>' +
+    '<button data-a="shape">🔷 Şekil</button><button data-a="text">🔤 Yazı</button>' +
     '<button data-a="undo">↩ Geri al</button><button data-a="size">Kalınlık: 2</button><button data-a="clear">Temizle</button>' +
     '<button data-a="save" style="background:#2e7d32">✔ Kaydet ve çık</button>' +
     '<button data-a="cancel" style="background:#b3261e">✖ İptal</button></div></div>';
@@ -90,6 +106,16 @@ function build() {
     if (!b) return;
     const a = b.dataset.a;
     if (a === 'brush' || a === 'erase' || a === 'fill') tool = a;
+    else if (a === 'shape') {
+      const k = prompt('Şekil: kare, daire, ucgen, cizgi, ok, yildiz, kalp\n(sonuna * = dolu)', 'kare*');
+      if (k) { shape = k.replace('*', '').trim(); fillOn = k.includes('*'); tool = 'shape'; }
+    } else if (a === 'text') {
+      const t = prompt('Yazı:', ''); if (!t) return;
+      const sz = +prompt('Boyut (8-' + Math.round(S / 2) + '):', String(Math.round(S / 6))) || 12;
+      const b = confirm('Kalın olsun mu?');
+      snap(); cx.fillStyle = color; cx.textBaseline = 'top';
+      cx.font = (b ? 'bold ' : '') + sz + 'px sans-serif'; cx.fillText(t, Math.round(S / 10), Math.round(S / 2 - sz / 2));
+    }
     else if (a === 'undo') undo();
     else if (a === 'size') size = size === 1 ? 2 : size === 2 ? 4 : 1;
     else if (a === 'clear') { snap(); clear(); }
@@ -100,6 +126,7 @@ function build() {
   cv.addEventListener('pointerdown', e => {
     e.preventDefault();
     cv.setPointerCapture(e.pointerId);
+    if (tool === 'shape') { sp = pt(e); return; }
     const p = pt(e);
     snap();
     if (tool === 'fill') { fill(p[0], p[1]); return; }
@@ -112,7 +139,10 @@ function build() {
     line(last, p);
     last = p;
   });
-  const up = () => { down = false; };
+  const up = e => {
+    if (tool === 'shape' && sp) { snap(); drawShape(sp, pt(e)); sp = null; }
+    down = false;
+  };
   cv.addEventListener('pointerup', up);
   cv.addEventListener('pointercancel', up);
 }
@@ -123,7 +153,7 @@ export function openDraw(initial, onSave, newSize) {
   S = newSize || 64;
   cv.width = cv.height = S;
   cx.imageSmoothingEnabled = false;
-  cb = onSave; tool = 'brush'; down = false;
+  cb = onSave; tool = 'brush'; down = false; sp = null;
   clear();
   hist = [];
   open = true;
