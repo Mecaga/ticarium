@@ -34,7 +34,7 @@ const group = new THREE.Group();
 function scheduleRebuild() {
   if (dirty) return;
   dirty = true;
-  setTimeout(() => { dirty = false; rebuild(); }, 60);
+  setTimeout(() => { dirty = false; rebuild(); }, 20);
 }
 
 function flushBlocks() {
@@ -254,7 +254,7 @@ export function startOnline(sc, roomCode, opts = {}) {
     recomputeSim();
   }));
 
-  timer = setInterval(sendPos, 100);
+  timer = setInterval(sendPos, 50);
 }
 
 function sendPos() {
@@ -282,7 +282,7 @@ function sendPos() {
 export function sendBlock(x, y, z, t) {
   if (!code) return;
   outB[x + '_' + y + '_' + z] = t;
-  if (!outT) outT = setTimeout(flushBlocks, 120);
+  if (!outT) outT = setTimeout(flushBlocks, 40);
 }
 
 export function sendPaint(k, data) {
@@ -364,7 +364,7 @@ export function sendMobHit(id, d, fx, fz) {
 }
 
 export function updateOthers(dt) {
-  const k = Math.min(1, dt * 10), now = performance.now();
+  const k = Math.min(1, dt * 18), now = performance.now();
   for (const id in others) {
     const o = others[id];
     if (!o.init) continue;
