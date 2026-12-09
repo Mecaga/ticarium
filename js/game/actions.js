@@ -18,6 +18,7 @@ import { sfx } from '../core/sound.js';
 import { food, eat } from '../entities/hunger.js';
 import { findMob, hurtMob, mobKind, dyeMob } from '../entities/mobs.js';
 import { getPaint, setPaint, removePaint, stack } from '../world/paints.js';
+import { findGroup, openBig } from './bigcanvas.js';
 import { openDraw, isDrawOpen } from '../ui/draw.js';
 import { dropItems } from '../entities/items.js';
 import { isCreative } from './creative.js';
@@ -336,6 +337,8 @@ function pour(item) {
 
 function useCanvas() {
   if (target && get(target[0], target[1], target[2]) === CANVAS) {
+    const g = findGroup(target[0], target[1], target[2]);
+    if (g) return openBig(g);
     const [x, y, z] = target;
     return openDraw(getPaint(x, y, z), data => {
       setPaint(x, y, z, data);
