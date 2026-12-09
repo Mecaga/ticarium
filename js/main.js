@@ -217,7 +217,7 @@ function loop(now) {
 
   const frozen = isMarketOpen() || isMenuOpen() || isBagOpen() || panelOpen() || isChatOpen() || panelsOpen() || isDead() || (!!room && !ready);
   updatePlayer(dt, frozen);
-  if (!frozen && P.y < -15) { if (hp.god) toSpawn(); else killNow({ void: true }); }
+  if (!frozen && P.y < -40) { if (hp.god) toSpawn(); else killNow({ void: true }); }
   if (room) {
     const moved = Math.hypot(P.x - lx, P.z - lz) / Math.max(dt, 0.001) > 0.5;
     tickHealth(dt, canRegen());
@@ -247,7 +247,7 @@ function loop(now) {
 requestAnimationFrame(loop);
 
 document.addEventListener('touchmove', e => {
-  if (!e.target.closest('#menu,#bagBox,#chBox,#furnBox,#panel,#setBox,#plBox,#cpSheet,#anB,#chatHist')) e.preventDefault();
+  if (!e.target.closest('#menu,#bagBox,#chBox,#furnBox,#panel,#setBox,#plBox,#cpSheet,#anB,#chatHist,#drawBox')) e.preventDefault();
 }, { passive: false });
 
 window.P = P; window.eco = eco; window.G = G;
