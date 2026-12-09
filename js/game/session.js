@@ -1,4 +1,4 @@
-// js/game/session.js
+// DOSYA: js/game/session.js
 
 import { generate, rebuild, set, SAPLING } from '../world/world.js';
 import { resetEco, eco } from './economy.js';
@@ -18,7 +18,7 @@ import { trackSapling, clearSaplings } from './actions.js';
 import { addChat, clearChat } from '../ui/chat.js';
 import { setSimulate, revalidate } from '../world/fluids.js';
 import { setPaint, clearPaints, stack } from '../world/paints.js';
-import { savedMode, setCreative } from './creative.js';
+import { savedMode, setCreative, reapplyMode, isCreative } from './creative.js';
 import { resetVitals } from '../entities/vitals.js';
 import { askChoice } from '../ui/dialog.js';
 
@@ -33,7 +33,8 @@ saveHooks.onDelete = async () => {
 function restoreSavedMode() {
   const m = savedMode();
   if (m === '1' || m === 'creative') {
-    setCreative(true);
+    if (isCreative()) reapplyMode();
+    else setCreative(true);
   }
 }
 
