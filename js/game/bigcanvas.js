@@ -1,14 +1,14 @@
+// DOSYA: js/game/bigcanvas.js
 import { get, CANVAS, faceAt } from '../world/world.js';
 import { getPaint, setPaint } from '../world/paints.js';
 import { openDraw } from '../ui/draw.js';
 import { recordPaint } from './progress.js';
 
-// Aynı düzlemdeki bitişik tuvallerden n×n dolu kare bul (n = 3 sonra 2). Yoksa null.
+// Aynı düzlemdeki bitişik tuvallerden n×n dolu kare bul (n = 5..2). Yoksa null.
 export function findGroup(x, y, z) {
   const f = faceAt(x, y, z) & 3, ax = (f & 1) ? [0, 0, 1] : [1, 0, 0];   // yatay eksen
-  const is = (a, b) => get(a, b, 0) === 0 ? false : false;
   const ok = (px, py, pz) => (get(px, py, pz) === CANVAS) && ((faceAt(px, py, pz) & 3) === f);
-  for (const n of [3, 2]) {
+  for (const n of [5, 4, 3, 2]) {
     for (let oy = -(n - 1); oy <= 0; oy++) for (let oh = -(n - 1); oh <= 0; oh++) {
       let all = true; const cells = [];
       for (let r = 0; r < n && all; r++) for (let c = 0; c < n; c++) {
@@ -34,8 +34,9 @@ export function openBig(g) {
       const im = new Image();
       im.onload = () => {
         for (const [px, py, pz, r, c] of g.cells) {
+          const cc = (g.f === 0 || g.f === 3) ? n - 1 - c : c;
           const t = document.createElement('canvas'); t.width = t.height = S;
-          t.getContext('2d').drawImage(im, c * S, (n - 1 - r) * S, S, S, 0, 0, S, S);
+          t.getContext('2d').drawImage(im, cc * S, (n - 1 - r) * S, S, S, 0, 0, S, S);
           const d = t.toDataURL('image/png');
           setPaint(px, py, pz, d); recordPaint(px, py, pz, d);
         }
@@ -44,10 +45,11 @@ export function openBig(g) {
     }, W);
   };
   for (const [px, py, pz, r, c] of g.cells) {
+    const cc = (g.f === 0 || g.f === 3) ? n - 1 - c : c;
     const d = getPaint(px, py, pz);
     if (!d) { if (--pending === 0) done(); continue; }
     const im = new Image();
-    im.onload = () => { c2.drawImage(im, c * S, (n - 1 - r) * S, S, S); if (--pending === 0) done(); };
+    im.onload = () => { c2.drawImage(im, cc * S, (n - 1 - r) * S, S, S); if (--pending === 0) done(); };
     im.src = d;
   }
 }
