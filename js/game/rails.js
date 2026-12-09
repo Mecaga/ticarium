@@ -1,3 +1,4 @@
+// DOSYA: js/game/rails.js
 import { N } from '../world/idtable.js';
 import { TYPES, CATS, BOXES, MBOX, get, set, rebuild, prev, target, solid, isLoaded, TALL, variantHook } from '../world/world.js';
 import { FACE_TILES, tileOf, addFlat } from '../world/textures.js';
@@ -23,8 +24,8 @@ const SHAPE_OPEN = [[0, 2], [1, 3], [0, 1], [0, 3], [2, 1], [2, 3]];   // 0 düz
 const SHAPE_VAR = [159, 162, 163, 167, 168, 169];                      // görünüm numaraları
 const SHAPE_TEX = ['railNS', 'railEW', 'railNE', 'railNW', 'railSE', 'railSW'];
 const RAIL_BOX = [0, 0, 0, 1, 0.1, 1];
-const CART_BOX = [0.1, 0, 0.1, 0.9, 0.5, 0.9];   // seçim ve çarpışma kutusu (kasa, ray altı dahil)
-const CART_FLOOR = 0.22;                          // binenin ayağı: kasa tabanının üstü
+const CART_BOX = [0.1, 0, 0.1, 0.9, 0.56, 0.9];  // seçim ve çarpışma kutusu (kasa, ray altı dahil)
+const CART_FLOOR = 0.3;                           // binenin ayağı: kasa tabanının üstü
 const CART_SEAT = 0.8;                            // binince kamera yüksekliği
 const SPEED = 3.5;                                // hücre / saniye
 
@@ -34,14 +35,14 @@ const tex = n => { const t = tileOf(n); return t === undefined ? tileOf('stone')
 SHAPE_VAR.forEach((id, i) => { const t = tex(SHAPE_TEX[i]); FACE_TILES[id] = [t, t, t]; BOXES[id] = RAIL_BOX; });
 BOXES[RAY] = BOXES[RAY_X] = RAIL_BOX;
 
-// Vagon: açık kasa. Taban rayın 0.04 üstünde yüzer, ray altta görünür kalır.
+// Vagon: açık kasa. Taban rayın üstünde durur, ray altta görünür kalır.
 const CF = [tex('railCartTop'), tex('railCartSide'), tex('railCartSide')];
 const CART_PARTS = [
-  [[0.1, 0.14, 0.1, 0.9, 0.22, 0.9], CF],   // taban
-  [[0.1, 0.14, 0.1, 0.9, 0.5, 0.2], CF],    // kuzey duvar
-  [[0.1, 0.14, 0.8, 0.9, 0.5, 0.9], CF],    // güney duvar
-  [[0.1, 0.14, 0.2, 0.2, 0.5, 0.8], CF],    // batı duvar
-  [[0.8, 0.14, 0.2, 0.9, 0.5, 0.8], CF]     // doğu duvar
+  [[0.1, 0.2, 0.1, 0.9, 0.28, 0.9], CF],   // taban
+  [[0.1, 0.2, 0.1, 0.9, 0.56, 0.2], CF],   // kuzey duvar
+  [[0.1, 0.2, 0.8, 0.9, 0.56, 0.9], CF],   // güney duvar
+  [[0.1, 0.2, 0.2, 0.2, 0.56, 0.8], CF],   // batı duvar
+  [[0.8, 0.2, 0.2, 0.9, 0.56, 0.8], CF]    // doğu duvar
 ];
 BOXES[CART_Z] = BOXES[CART_X] = CART_BOX;
 FACE_TILES[CART_Z] = FACE_TILES[CART_X] = CF;
