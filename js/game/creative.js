@@ -39,6 +39,16 @@ export function setCreative(on) {
   refreshPanels();
 }
 
+// Kayıt yüklendikten sonra: yüklenen çanta gerçek çantadır, GM1 ise onu sakla ve sahte 64'leri tekrar yaz
+export function reapplyMode() {
+  if (!mode.creative) return;
+  mode.saved = Object.assign({}, eco.inv);
+  mode.dur = JSON.parse(JSON.stringify(eco.dur || {}));
+  for (const t in TYPES) eco.inv[t] = 64;
+  hp.god = true;
+  drawHud();
+}
+
 export const survivalInv = () => (mode.creative && mode.saved ? mode.saved : eco.inv);
 
 // Mod KORUNUR: yalnızca bellekteki durum sıfırlanır, kayıtlı mod değişmez
