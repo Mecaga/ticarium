@@ -1,4 +1,4 @@
-// js/world/gen/normal.js — Plan Adım 2: Mağara Üretimi (Tüneller ve Odalar)
+// DOSYA: js/world/gen/normal.js
 import { N } from '../idtable.js';
 import { hash } from '../textures.js';
 import { BEDROCK, OBSIDIAN, LAVA, WATER, TALL } from '../defs.js';
@@ -7,19 +7,36 @@ export function genNormal(c, X) {
   const { b, put, trees, x0, z0, CW, H, YMIN, YO, SEA, SNOW_H, seed, heightAt, oreAt, ruinAt, ruinCells, treeAt, treeCells, flowerAt, grassAt } = X;
   const hs = new Int16Array(CW * CW);
   const I = (x, y, z) => ((y + YO) * CW + z) * CW + x;
+
+  // Çok katlı mağara: (y >> 4) ile 16 blokluk katlarda tünel genişliği değişir
   const cave = (x, y, z) => {
-    const a = hash((x >> 2) + y * 3, (z >> 2) - y, seed + 101), b2 = hash((x >> 3) - y, (z >> 3) + y * 2, seed + 102);
-    const tube = Math.abs(a - 0.5) < 0.07 && Math.abs(b2 - 0.5) < 0.16;      // ince tüneller
-    const room = hash((x >> 3) * 5 + (y >> 2), (z >> 3) * 3, seed + 103) < 0.05 && hash(x + y, z, seed + 104) < 0.85;  // geniş odalar
+    const a = hash((x >> 2) * 3 + (y >> 2), (z >> 2) * 5 - (y >> 3), seed + 101);
+    const b2 = hash((x >> 3) - (y >> 2), (z >> 3) + (y >> 3) * 2, seed + 102);
+    const wide = ((y >> 4) & 1) ? 0.1 : 0.06;
+    const tube = Math.abs(a - 0.5) < wide && Math.abs(b2 - 0.5) < 0.2;
+    const room = hash((x >> 3) * 5 + (y >> 3), (z >> 3) * 3, seed + 103) < 0.04 && hash(x + y, z, seed + 104) < 0.9;
     return tube || room;
   };
+
+  // Mineshaft: 48'lik hücre başına x ekseninde 3 genişlikte tünel (sy..sy+2)
+  const shaft = (x, y, z) => {
+    const cx = Math.floor(x / 48), cz = Math.floor(z / 48);
+    if (hash(cx, cz, seed + 110) > 0.35) return 0;
+    const sy = YMIN + 12 + Math.floor(hash(cx, cz, seed + 111) * 50);
+    const sz = cz * 48 + 8 + Math.floor(hash(cx, cz, seed + 112) * 32);
+    if (Math.abs(z - sz) > 1 || y < sy || y > sy + 2) return 0;
+    return { cx, cz, sy, sz };
+  };
+
   const biome = (x, z) => {
     const t = hash(Math.floor(x / 48), Math.floor(z / 48), seed + 90);
     return t < 0.18 ? 1 : t < 0.32 ? 2 : t < 0.42 ? 3 : 0;
   };
+
   for (let lz = 0; lz < CW; lz++) for (let lx = 0; lx < CW; lx++) {
     const x = x0 + lx, z = z0 + lz, h = heightAt(x, z);
     hs[lz * CW + lx] = h;
+
     for (let y = YMIN; y <= h; y++) {
       let t;
       if (y === YMIN) t = BEDROCK;
@@ -43,23 +60,46 @@ export function genNormal(c, X) {
           else if (y === YMIN + 4 && hash(x >> 1, z >> 1, seed + 5) < 0.012) t = LAVA;
         }
       }
-      if (y > YMIN + 4 && y < h - 4 && t !== BEDROCK && cave(x, y, z)) t = 0;
+
+      const sf = shaft(x, y, z);
+      if (sf && sf.sy < h - 6) {
+        t = 0;
+      } else if (y > YMIN + 4 && y < h - 5 && t !== BEDROCK && cave(x, y, z)) {
+        t = y <= YMIN + 18 ? LAVA : (y < SEA - 4 && hash(x, z, seed + 105) < 0.3 ? WATER : 0);
+      }
       b[I(lx, y, lz)] = t;
     }
+
     for (let y = h + 1; y <= SEA; y++) b[I(lx, y, lz)] = WATER;
+
+    // Mineshaft süslemesi: ray, kenar sütunlar, tavan kirişi ve sandık
+    const cx0 = Math.floor(x / 48), cz0 = Math.floor(z / 48);
+    if (hash(cx0, cz0, seed + 110) <= 0.35) {
+      const sy = YMIN + 12 + Math.floor(hash(cx0, cz0, seed + 111) * 50);
+      const sz = cz0 * 48 + 8 + Math.floor(hash(cx0, cz0, seed + 112) * 32);
+      if (sy < h - 6 && Math.abs(z - sz) <= 1) {
+        if (z === sz && (x % 2 === 0)) b[I(lx, sy, lz)] = N.RAY;
+        if (Math.abs(z - sz) === 1 && x % 5 === 0) for (let k = 0; k < 3; k++) b[I(lx, sy + k, lz)] = N.TAHTA;
+        if (z === sz && x % 5 === 0) b[I(lx, sy + 3, lz)] = N.TAHTA;
+        if (z === sz - 1 && x % 23 === 7) b[I(lx, sy, lz)] = N.SANDIK;
+      }
+    }
   }
+
   for (let rx = Math.floor((x0 - 4) / 48); rx <= Math.floor((x0 + CW + 4) / 48); rx++) {
     for (let rz = Math.floor((z0 - 4) / 48); rz <= Math.floor((z0 + CW + 4) / 48); rz++) {
       const r = ruinAt(rx, rz);
       if (r) ruinCells(r, put);
     }
   }
+
   const list = [];
   for (let x = x0 - 2; x <= x0 + CW + 1; x++) for (let z = z0 - 2; z <= z0 + CW + 1; z++) {
     const tr = biome(x, z) === 1 ? 0 : treeAt(x, z);
     if (tr) list.push(treeCells(x, heightAt(x, z) + 1, z, tr === 2));
   }
   trees(list);
+
   for (let lz = 0; lz < CW; lz++) for (let lx = 0; lx < CW; lx++) {
     const h = hs[lz * CW + lx];
     if (h <= SEA || h >= SNOW_H || h + 1 >= H) continue;
@@ -76,6 +116,7 @@ export function genNormal(c, X) {
     const f = flowerAt(x0 + lx, z0 + lz);
     if (f) b[ix] = f; else if (grassAt(x0 + lx, z0 + lz)) b[ix] = TALL;
   }
+
   for (let lz = 0; lz < CW; lz++) for (let lx = 0; lx < CW; lx++) {
     const h = hs[lz * CW + lx], d = h - SNOW_H;
     if (d < 0 || d > 2 || h + 1 >= H) continue;
