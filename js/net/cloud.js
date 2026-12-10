@@ -1,3 +1,4 @@
+// DOSYA: js/net/cloud.js
 import { db, ref, set, get, update, remove, push } from '../core/firebase.js';
 import { login, uid, userName } from '../core/auth.js';
 
@@ -31,6 +32,7 @@ export async function listWorlds() {
     const v = c.val() || {};
     a.push({
       id: c.key, name: v.name || 'Dünya', kind: v.kind || 'normal', seed: v.seed,
+      seedText: v.seedText || '', mode: v.mode || 0,
       created: v.created || 0, updated: v.updated || 0, lastIn: v.lastIn || v.updated || v.created || 0, room: v.room || null
     });
   });
@@ -47,14 +49,26 @@ async function batch(path, obj) {
   }
 }
 
-export async function createWorld({ name, kind, seed }) {
+export async function createWorld({ name, kind, seed, mode = 0, seedText = '' }) {
   await ready();
   const s = await get(ref(db, base() + '/worlds'));
   if (s.size >= MAX_WORLDS) throw new Error('En fazla ' + MAX_WORLDS + ' dünya kaydedebilirsin. Birini sil.');
   const id = push(ref(db, base() + '/worlds')).key;
   const now = Date.now();
-  await set(ref(db, base() + '/worlds/' + id), { name, kind: kind || 'normal', seed, created: now, updated: now, lastIn: now, v: 2 });
-  return { id, name, kind: kind || 'normal', seed };
+  const m = mode ? 1 : 0;
+  const stxt = String(seedText || '');
+  await set(ref(db, base() + '/worlds/' + id), {
+    name, kind: kind || 'normal', seed, mode: m, seedText: stxt,
+    created: now, updated: now, lastIn: now, v: 2
+  });
+  return { id, name, kind: kind || 'normal', seed, mode: m, seedText: stxt };
+}
+
+export async function saveMode(id, mode) {
+  try {
+    await ready();
+    await update(ref(db, base() + '/worlds/' + id), { mode: mode ? 1 : 0 });
+  } catch (e) {}
 }
 
 export async function renameWorld(id, name) {
