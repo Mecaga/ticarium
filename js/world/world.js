@@ -158,10 +158,11 @@ export function heightAt(x, z) {
 function oreAt(x, y, z) {
   const d = y + YO, cx = x >> 1, cy = d >> 1, cz = z >> 1;
   const r = (a, b, s) => hash(cx * a + cy * b, cz * 7 + 1, _seed + s);
-  if (y <= -40 && r(7, 5, 31) < 0.009 && hash(x * 3 + d, z * 11, _seed + 35) < 0.7) return DIAMOND_ORE;
-  if (y <= 0 && r(5, 3, 32) < 0.02 && hash(x * 5 + d * 2, z * 7, _seed + 36) < 0.75) return GOLD_ORE;
-  if (y <= 40 && r(3, 5, 33) < 0.035 && hash(x * 7 + d, z * 5, _seed + 37) < 0.75) return IRON_ORE;
-  if (r(11, 1, 34) < 0.05 && hash(x * 2 + d * 3, z * 13, _seed + 38) < 0.75) return COAL_ORE;
+  const p = s => hash(x * 3 + d, z * 11 + s, _seed + s) < 0.8;
+  if (y <= -60 && r(7, 5, 31) < 0.012 && p(35)) return DIAMOND_ORE;
+  if (y <= -10 && r(5, 3, 32) < 0.03 && p(36)) return GOLD_ORE;
+  if (y <= 50 && r(3, 5, 33) < 0.06 && p(37)) return IRON_ORE;
+  if (r(11, 1, 34) < 0.11 && p(38)) return COAL_ORE;
   return 0;
 }
 
@@ -307,6 +308,11 @@ function genChunk(c) {
       b[i] = tt; c.l[i] = lv; c.f[i] = fc;
       if (lv > 0) flows.push(i);
     });
+  }
+  const base = (y, lx, lz) => ((y + YO) * CW + lz) * CW + lx;
+  for (let lz = 0; lz < CW; lz++) for (let lx = 0; lx < CW; lx++) for (let y = YMIN + 20; y < SEA - 2; y++) {
+    const i = base(y, lx, lz);
+    if (b[i] === WATER && c.l[i] === 0 && y > YMIN && b[base(y - 1, lx, lz)] === 0) flows.push(i);
   }
   let top = b.length; while (top > 0 && !b[top - 1]) top--;
   c.top = top;
