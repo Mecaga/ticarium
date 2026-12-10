@@ -217,7 +217,7 @@ function loop(now) {
 
   const frozen = isMarketOpen() || isMenuOpen() || isBagOpen() || panelOpen() || isChatOpen() || panelsOpen() || isDead() || (!!room && !ready);
   updatePlayer(dt, frozen);
-  if (!frozen && P.y < -40) { if (hp.god) toSpawn(); else killNow({ void: true }); }
+  if (!frozen && P.y < -132) { if (hp.god) toSpawn(); else killNow({ void: true }); }
   if (room) {
     const moved = Math.hypot(P.x - lx, P.z - lz) / Math.max(dt, 0.001) > 0.5;
     tickHealth(dt, canRegen());
