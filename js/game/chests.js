@@ -1,3 +1,4 @@
+// DOSYA: js/game/chests.js
 import { N } from '../world/idtable.js';
 import { TYPES, CATS } from '../world/world.js';
 import { FACE_TILES, tileOf } from '../world/textures.js';
@@ -6,7 +7,7 @@ import { RECIPES } from './recipes.js';
 import { toast, drawHud, iconHTML } from '../ui/ui.js';
 import { dropItems } from '../entities/items.js';
 import { isCreative } from './creative.js';
-import { isGear, takeInstance } from './gear.js';
+import { isGear, MAXDUR, takeInstance } from './gear.js';
 import { canAdd, addItem } from './inventory.js';
 import { loadAt, saveAt, watchAt, canStore } from './store.js';
 
@@ -15,6 +16,33 @@ RECIPES.push({ out: [CHEST, 1], pat: [[N.TAHTA, N.TAHTA, N.TAHTA], [N.TAHTA, 0, 
 
 const norm = d => { const o = {}; if (d) for (const t in d) { const v = d[t]; o[t] = typeof v === 'object' ? Object.values(v) : v; } return o; };
 const cnt = v => (Array.isArray(v) ? v.length : v);
+
+const LOOT = () => [
+  [N.KOMUR, 6],
+  [N.EKMEK, 4],
+  [N.MESALE, 8],
+  [N.CUBUK, 10],
+  [N.DEMIR_KULCE, 3],
+  [N.DEMIR_KAZMA, 1],
+  [N.ALTIN_KULCE, 2],
+  [N.IP, 3]
+];
+
+async function seedLoot(p) {
+  const key = 'bd_loot_' + p.join('_');
+  if (localStorage.getItem(key)) return;
+  const raw = await loadAt('c', p);
+  localStorage.setItem(key, '1');
+  if (raw && Object.keys(raw).length) return;
+  const o = {};
+  for (const [t, n] of LOOT()) {
+    if (!t || !TYPES[t]) continue;
+    if (Math.random() < 0.55) {
+      o[t] = isGear(t) ? [MAXDUR[t] || 250] : 1 + Math.floor(Math.random() * n);
+    }
+  }
+  if (Object.keys(o).length) await saveAt('c', p, o);
+}
 
 const st = document.createElement('style');
 st.textContent = `#chP{position:fixed;inset:0;background:#000b;z-index:26;display:none;align-items:center;justify-content:center}
@@ -93,6 +121,7 @@ export function openChest(p) {
   pos = p.slice(0, 3); open = true; cur = {};
   el.style.display = 'flex';
   unsub = watchAt('c', pos, d => { cur = norm(d); if (open) draw(); });
+  seedLoot(pos);
   draw();
 }
 export function closeChest() {
