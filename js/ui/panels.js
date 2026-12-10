@@ -1,4 +1,4 @@
-// js/ui/panels.js — Plan Adım 1: GM1/GM2 Can ve Açlık Bar Gizleme + Eldeki Eşya Ayarı
+// js/ui/panels.js — Plan Adım 1: GM1/GM2 Can ve Açlık Bar Gizleme + Eldeki Eşya Ayarı + Seed Gösterimi
 import { G } from '../core/state.js';
 import { toast } from './ui.js';
 import { sfx } from '../core/sound.js';
@@ -71,6 +71,9 @@ function drawSettings() {
   const on = (v, id) => `<button id="${id}" class="${v ? 'sell' : 'buy'}">${v ? 'Açık' : 'Kapalı'}</button>`;
   const flag = v => v ? 'Açık' : 'Kapalı';
   let h = '<h2>⚙️ Ayarlar</h2>';
+  if (room.seedText || room.seed) {
+    h += `<small>🌱 Seed: ${esc(room.seedText || room.seed)}</small>`;
+  }
   if (room.solo) {
     h += '<small>Tek oyunculu dünya</small>';
   } else {
