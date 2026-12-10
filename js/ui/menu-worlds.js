@@ -1,3 +1,4 @@
+// DOSYA: js/ui/menu-worlds.js
 import { askDialog, askChoice } from './dialog.js';
 
 const $ = id => document.getElementById(id);
@@ -5,6 +6,14 @@ export const KINDS = {
   normal: ['🌍', 'Rastgele dünya (Normal)'],
   flat: ['🟩', 'Düz arazi'],
   sky: ['☁️', 'Skyblock adası']
+};
+
+const seedOf = t => {
+  t = String(t || '').trim();
+  if (!t) return Math.floor(Math.random() * 1e9) + 1;
+  if (/^-?\d+$/.test(t) && Math.abs(+t) < 2e9) return Math.abs(+t) || 1;
+  let h = 7; for (const ch of t) h = (h * 31 + ch.charCodeAt(0)) % 1999999999;
+  return h || 1;
 };
 
 const st = document.createElement('style');
@@ -17,7 +26,7 @@ st.textContent = `
 #worldList{max-height:48vh;overflow:auto;touch-action:pan-y}
 #worldList p{opacity:.7;text-align:center}
 #mAuth{font-size:12px;opacity:.75;margin-top:10px;text-align:center}
-.mbox select#nwKind{width:100%;padding:10px;border-radius:8px;border:0;font-size:15px;margin-bottom:8px}
+.mbox select#nwKind, .mbox select#nwMode{width:100%;padding:10px;border-radius:8px;border:0;font-size:15px;margin-bottom:8px}
 `;
 document.head.appendChild(st);
 
@@ -37,7 +46,7 @@ export function makeWorlds(ctx) {
       return;
     }
     const d = await c.loadWorld(w.id);
-    enter({ solo: true, wid: w.id, name: w.name, seed: w.seed, kind: w.kind, cloud: c, data: d });
+    enter({ solo: true, wid: w.id, name: w.name, seed: w.seed, kind: w.kind, mode: w.mode || 0, seedText: w.seedText || '', cloud: c, data: d });
   }
 
   async function start() {
@@ -64,7 +73,7 @@ export function makeWorlds(ctx) {
       b.textContent = kd[0] + ' ' + w.name;
       const s = document.createElement('small');
       s.style.cssText = 'display:block;font-weight:400;opacity:.85';
-      s.textContent = kd[1] + ' · son giriş: ' + fmt(w.lastIn);
+      s.textContent = kd[1] + ' · seed: ' + (w.seedText || w.seed) + ' · ' + (w.mode === 1 ? '🎨' : '⛏️') + ' · son giriş: ' + fmt(w.lastIn);
       b.appendChild(s);
       b.onclick = () => run(b, () => playWorld(w, st));
 
@@ -116,6 +125,8 @@ export function makeWorlds(ctx) {
   function openNew() {
     show('sNew');
     $('nwName').value = '';
+    if ($('nwSeed')) $('nwSeed').value = '';
+    if ($('nwMode')) $('nwMode').value = '0';
     const sel = $('nwKind');
     sel.innerHTML = '';
     for (const k in KINDS) {
@@ -129,10 +140,12 @@ export function makeWorlds(ctx) {
     const c = await loadC();
     const kind = $('nwKind').value in KINDS ? $('nwKind').value : 'normal';
     const name = $('nwName').value.trim().slice(0, 24) || (KINDS[kind][1].split(' (')[0] + ' dünyası');
-    const seed = Math.floor(Math.random() * 1e9) + 1;
+    const raw = $('nwSeed') ? $('nwSeed').value.trim() : '';
+    const seed = seedOf(raw);
+    const mode = $('nwMode') && $('nwMode').value === '1' ? 1 : 0;
     err('Dünya hazırlanıyor...');
-    const w = await c.createWorld({ name, kind, seed });
-    enter({ solo: true, wid: w.id, name, seed, kind, cloud: c, data: { state: null, changes: {}, paints: {} } });
+    const w = await c.createWorld({ name, kind, seed, mode, seedText: raw });
+    enter({ solo: true, wid: w.id, name, seed, kind, mode, seedText: raw, cloud: c, data: { state: null, changes: {}, paints: {} } });
   }
 
   return { start, openNew, create };
