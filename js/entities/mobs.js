@@ -308,7 +308,7 @@ function sim(m, dt) {
   if (m.vy <= 0 && solid(Math.floor(m.x), Math.floor(ny), Math.floor(m.z))) {
     m.y = Math.floor(ny) + 1; m.vy = 0; m.grounded = true;
   } else { m.y = ny; m.grounded = false; }
-  if (m.y < -40) {
+  if (m.y < -132) {
     const p = landSpot();
     if (p) { m.x = p.x; m.y = p.y; m.z = p.z; m.vy = 0; }
     else dropMob(m);
