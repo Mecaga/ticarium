@@ -15,7 +15,7 @@ import { genNormal } from './gen/normal.js';
 
 export const tgtOpts = { sneak: false };
 export const BUILD = 23;
-export const CW = 25, H = 128, YMIN = -32, YO = 32, HT = 160, RD = 3, SEA = 10, SNOW_H = 32;
+export const CW = 25, H = 128, YMIN = -128, YMAX = 128, YO = 128, HT = 256, RD = 2, SEA = 10, SNOW_H = 32;
 
 const chunks = new Map();
 const mods = new Map();
@@ -30,15 +30,15 @@ function chunkAt(x, z) {
   return lc;
 }
 export const worldKind = () => _kind;
-export const inBounds = (x, y, z) => y >= YMIN && y < H;
+export const inBounds = (x, y, z) => y >= YMIN && y < YMAX;
 export const isLoaded = (x, z) => !!chunkAt(x, z);
 export const get = (x, y, z) => {
-  if (y < YMIN || y >= H) return 0;
+  if (y < YMIN || y >= YMAX) return 0;
   const c = chunkAt(x, z);
   return c ? c.b[((y + YO) * CW + (z - c.cz * CW)) * CW + (x - c.cx * CW)] : 0;
 };
 export const waterLvl = (x, y, z) => {
-  if (y < YMIN || y >= H) return 0;
+  if (y < YMIN || y >= YMAX) return 0;
   const c = chunkAt(x, z);
   return c ? c.l[((y + YO) * CW + (z - c.cz * CW)) * CW + (x - c.cx * CW)] : 0;
 };
@@ -112,7 +112,7 @@ function markDirty(c, lx, lz) {
 }
 
 export const set = (x, y, z, t) => {
-  if (y < YMIN || y >= H) return;
+  if (y < YMIN || y >= YMAX) return;
   const cx = Math.floor(x / CW), cz = Math.floor(z / CW), k = ck(cx, cz);
   const lx = x - cx * CW, lz = z - cz * CW, i = ((y + YO) * CW + lz) * CW + lx;
   let m = mods.get(k);
@@ -152,7 +152,7 @@ function vn(x, z, s) {
 export function heightAt(x, z) {
   const f = 0.6 * vn(x / 38, z / 38, _seed) + 0.3 * vn(x / 17, z / 17, _seed + 1) + 0.1 * vn(x / 7, z / 7, _seed + 2);
   const g = Math.max(0, Math.min(1, 0.5 + (f - 0.5) * 1.7));
-  return Math.max(3, Math.min(H - 9, Math.floor(3 + g * 36)));
+  return Math.max(3, Math.min(YMAX - 9, Math.floor(3 + g * 36)));
 }
 
 function oreAt(x, y, z) {
@@ -225,7 +225,7 @@ export function skyTops() {
 }
 
 export function surfaceY(x, z) {
-  for (let y = H - 1; y >= YMIN; y--) {
+  for (let y = YMAX - 1; y >= YMIN; y--) {
     const t = get(x, y, z);
     if (t && !isPlant(t) && t !== WATER && t !== LAVA) return y;
   }
@@ -250,12 +250,12 @@ export function planTree(x, y, z, birch) {
   const { trunk, leaves } = treeCells(x, y, z, birch);
   const out = [];
   for (const [tx, ty, tz, t] of trunk) {
-    if (ty >= H) return null;
+    if (ty >= YMAX) return null;
     const c = get(tx, ty, tz);
     if (c !== 0 && !isPlant(c) && c !== N.YAPRAK && c !== BIRCH_LEAF) return null;
     out.push({ x: tx, y: ty, z: tz, t });
   }
-  for (const [lx, ly, lz, t] of leaves) if (ly < H && get(lx, ly, lz) === 0) out.push({ x: lx, y: ly, z: lz, t });
+  for (const [lx, ly, lz, t] of leaves) if (ly < YMAX && get(lx, ly, lz) === 0) out.push({ x: lx, y: ly, z: lz, t });
   return out;
 }
 
@@ -274,12 +274,12 @@ function genChunk(c) {
   const b = c.b, x0 = c.cx * CW, z0 = c.cz * CW;
   const put = (x, y, z, t) => {
     const lx = x - x0, lz = z - z0;
-    if (y < YMIN || y >= H || lx < 0 || lz < 0 || lx >= CW || lz >= CW) return;
+    if (y < YMIN || y >= YMAX || lx < 0 || lz < 0 || lx >= CW || lz >= CW) return;
     b[((y + YO) * CW + lz) * CW + lx] = t;
   };
   const at = (x, y, z) => {
     const lx = x - x0, lz = z - z0;
-    if (y < YMIN || y >= H || lx < 0 || lz < 0 || lx >= CW || lz >= CW) return -1;
+    if (y < YMIN || y >= YMAX || lx < 0 || lz < 0 || lx >= CW || lz >= CW) return -1;
     return b[((y + YO) * CW + lz) * CW + lx];
   };
   const trees = list => {
@@ -288,7 +288,7 @@ function genChunk(c) {
   };
 
   const X = {
-    b, put, at, trees, x0, z0, CW, H, YMIN, YO, SEA, SNOW_H, seed: _seed, heightAt, oreAt, ruinAt, ruinCells,
+    b, put, at, trees, x0, z0, CW, H, YMIN, YMAX, YO, HT, SEA, SNOW_H, seed: _seed, heightAt, oreAt, ruinAt, ruinCells,
     treeAt, treeCells, flowerAt, grassAt, SKY_CUBES
   };
   if (_kind === 'sky') genSky(c, X);
@@ -756,7 +756,7 @@ export function placeVal(t) {
 }
 
 export const faceAt = (x, y, z) => {
-  if (y < YMIN || y >= H) return 0;
+  if (y < YMIN || y >= YMAX) return 0;
   const c = chunkAt(x, z);
   return c ? c.f[((y + YO) * CW + (z - c.cz * CW)) * CW + (x - c.cx * CW)] : 0;
 };
