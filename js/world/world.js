@@ -157,10 +157,11 @@ export function heightAt(x, z) {
 
 function oreAt(x, y, z) {
   const d = y + YO, cx = x >> 1, cy = d >> 1, cz = z >> 1;
-  if (y <= -14 && hash(cx * 7 + cy, cz * 5 + 3, _seed + 31) < 0.004 && hash(x * 3 + d, z * 11, _seed + 35) < 0.7) return DIAMOND_ORE;
-  if (y <= 10 && hash(cx * 5 + cy * 3, cz * 7 + 1, _seed + 32) < 0.014 && hash(x * 5 + d * 2, z * 7, _seed + 36) < 0.75) return GOLD_ORE;
-  if (y <= 22 && hash(cx * 3 + cy * 5, cz * 11 + 2, _seed + 33) < 0.026 && hash(x * 7 + d, z * 5, _seed + 37) < 0.75) return IRON_ORE;
-  if (hash(cx * 11 + cy, cz * 3 + 4, _seed + 34) < 0.022 && hash(x * 2 + d * 3, z * 13, _seed + 38) < 0.7) return COAL_ORE;
+  const r = (a, b, s) => hash(cx * a + cy * b, cz * 7 + 1, _seed + s);
+  if (y <= -40 && r(7, 5, 31) < 0.009 && hash(x * 3 + d, z * 11, _seed + 35) < 0.7) return DIAMOND_ORE;
+  if (y <= 0 && r(5, 3, 32) < 0.02 && hash(x * 5 + d * 2, z * 7, _seed + 36) < 0.75) return GOLD_ORE;
+  if (y <= 40 && r(3, 5, 33) < 0.035 && hash(x * 7 + d, z * 5, _seed + 37) < 0.75) return IRON_ORE;
+  if (r(11, 1, 34) < 0.05 && hash(x * 2 + d * 3, z * 13, _seed + 38) < 0.75) return COAL_ORE;
   return 0;
 }
 
