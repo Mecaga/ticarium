@@ -1,4 +1,4 @@
-// DOSYA: js/world/gen/normal.js
+// DOSYA: js/world/gen/normal.js — Paket 1: Mağara, Kontrollü Su/Lav ve Mineshaft
 import { N } from '../idtable.js';
 import { hash } from '../textures.js';
 import { BEDROCK, OBSIDIAN, LAVA, WATER, TALL } from '../defs.js';
@@ -7,15 +7,24 @@ export function genNormal(c, X) {
   const { b, put, trees, x0, z0, CW, H, YMIN, YO, SEA, SNOW_H, seed, heightAt, oreAt, ruinAt, ruinCells, treeAt, treeCells, flowerAt, grassAt } = X;
   const hs = new Int16Array(CW * CW);
   const I = (x, y, z) => ((y + YO) * CW + z) * CW + x;
+  const postMat = N.CIT || N.TAHTA;
+  const cartMat = N.VAGON || null;
 
-  // Çok katlı mağara: (y >> 4) ile 16 blokluk katlarda tünel genişliği değişir
+  // Mağara: hem dar/küçük kısımlar hem geniş, uzun tüneller ve büyük odalar
   const cave = (x, y, z) => {
-    const a = hash((x >> 2) * 3 + (y >> 2), (z >> 2) * 5 - (y >> 3), seed + 101);
-    const b2 = hash((x >> 3) - (y >> 2), (z >> 3) + (y >> 3) * 2, seed + 102);
-    const wide = ((y >> 4) & 1) ? 0.1 : 0.06;
-    const tube = Math.abs(a - 0.5) < wide && Math.abs(b2 - 0.5) < 0.2;
-    const room = hash((x >> 3) * 5 + (y >> 3), (z >> 3) * 3, seed + 103) < 0.04 && hash(x + y, z, seed + 104) < 0.9;
-    return tube || room;
+    const nLong1 = hash((x >> 4) * 3 + (y >> 3), (z >> 3) * 5 - (y >> 4), seed + 101);
+    const nLong2 = hash((x >> 3) - (y >> 4), (z >> 4) * 7 + (y >> 3), seed + 102);
+    const nDetail = hash((x >> 2) + y * 3, (z >> 2) - y * 2, seed + 106);
+
+    const catBoost = ((y >> 4) & 1) ? 0.14 : 0.085;
+    const longTunnel = Math.abs(nLong1 - 0.5) < catBoost && Math.abs(nLong2 - 0.5) < 0.24;
+    const branchTunnel = Math.abs(nDetail - 0.5) < 0.055 && Math.abs(nLong1 - 0.5) < 0.16;
+
+    // Büyük mağara odaları ve küçük cepler
+    const bigRoom = hash((x >> 4) * 5 + (y >> 3), (z >> 4) * 3, seed + 103) < 0.045 && hash(x >> 1, (y >> 1) + (z >> 1), seed + 104) < 0.88;
+    const smallPocket = hash((x >> 2) * 7 + y, (z >> 2) * 3 - y, seed + 107) < 0.018;
+
+    return longTunnel || branchTunnel || bigRoom || smallPocket;
   };
 
   // Mineshaft: 48'lik hücre başına x ekseninde 3 genişlikte tünel (sy..sy+2)
@@ -65,21 +74,38 @@ export function genNormal(c, X) {
       if (sf && sf.sy < h - 6) {
         t = 0;
       } else if (y > YMIN + 4 && y < h - 5 && t !== BEDROCK && cave(x, y, z)) {
-        t = y <= YMIN + 18 ? LAVA : (y < SEA - 4 && hash(x, z, seed + 105) < 0.3 ? WATER : 0);
+        // Kontrollü su: 8x8 gölet hücrelerinde ve derinlikte; lav: alt göller ve tavandan/köşeden damla
+        const pondPool = hash(x >> 3, z >> 3, seed + 105) < 0.25 && y <= (h - 12);
+        const roofDrip = !cave(x, y + 1, z) && hash(x * 3 + y, z * 5 - y, seed + 108) < 0.02;
+        if (y <= YMIN + 18) t = LAVA;
+        else if (y < SEA - 2 && pondPool) t = WATER;
+        else {
+          t = 0;
+          if (roofDrip && y + 1 < h - 4) {
+            const upIdx = I(lx, y + 1, lz);
+            if (b[upIdx] === N.TAS) b[upIdx] = LAVA;
+          }
+        }
       }
+
       b[I(lx, y, lz)] = t;
     }
 
     for (let y = h + 1; y <= SEA; y++) b[I(lx, y, lz)] = WATER;
 
-    // Mineshaft süslemesi: ray, kenar sütunlar, tavan kirişi ve sandık
+    // Mineshaft süslemesi: odun + çit kolonlar, tavan kirişi, ray, vagon ve ganimet sandığı
     const cx0 = Math.floor(x / 48), cz0 = Math.floor(z / 48);
     if (hash(cx0, cz0, seed + 110) <= 0.35) {
       const sy = YMIN + 12 + Math.floor(hash(cx0, cz0, seed + 111) * 50);
       const sz = cz0 * 48 + 8 + Math.floor(hash(cx0, cz0, seed + 112) * 32);
       if (sy < h - 6 && Math.abs(z - sz) <= 1) {
         if (z === sz && (x % 2 === 0)) b[I(lx, sy, lz)] = N.RAY;
-        if (Math.abs(z - sz) === 1 && x % 5 === 0) for (let k = 0; k < 3; k++) b[I(lx, sy + k, lz)] = N.TAHTA;
+        if (cartMat && z === sz && Math.abs(x % 29) === 11) b[I(lx, sy, lz)] = cartMat;
+        if (Math.abs(z - sz) === 1 && x % 5 === 0) {
+          b[I(lx, sy, lz)] = N.TAHTA;
+          b[I(lx, sy + 1, lz)] = postMat;
+          b[I(lx, sy + 2, lz)] = postMat;
+        }
         if (z === sz && x % 5 === 0) b[I(lx, sy + 3, lz)] = N.TAHTA;
         if (z === sz - 1 && x % 23 === 7) b[I(lx, sy, lz)] = N.SANDIK;
       }
