@@ -1,12 +1,13 @@
+// DOSYA: js/world/fluids.js
 import { get, set, wh, waterLvl, inBounds, isPlant, isLoaded, eachFlow, WATER, LAVA, OBSIDIAN } from './world.js';
 import { ghooks } from './gravity.js';
 
-const STONE = 3, OFF = 1048576, SPAN = 2097152;
+const STONE = 3, OFF = 1048576, SPAN = 2097152, YB = 128;
 const H4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const D6 = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
 const q = new Set();
 let sim = false, acc = 0, tick = 0;
-const key = (x, y, z) => ((x + OFF) * SPAN + (z + OFF)) * 32 + y;
+const key = (x, y, z) => (((x + OFF) * SPAN + (z + OFF)) * 256) + (y + YB);
 const maxLv = t => (t === WATER ? 5 : 3);   // su 5 blok, lav 3 blok yayılır
 // Yüklü olmayan chunk dolu sayılır (sıvı oraya akmaz)
 const free = (x, y, z) => { if (!isLoaded(x, z)) return false; const t = get(x, y, z); return t === 0 || isPlant(t); };
@@ -18,7 +19,7 @@ const pass = (x, y, z, t) => { if (!isLoaded(x, z)) return false; const c = get(
 //  - akan sıvı, aynı sıvının üstündeyse (düşen sütun) yayılmaz
 //  - altı blokluysa yayılır; kaynak, aynı sıvının üstündeyse yayılır (deniz çukurları doldurur)
 function canSpread(x, y, z, t) {
-  if (y <= 0) return true;
+  if (y <= -127) return true;
   if (free(x, y - 1, z)) return false;
   if (get(x, y - 1, z) === t) return waterLvl(x, y, z) === 0;
   return true;
@@ -34,7 +35,7 @@ function srcCount(x, y, z) {
   return n;
 }
 function baseOk(x, y, z) {
-  if (y <= 0) return false;
+  if (y <= -127) return false;
   const b = get(x, y - 1, z);
   return (b !== 0 && !isPlant(b) && b !== WATER && b !== LAVA) || (b === WATER && waterLvl(x, y - 1, z) === 0);
 }
@@ -113,7 +114,7 @@ function step(x, y, z) {
   }
 
   // 1) Yerçekimi önceliği: altı boşsa sadece aşağı akar, yatay momentum kesilir
-  if (y > 0 && free(x, y - 1, z)) { change(x, y - 1, z, t + 1); return; }
+  if (y > -127 && free(x, y - 1, z)) { change(x, y - 1, z, t + 1); return; }
 
   // 2) Yatay yayılım sadece altı kapalıysa (blok ya da kaynağın altındaki deniz)
   if (!canSpread(x, y, z, t) || l >= ML) return;
@@ -147,10 +148,10 @@ export function updateFluids(dt) {
   q.clear();
   let n = 0;
   for (const k of cur) {
-    const y = k % 32, r = (k - y) / 32;
+    const y = (k % 256) - YB, r = Math.floor(k / 256);
     const z = r % SPAN - OFF, x = Math.floor(r / SPAN) - OFF;
     if (get(x, y, z) === LAVA && tick % 4 !== 0) { q.add(k); continue; }   // lav 4 kat yavaş (su 0,25 sn, lav 1 sn)
     if (n++ > 700) { q.add(k); continue; }
     step(x, y, z);
   }
-  }
+}
