@@ -1,5 +1,4 @@
 // DOSYA: js/game/session.js
-
 import { generate, rebuild, set, SAPLING } from '../world/world.js';
 import { resetEco, eco } from './economy.js';
 import { resetHealth } from '../entities/health.js';
@@ -22,6 +21,8 @@ import { savedMode, setCreative, reapplyMode, isCreative } from './creative.js';
 import { resetVitals } from '../entities/vitals.js';
 import { askChoice } from '../ui/dialog.js';
 
+let my_mode = 0;
+
 saveHooks.onDelete = async () => {
   const room = G.room;
   const c = room && room.cloud;
@@ -31,6 +32,16 @@ saveHooks.onDelete = async () => {
 };
 
 function restoreSavedMode() {
+  const r = G.room;
+  if (r && r.solo) {
+    if (my_mode === 1) {
+      if (isCreative()) reapplyMode();
+      else setCreative(true);
+    } else if (isCreative()) {
+      setCreative(false);
+    }
+    return;
+  }
   const m = savedMode();
   if (m === '1' || m === 'creative') {
     if (isCreative()) reapplyMode();
@@ -44,6 +55,8 @@ export function enterGame(info) {
   stack.length = 0;
   itemHooks.push = itemHooks.take = itemHooks.expire = null; itemHooks.myId = '';
   const my = G.room = { ...info, count: 1, max: info.max || 8, sim: !!(info.solo || info.isOwner) };
+  my_mode = info.mode === 1 ? 1 : 0;
+  my.seedText = info.seedText || '';
   const data = my.data;
   delete my.data;
 
@@ -146,6 +159,11 @@ export function enterGame(info) {
 export async function leave(opts = {}) {
   const room = G.room;
   flushGravity();
+  if (room && room.solo && room.wid && room.cloud && typeof room.cloud.saveMode === 'function') {
+    const curMode = isCreative() ? 1 : 0;
+    my_mode = curMode;
+    try { await room.cloud.saveMode(room.wid, curMode); } catch (e) {}
+  }
   if (room) autosave(false, true);   // envanter ve konum kaydedilir
   const c = room && room.cloud;
   if (c) { try { await c.stopSaver(); } catch (e) {} }
@@ -169,3 +187,10 @@ export async function requestLeave() {
   if (k === 'keep') await leave({ keepOpen: true });
   else if (k === 'close') await leave({ keepOpen: false });
 }
+
+addEventListener('pagehide', () => {
+  const r = G.room;
+  if (r && r.solo && r.wid && r.cloud && typeof r.cloud.saveMode === 'function') {
+    r.cloud.saveMode(r.wid, isCreative() ? 1 : 0);
+  }
+});
