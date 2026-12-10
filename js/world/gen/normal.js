@@ -1,51 +1,58 @@
-// DOSYA: js/world/gen/normal.js — Paket 1: Mağara, Kontrollü Su/Lav ve Mineshaft
+// DOSYA: js/world/gen/normal.js
 import { N } from '../idtable.js';
 import { hash } from '../textures.js';
 import { BEDROCK, OBSIDIAN, LAVA, WATER, TALL } from '../defs.js';
+
+// Düzgün 3B değer gürültüsü (hücre kenarlarında kesik yok)
+function vn3(x, y, z, s) {
+  const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
+  const xf = x - xi, yf = y - yi, zf = z - zi;
+  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf), w = zf * zf * (3 - 2 * zf);
+  const h = (a, b, c) => hash(xi + a + (yi + b) * 31, zi + c - (yi + b) * 17, s);
+  const l = (p, q, t) => p + (q - p) * t;
+  return l(
+    l(l(h(0, 0, 0), h(1, 0, 0), u), l(h(0, 0, 1), h(1, 0, 1), u), w),
+    l(l(h(0, 1, 0), h(1, 1, 0), u), l(h(0, 1, 1), h(1, 1, 1), u), w), v);
+}
 
 export function genNormal(c, X) {
   const { b, put, trees, x0, z0, CW, H, YMIN, YO, SEA, SNOW_H, seed, heightAt, oreAt, ruinAt, ruinCells, treeAt, treeCells, flowerAt, grassAt } = X;
   const hs = new Int16Array(CW * CW);
   const I = (x, y, z) => ((y + YO) * CW + z) * CW + x;
-  const postMat = N.CIT || N.TAHTA;
-  const cartMat = N.VAGON || null;
-
-  // Mağara: hem dar/küçük kısımlar hem geniş, uzun tüneller ve büyük odalar
-  const cave = (x, y, z) => {
-    const nLong1 = hash((x >> 4) * 3 + (y >> 3), (z >> 3) * 5 - (y >> 4), seed + 101);
-    const nLong2 = hash((x >> 3) - (y >> 4), (z >> 4) * 7 + (y >> 3), seed + 102);
-    const nDetail = hash((x >> 2) + y * 3, (z >> 2) - y * 2, seed + 106);
-
-    const catBoost = ((y >> 4) & 1) ? 0.14 : 0.085;
-    const longTunnel = Math.abs(nLong1 - 0.5) < catBoost && Math.abs(nLong2 - 0.5) < 0.24;
-    const branchTunnel = Math.abs(nDetail - 0.5) < 0.055 && Math.abs(nLong1 - 0.5) < 0.16;
-
-    // Büyük mağara odaları ve küçük cepler
-    const bigRoom = hash((x >> 4) * 5 + (y >> 3), (z >> 4) * 3, seed + 103) < 0.045 && hash(x >> 1, (y >> 1) + (z >> 1), seed + 104) < 0.88;
-    const smallPocket = hash((x >> 2) * 7 + y, (z >> 2) * 3 - y, seed + 107) < 0.018;
-
-    return longTunnel || branchTunnel || bigRoom || smallPocket;
-  };
-
-  // Mineshaft: 48'lik hücre başına x ekseninde 3 genişlikte tünel (sy..sy+2)
-  const shaft = (x, y, z) => {
-    const cx = Math.floor(x / 48), cz = Math.floor(z / 48);
-    if (hash(cx, cz, seed + 110) > 0.35) return 0;
-    const sy = YMIN + 12 + Math.floor(hash(cx, cz, seed + 111) * 50);
-    const sz = cz * 48 + 8 + Math.floor(hash(cx, cz, seed + 112) * 32);
-    if (Math.abs(z - sz) > 1 || y < sy || y > sy + 2) return 0;
-    return { cx, cz, sy, sz };
-  };
-
+  const inb = (lx, y, lz) => lx >= 0 && lz >= 0 && lx < CW && lz < CW && y >= YMIN && y < H;
   const biome = (x, z) => {
     const t = hash(Math.floor(x / 48), Math.floor(z / 48), seed + 90);
     return t < 0.18 ? 1 : t < 0.32 ? 2 : t < 0.42 ? 3 : 0;
   };
 
+  // Mağara: kıvrımlı solucan tünelleri + geniş odalar + duvar pürüzü
+  const cave = (x, y, z) => {
+    // tünel: iki gürültünün orta çizgisi kesişir, kalınlık yavaşça değişir
+    const a = vn3(x / 14, y / 9, z / 14, seed + 101);
+    const b2 = vn3(x / 12 + 7, y / 8, z / 12 - 5, seed + 102);
+    const thick = 0.035 + 0.06 * vn3(x / 30, y / 18, z / 30, seed + 106);
+    const rough = (hash(x * 3 + y, z * 5 - y, seed + 107) - 0.5) * 0.02;   // duvar çıkıntısı
+    const tube = Math.abs(a - 0.5) + Math.abs(b2 - 0.5) < thick * 2.2 + rough;
+    // oda: yavaş gürültü yüksekse, tavanı düzensiz
+    const r = vn3(x / 22, y / 12, z / 22, seed + 103);
+    const rr = (hash(x + y * 7, z - y * 3, seed + 108) - 0.5) * 0.06;
+    const room = r + rr > 0.74 && vn3(x / 9, y / 6, z / 9, seed + 109) > 0.35;
+    return tube || room;
+  };
+
+  // Mineshaft (x ekseninde tünel, 48'lik hücre başına)
+  const shaft = (x, y, z) => {
+    const cx = Math.floor(x / 48), cz = Math.floor(z / 48);
+    if (hash(cx, cz, seed + 110) > 0.35) return null;
+    const sy = YMIN + 12 + Math.floor(hash(cx, cz, seed + 111) * 50);
+    const sz = cz * 48 + 8 + Math.floor(hash(cx, cz, seed + 112) * 32);
+    if (Math.abs(z - sz) > 1 || y < sy || y > sy + 2) return null;
+    return { sy, sz };
+  };
+
   for (let lz = 0; lz < CW; lz++) for (let lx = 0; lx < CW; lx++) {
     const x = x0 + lx, z = z0 + lz, h = heightAt(x, z);
     hs[lz * CW + lx] = h;
-
     for (let y = YMIN; y <= h; y++) {
       let t;
       if (y === YMIN) t = BEDROCK;
@@ -69,47 +76,43 @@ export function genNormal(c, X) {
           else if (y === YMIN + 4 && hash(x >> 1, z >> 1, seed + 5) < 0.012) t = LAVA;
         }
       }
-
-      const sf = shaft(x, y, z);
-      if (sf && sf.sy < h - 6) {
-        t = 0;
-      } else if (y > YMIN + 4 && y < h - 5 && t !== BEDROCK && cave(x, y, z)) {
-        // Kontrollü su: 8x8 gölet hücrelerinde ve derinlikte; lav: alt göller ve tavandan/köşeden damla
-        const pondPool = hash(x >> 3, z >> 3, seed + 105) < 0.25 && y <= (h - 12);
-        const roofDrip = !cave(x, y + 1, z) && hash(x * 3 + y, z * 5 - y, seed + 108) < 0.02;
-        if (y <= YMIN + 18) t = LAVA;
-        else if (y < SEA - 2 && pondPool) t = WATER;
-        else {
-          t = 0;
-          if (roofDrip && y + 1 < h - 4) {
-            const upIdx = I(lx, y + 1, lz);
-            if (b[upIdx] === N.TAS) b[upIdx] = LAVA;
-          }
-        }
+      // mağara ve mineshaft oyması (yüzeyden 5 blok aşağıda, tabandan 4 yukarıda)
+      if (t !== BEDROCK && y > YMIN + 4 && y < h - 5) {
+        if (shaft(x, y, z)) t = 0;
+        else if (cave(x, y, z)) t = y <= YMIN + 18 ? LAVA : 0;   // derinde lav gölü, yukarıda boşluk
       }
-
       b[I(lx, y, lz)] = t;
     }
-
     for (let y = h + 1; y <= SEA; y++) b[I(lx, y, lz)] = WATER;
+  }
 
-    // Mineshaft süslemesi: odun + çit kolonlar, tavan kirişi, ray, vagon ve ganimet sandığı
-    const cx0 = Math.floor(x / 48), cz0 = Math.floor(z / 48);
-    if (hash(cx0, cz0, seed + 110) <= 0.35) {
-      const sy = YMIN + 12 + Math.floor(hash(cx0, cz0, seed + 111) * 50);
-      const sz = cz0 * 48 + 8 + Math.floor(hash(cx0, cz0, seed + 112) * 32);
-      if (sy < h - 6 && Math.abs(z - sz) <= 1) {
-        if (z === sz && (x % 2 === 0)) b[I(lx, sy, lz)] = N.RAY;
-        if (cartMat && z === sz && Math.abs(x % 29) === 11) b[I(lx, sy, lz)] = cartMat;
-        if (Math.abs(z - sz) === 1 && x % 5 === 0) {
-          b[I(lx, sy, lz)] = N.TAHTA;
-          b[I(lx, sy + 1, lz)] = postMat;
-          b[I(lx, sy + 2, lz)] = postMat;
-        }
-        if (z === sz && x % 5 === 0) b[I(lx, sy + 3, lz)] = N.TAHTA;
-        if (z === sz - 1 && x % 23 === 7) b[I(lx, sy, lz)] = N.SANDIK;
-      }
+  // Şelale kaynakları: boş hücre + üstü katı + yan duvar katı, seyrek, tek kaynak
+  for (let lz = 1; lz < CW - 1; lz++) for (let lx = 1; lx < CW - 1; lx++) {
+    const h = hs[lz * CW + lx], x = x0 + lx, z = z0 + lz;
+    for (let y = YMIN + 20; y < Math.min(h - 8, SEA - 2); y++) {
+      if (b[I(lx, y, lz)] !== 0) continue;
+      const roof = b[I(lx, y + 1, lz)];
+      if (!roof || roof === WATER || roof === LAVA) continue;
+      const wall = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => {
+        const t = b[I(lx + dx, y, lz + dz)]; return t && t !== WATER && t !== LAVA;
+      });
+      if (wall && hash(x * 7 + y, z * 11 - y, seed + 120) < 0.012) { b[I(lx, y, lz)] = WATER; }
     }
+  }
+
+  // Mineshaft süsleme
+  for (let lz = 0; lz < CW; lz++) for (let lx = 0; lx < CW; lx++) {
+    const x = x0 + lx, z = z0 + lz, h = hs[lz * CW + lx];
+    const cx0 = Math.floor(x / 48), cz0 = Math.floor(z / 48);
+    if (hash(cx0, cz0, seed + 110) > 0.35) continue;
+    const sy = YMIN + 12 + Math.floor(hash(cx0, cz0, seed + 111) * 50);
+    const sz = cz0 * 48 + 8 + Math.floor(hash(cx0, cz0, seed + 112) * 32);
+    if (sy >= h - 6 || Math.abs(z - sz) > 1 || !inb(lx, sy + 3, lz)) continue;
+    if (b[I(lx, sy - 1, lz)] === 0) b[I(lx, sy - 1, lz)] = N.TAS;
+    if (z === sz && x % 2 === 0) b[I(lx, sy, lz)] = N.RAY;
+    if (Math.abs(z - sz) === 1 && x % 5 === 0) for (let k = 0; k < 3; k++) b[I(lx, sy + k, lz)] = N.TAHTA;
+    if (z === sz && x % 5 === 0) b[I(lx, sy + 3, lz)] = N.TAHTA;
+    if (z === sz - 1 && x % 23 === 7) b[I(lx, sy, lz)] = N.SANDIK;
   }
 
   for (let rx = Math.floor((x0 - 4) / 48); rx <= Math.floor((x0 + CW + 4) / 48); rx++) {
@@ -118,14 +121,12 @@ export function genNormal(c, X) {
       if (r) ruinCells(r, put);
     }
   }
-
   const list = [];
   for (let x = x0 - 2; x <= x0 + CW + 1; x++) for (let z = z0 - 2; z <= z0 + CW + 1; z++) {
     const tr = biome(x, z) === 1 ? 0 : treeAt(x, z);
     if (tr) list.push(treeCells(x, heightAt(x, z) + 1, z, tr === 2));
   }
   trees(list);
-
   for (let lz = 0; lz < CW; lz++) for (let lx = 0; lx < CW; lx++) {
     const h = hs[lz * CW + lx];
     if (h <= SEA || h >= SNOW_H || h + 1 >= H) continue;
@@ -142,7 +143,6 @@ export function genNormal(c, X) {
     const f = flowerAt(x0 + lx, z0 + lz);
     if (f) b[ix] = f; else if (grassAt(x0 + lx, z0 + lz)) b[ix] = TALL;
   }
-
   for (let lz = 0; lz < CW; lz++) for (let lx = 0; lx < CW; lx++) {
     const h = hs[lz * CW + lx], d = h - SNOW_H;
     if (d < 0 || d > 2 || h + 1 >= H) continue;
