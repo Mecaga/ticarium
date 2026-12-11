@@ -60,7 +60,7 @@ let last = performance.now();
     f.v.y -= 18 * dt;
     p.addScaledVector(f.v, dt);
     f.m.rotation.x += dt * 8;
-    if (solid(Math.floor(p.x), Math.floor(p.y), Math.floor(p.z)) || p.y < -132) {
+    if (solid(Math.floor(p.x), Math.floor(p.y), Math.floor(p.z)) || p.y < -140) {
       burst(p.clone());
       G.scene.remove(f.m); flying.splice(i, 1);
       addXp(3 + Math.floor(Math.random() * 9));
