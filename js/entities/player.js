@@ -1,3 +1,4 @@
+// DOSYA: js/entities/player.js
 import { get, solid, WATER, spawnPos, isLoaded, boxesOf } from '../world/world.js';
 import { input } from '../ui/input.js';
 import { N } from '../world/idtable.js';
@@ -50,6 +51,7 @@ export function jump() {
 }
 
 export function knock(dx, dz) {
+  if (P.ghost) return;
   const l = Math.hypot(dx, dz) || 1;
   P.kx = dx / l * 8;
   P.kz = dz / l * 8;
@@ -88,6 +90,7 @@ export function updatePlayer(dt, frozen) {
   const wx = Math.floor(P.x), wz = Math.floor(P.z);
   P.inWater = get(wx, Math.floor(P.y + 0.4), wz) === WATER;
   P.underWater = get(wx, Math.floor(P.y + 1.6), wz) === WATER;
+  if (P.ghost) { P.inWater = false; P.underWater = false; }
 
   const k = input.keys;
   let f = -input.jy, s = input.jx;
