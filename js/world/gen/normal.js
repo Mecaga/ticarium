@@ -20,7 +20,7 @@ export function genNormal(c, X) {
   const hs = new Int16Array(CW * CW);
   const I = (x, y, z) => ((y + YO) * CW + z) * CW + x;
   const inb = (lx, y, lz) => lx >= 0 && lz >= 0 && lx < CW && lz < CW && y >= YMIN && y < H;
-  const SY = (cx, cz) => YMIN + 14 + Math.floor(hash(cx, cz, seed + 111) * 40);
+  const SY = (cx, cz) => -12 + Math.floor(hash(cx, cz, seed + 111) * 10);
   const biome = (x, z) => {
     const t = hash(Math.floor(x / 48), Math.floor(z / 48), seed + 90);
     return t < 0.18 ? 1 : t < 0.32 ? 2 : t < 0.42 ? 3 : 0;
@@ -43,10 +43,10 @@ export function genNormal(c, X) {
     return tube || room || pocket;
   };
 
-  // Mineshaft (x ekseninde tünel, 48'lik hücre başına, -114..-74 arası)
+  // Mineshaft (x ekseninde tünel, 48'lik hücre başına, -12..-3 zemin arası)
   const shaft = (x, y, z) => {
     const cx = Math.floor(x / 48), cz = Math.floor(z / 48);
-    if (hash(cx, cz, seed + 110) > 0.35) return null;
+    if (hash(cx, cz, seed + 110) > 0.55) return null;
     const sy = SY(cx, cz);
     const sz = cz * 48 + 8 + Math.floor(hash(cx, cz, seed + 112) * 32);
     if (Math.abs(z - sz) > 1 || y < sy || y > sy + 2) return null;
@@ -104,19 +104,24 @@ export function genNormal(c, X) {
     }
   }
 
-  // Mineshaft süsleme
+  // Mineshaft süsleme: tahta zemin, ray, çit korkuluk, direk ve kiriş
   for (let lz = 0; lz < CW; lz++) for (let lx = 0; lx < CW; lx++) {
     const x = x0 + lx, z = z0 + lz, h = hs[lz * CW + lx];
     const cx0 = Math.floor(x / 48), cz0 = Math.floor(z / 48);
-    if (hash(cx0, cz0, seed + 110) > 0.35) continue;
+    if (hash(cx0, cz0, seed + 110) > 0.55) continue;
     const sy = SY(cx0, cz0);
     const sz = cz0 * 48 + 8 + Math.floor(hash(cx0, cz0, seed + 112) * 32);
-    if (sy >= h - 6 || Math.abs(z - sz) > 1 || !inb(lx, sy + 3, lz)) continue;
-    if (b[I(lx, sy - 1, lz)] === 0) b[I(lx, sy - 1, lz)] = N.TAS;
-    if (z === sz && x % 2 === 0) b[I(lx, sy, lz)] = N.RAY;
-    if (Math.abs(z - sz) === 1 && x % 5 === 0) for (let k = 0; k < 3; k++) b[I(lx, sy + k, lz)] = N.TAHTA;
-    if (z === sz && x % 5 === 0) b[I(lx, sy + 3, lz)] = N.TAHTA;
-    if (z === sz - 1 && x % 23 === 7) b[I(lx, sy, lz)] = N.SANDIK;
+    const dz = z - sz;
+    if (sy + 4 >= h || Math.abs(dz) > 2 || !inb(lx, sy + 4, lz)) continue;
+    // 5 genişlik: zemin (tahta), orta ray, kenar çit
+    if (Math.abs(dz) <= 1) b[I(lx, sy - 1, lz)] = N.TAHTA;
+    if (Math.abs(dz) <= 1) for (let k = 0; k < 3; k++) { const i = I(lx, sy + k, lz); if (b[i] === N.TAS || b[i] === N.TOPRAK) b[i] = 0; }
+    if (dz === 0) b[I(lx, sy, lz)] = (x % 7 === 3) ? N.TAHTA : N.RAY;
+    if (Math.abs(dz) === 1 && x % 2 === 0) b[I(lx, sy, lz)] = N.CIT_MESE;
+    if (Math.abs(dz) === 1 && x % 6 === 0) for (let k = 0; k < 3; k++) b[I(lx, sy + k, lz)] = N.TAHTA;   // direk
+    if (x % 6 === 0 && Math.abs(dz) <= 1) b[I(lx, sy + 3, lz)] = N.TAHTA;                               // tavan kirişi
+    if (dz === -2 && x % 29 === 11) b[I(lx, sy, lz)] = N.SANDIK;                                          // yan oda sandığı
+    if (dz === 2 && x % 31 === 5 && b[I(lx, sy, lz)] === 0) b[I(lx, sy, lz)] = N.TAHTA;                 // kenar taş
   }
 
   for (let rx = Math.floor((x0 - 4) / 48); rx <= Math.floor((x0 + CW + 4) / 48); rx++) {
