@@ -7,10 +7,11 @@ import { eco } from './economy.js';
 import { isCreative } from './creative.js';
 import { P } from '../entities/player.js';
 import { isDead } from '../entities/health.js';
+import { cam } from './camview.js';
 
 const T = 16;
 const root = new THREE.Group();
-let cam = null, curId = -1, mesh = null, swingT = 0;
+let cameraObj = null, curId = -1, mesh = null, swingT = 0;
 const cache = new Map();
 
 function sideTile(t) { const f = FACE_TILES[t]; return f ? f[1] : 0; }
@@ -78,14 +79,14 @@ let last = performance.now();
   requestAnimationFrame(loop);
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
   if (!G.scene) return;
-  if (!cam) {
-    cam = G.camera;
-    if (!cam) return;
-    cam.add(root); G.scene.add(cam);
+  if (!cameraObj) {
+    cameraObj = G.camera;
+    if (!cameraObj) return;
+    cameraObj.add(root); G.scene.add(cameraObj);
   }
   const id = eco.sel;
   const handOn = localStorage.getItem('bd_hand') !== '0';
-  const has = handOn && G.room && !isDead() && TYPES[id] && (isCreative() || (eco.inv[id] || 0) > 0);
+  const has = handOn && cam.mode === 0 && G.room && !isDead() && TYPES[id] && (isCreative() || (eco.inv[id] || 0) > 0);
   if (!has || P.riding) { root.visible = false; return; }
   root.visible = true;
   if (id !== curId) {
