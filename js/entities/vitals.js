@@ -1,6 +1,8 @@
+// DOSYA: js/entities/vitals.js
 import { P } from './player.js';
 import { get, WATER, LAVA } from '../world/world.js';
 import { hurt, hp } from './health.js';
+import { isCreative } from '../game/creative.js';
 
 // Nefes (boğulma) ve lav hasarı
 export const air = { cur: 15, max: 15 };
@@ -16,7 +18,10 @@ export function resetVitals() {
 }
 
 export function tickVitals(dt, alive) {
-  if (!alive || hp.god) { if (air.cur < air.max || el.style.display !== 'none') resetVitals(); return; }
+  if (!alive || hp.god || P.ghost || isCreative()) {
+    if (air.cur < air.max || el.style.display !== 'none') resetVitals();
+    return;
+  }
   const fx = Math.floor(P.x), fz = Math.floor(P.z);
 
   const inLava = get(fx, Math.floor(P.y + 0.2), fz) === LAVA || get(fx, Math.floor(P.y + 1.0), fz) === LAVA;
