@@ -1,6 +1,6 @@
 // DOSYA: js/main.js
 import { eco, startPriceTicker } from './game/economy.js';
-import { generate, initRender, rebuild, updateTarget, isWater, updateChunks, chunksReady, get, target } from './world/world.js';
+import { generate, initRender, rebuild, updateTarget, isWater, updateChunks, chunksReady, get, target, surfaceY } from './world/world.js';
 import { P, updatePlayer, jump } from './entities/player.js';
 import { initInput } from './ui/input.js';
 import { drawHud, drawMarket, toggleMarket, isMarketOpen, hooks, MARKET_ON } from './ui/ui.js';
@@ -217,7 +217,11 @@ function loop(now) {
 
   const frozen = isMarketOpen() || isMenuOpen() || isBagOpen() || panelOpen() || isChatOpen() || panelsOpen() || isDead() || (!!room && !ready);
   updatePlayer(dt, frozen);
-  if (!frozen && P.y < -132) { if (hp.god) toSpawn(); else killNow({ void: true }); }
+  if (!frozen && P.y <= -135) {
+    const sx = Math.floor(P.x), sz = Math.floor(P.z), sy = surfaceY(sx, sz);
+    if (sy >= 0) { P.y = sy + 1.05; P.vy = 0; P.fallY = P.y; P.kx = P.kz = 0; }
+    else toSpawn();
+  }
   if (room) {
     const moved = Math.hypot(P.x - lx, P.z - lz) / Math.max(dt, 0.001) > 0.5;
     tickHealth(dt, canRegen());
