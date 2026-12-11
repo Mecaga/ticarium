@@ -351,7 +351,7 @@ export function updateItems(dt, canPick) {
     it.mesh.position.set(it.x, it.y + (it.flat ? 0.08 : 0) + (it.ground ? 0.05 + Math.sin(tm * 2 + it.ph) * 0.03 : 0), it.z);
     it.mesh.rotation.y += dt * 1.6;
 
-    if (it.y < -132 || now - it.n > 300000) {
+    if (it.y < -140 || now - it.n > 300000) {
       if (hooks.expire) hooks.expire(it.id);
       removeItem(it.id);
       continue;
