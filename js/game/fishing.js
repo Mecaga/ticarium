@@ -16,6 +16,7 @@ import { MAXDUR } from './gear.js';
 import { FOODX } from './content.js';
 import { dropItems } from '../entities/items.js';
 import { setLure, lureBite } from './fish.js';
+import { isCreative } from './creative.js';
 
 // ---- Kayıtlar (dokular extra_items.js'ten gelir) ----
 function reg(id, name, color, base, flat, cat) {
@@ -224,7 +225,7 @@ function boom(x, y, z) {
     set(bx, by, bz, 0); commit(bx, by, bz, 0);
   }
   const d = Math.hypot(P.x - x, P.y - y, P.z - z);
-  if (d < 6) {
+  if (d < 6 && !P.ghost && !isCreative()) {
     hurt(Math.round((6 - d) * 2), { name: 'TNT' });
     P.kx += (P.x - x) / (d || 1) * 6; P.kz += (P.z - z) / (d || 1) * 6; P.vy = Math.max(P.vy, 5);
   }
