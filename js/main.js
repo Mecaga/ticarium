@@ -34,6 +34,7 @@ import { tickVitals } from './entities/vitals.js';
 import { initPack } from './world/texturepack.js';
 import { preloadBlocks, onBlockLoad } from './world/textures/blockmap.js';
 import { clearIcons } from './world/textures.js';
+import { placeCam } from './game/camview.js';
 import './game/looks.js';
 import './game/modes.js';
 import './game/content.js'; // İçerik tanımlarının erkenden yüklenmesini sağlar
@@ -240,11 +241,16 @@ function loop(now) {
   if (G.online) G.online.updateOthers(dt);
   updateItems(dt, !frozen);
   rebuild();
-  camera.position.set(P.x, P.y + (P.riding && P.seatH ? P.seatH : (P.sneak ? 1.3 : 1.6)), P.z);
-  camera.rotation.set(P.pitch, P.yaw, 0);
+  const eyeY = P.y + (P.riding && P.seatH ? P.seatH : (P.sneak ? 1.3 : 1.6));
+  const pc = placeCam([P.x, eyeY, P.z], P.yaw, P.pitch);
+  camera.position.set(pc[0], pc[1], pc[2]);
+  camera.rotation.set(pc[4], pc[3], 0);
   const uw = isWater(Math.floor(camera.position.x), Math.floor(camera.position.y), Math.floor(camera.position.z));
   updateSky(dt, camera, uw);
+  const keepP = camera.position.clone(), keepR = camera.rotation.clone();
+  camera.position.set(P.x, eyeY, P.z); camera.rotation.set(P.pitch, P.yaw, 0);
   updateTarget(camera);
+  camera.position.copy(keepP); camera.rotation.copy(keepR);
   updateMining(dt, !frozen && !!room && !P.ghost);
   renderer.render(scene, camera);
 }
