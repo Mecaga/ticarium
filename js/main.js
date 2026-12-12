@@ -231,7 +231,7 @@ function loop(now) {
   const room = G.room;
   let ready = true;
   if (room) {
-    updateChunks(P.x, P.z, 6);
+    updateChunks(P.x, P.z, 4, P.yaw);
     ready = chunksReady(P.x, P.z);
   }
   setLoading(!!room && !ready);
