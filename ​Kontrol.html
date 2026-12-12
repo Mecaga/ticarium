@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BlokDiyar - İleti ve Bağımlılık Kontrolü</title>
+<style>
+  :root {
+    --bg: #0f131a;
+    --panel: #171d28;
+    --panel2: #1f2736;
+    --border: #2c374b;
+    --text: #e6edf7;
+    --muted: #93a4bc;
+    --ok: #2ea043;
+    --warn: #d29922;
+    --err: #f85149;
+    --info: #58a6ff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 16px;
+    background: var(--panel);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 20;
+  }
+  h1 { font-size: 16px; margin: 0; display: flex; align-items: center; gap: 8px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  button, label.btn {
+    background: var(--panel2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 7px 12px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button:hover, label.btn:hover { border-color: var(--info); }
+  button.primary { background: #1f6feb; border-color: #388bfd; }
+  button.danger { background: #6e1c1c; border-color: #f85149; }
+  input[type="file"] { display: none; }
+
+  .summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 10px;
+    padding: 12px 16px;
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  .card .k { font-size: 11px; color: var(--muted); }
+  .card .v { font-size: 20px; font-weight: 700; margin-top: 2px; }
+  .v.ok { color: #56d364; }
+  .v.warn { color: #e3b341; }
+  .v.err { color: #ff7b72; }
+  .v.info { color: #79c0ff; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 12px;
+    padding: 0 16px 16px;
+  }
+  @media (max-width: 960px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+  .box {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    min-height: 260px;
+  }
+  .box-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 9px 12px;
+    background: var(--panel2);
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .filter-inp {
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 12px;
+    width: 190px;
+  }
+  .scroll {
+    padding: 10px 12px;
+    overflow: auto;
+    max-height: 430px;
+    font-size: 12px;
+  }
+  .row {
+    border: 1px solid var(--border);
+    background: rgba(15, 19, 26, 0.55);
+    border-radius: 6px;
+    padding: 8px 10px;
+    margin-bottom: 8px;
+  }
+  .row.err { border-color: rgba(248, 81, 73, 0.65); background: rgba(248, 81, 73, 0.08); }
+  .row.warn { border-color: rgba(210, 153, 34, 0.65); background: rgba(210, 153, 34, 0.08); }
+  .row.ok { border-color: rgba(46, 160, 67, 0.55); }
+  .badge {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    margin-right: 6px;
+    text-transform: uppercase;
+  }
+  .b-err { background: rgba(248, 81, 73, 0.22); color: #ff7b72; }
+  .b-warn { background: rgba(210, 153, 34, 0.22); color: #e3b341; }
+  .b-ok { background: rgba(46, 160, 67, 0.22); color: #7ee787; }
+  .b-info { background: rgba(88, 166, 255, 0.22); color: #79c0ff; }
+  code, pre {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px;
+  }
+  pre {
+    margin: 6px 0 0;
+    white-space: pre-wrap;
+    word-break: break-word;
+    color: var(--muted);
+  }
+  .file-item {
+    border-bottom: 1px solid var(--border);
+    padding: 7px 0;
+  }
+  .file-item:last-child { border-bottom: none; }
+  .file-title { font-weight: 700; color: #79c0ff; cursor: pointer; }
+  .sub { color: var(--muted); font-size: 11px; margin-top: 2px; }
+  .sim-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px 12px;
+    border-top: 1px solid var(--border);
+    background: var(--panel2);
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>🛰️ BlokDiyar Kontrol Paneli</h1>
+  <div class="controls">
+    <label class="btn primary">
+      📁 js/ Klasörünü Seç (Analiz)
+      <input type="file" id="dirInput" webkitdirectory directory multiple>
+    </label>
+    <button id="btnCanli">⚡ Canlı İzlemeyi Başlat (index.html)</button>
+    <button id="btnTestIle">🧪 İleti Akışı Testi Çalıştır</button>
+    <button id="btnTemizle" class="danger">🗑️ Kayıtları Temizle</button>
+  </div>
+</header>
+
+<section class="summary">
+  <div class="card"><div class="k">İncelenen Dosya</div><div class="v info" id="cFiles">0</div></div>
+  <div class="card"><div class="k">İleti / Bağlantı Hattı</div><div class="v info" id="cLinks">0</div></div>
+  <div class="card"><div class="k">Bekleyen / Yanıtsız</div><div class="v warn" id="cPending">0</div></div>
+  <div class="card"><div class="k">Hata / Kopuk Bağlantı</div><div class="v err" id="cErrs">0</div></div>
+  <div class="card"><div class="k">Başarılı İleti / Dönüş</div><div class="v ok" id="cOk">0</div></div>
+</section>
+
+<section class="grid">
+  <div class="box">
+    <div class="box-head">
+      <span>📡 Canlı İleti &amp; Hata Akışı (Gönderildi / Bekliyor / Dönüş Yok / Hata)</span>
+      <input class="filter-inp" id="fStream" placeholder="Dosya, olay veya hata ara...">
+    </div>
+    <div class="scroll" id="streamList">
+      <div class="sub">Henüz kayıt yok. "Canlı İzlemeyi Başlat" veya "İleti Akışı Testi Çalıştır" ile akışı başlatabilirsin; ya da sağdaki panelden <code>js/</code> klasörünü seçerek statik ileti/bağımlılık taraması yapabilirsin.</div>
+    </div>
+    <div class="sim-bar">
+      <button id="simOk">✅ Başarılı İleti Gönder</button>
+      <button id="simWait">⏳ Yanıt Bekleyen İleti Gönder</button>
+      <button id="simNoReply">❌ Geri Alınamayan İleti</button>
+    </div>
+  </div>
+
+  <div class="box">
+    <div class="box-head">
+      <span>🗂️ Dosya → Dosya İletişimi &amp; Eksik Bağlantılar</span>
+      <input class="filter-inp" id="fFiles" placeholder="Dosya veya modül ara...">
+    </div>
+    <div class="scroll" id="fileList">
+      <div class="sub"><code>js/</code> klasörünü seçtiğinde her dosyanın hangi dosyadan ne aldığı, hangi ileti fonksiyonlarını çağırdığı ve hedefi bulunamayan import/çağrılar burada listelenir.</div>
+    </div>
+  </div>
+</section>
+
+<script>
+const state = {
+  files: new Map(),      // path -> { path, imports, exports, msgCalls, listeners }
+  logs: [],            // { id, ts, type: 'ok'|'pending'|'noreply'|'err', from, to, channel, detail, resolved }
+  pendingTimers: new Map()
+};
+
+const $ = id => document.getElementById(id);
+let seq = 1;
+
+function nowStr() {
+  return new Date().toLocaleTimeString('tr-TR', { hour12: false });
+}
+
+function updateStats() {
+  let links = 0;
+  for (const f of state.files.values()) {
+    links += f.imports.length + f.msgCalls.length;
+  }
+  const pending = state.logs.filter(x => x.type === 'pending').length;
+  const errs = state.logs.filter(x => x.type === 'err' || x.type === 'noreply').length;
+  const ok = state.logs.filter(x => x.type === 'ok').length;
+
+  $('cFiles').textContent = state.files.size;
+  $('cLinks').textContent = links;
+  $('cPending').textContent = pending;
+  $('cErrs').textContent = errs;
+  $('cOk').textContent = ok;
+}
+
+function pushLog({ type = 'info', from = '?', to = '?', channel = '', detail = '', timeoutMs = 2500 }) {
+  const id = seq++;
+  const entry = { id, ts: nowStr(), type, from, to, channel, detail };
+  state.logs.unshift(entry);
+  if (state.logs.length > 300) state.logs.length = 300;
+
+  if (type === 'pending' && timeoutMs > 0) {
+    const timer = setTimeout(() => {
+      const cur = state.logs.find(x => x.id === id);
+      if (cur && cur.type === 'pending') {
+        cur.type = 'noreply';
+        cur.detail = (cur.detail ? cur.detail + ' — ' : '') + timeoutMs + 'ms içinde geri dönüş alınamadı!';
+        renderStream();
+        updateStats();
+      }
+    }, timeoutMs);
+    state.pendingTimers.set(id, timer);
+  }
+
+  renderStream();
+  updateStats();
+  return id;
+}
+
+function resolveLog(id, ok = true, extraDetail = '') {
+  const t = state.pendingTimers.get(id);
+  if (t) { clearTimeout(t); state.pendingTimers.delete(id); }
+  const cur = state.logs.find(x => x.id === id);
+  if (!cur) return;
+  cur.type = ok ? 'ok' : 'err';
+  if (extraDetail) cur.detail = (cur.detail ? cur.detail + ' | ' : '') + extraDetail;
+  renderStream();
+  updateStats();
+}
+
+function renderStream() {
+  const q = ($('fStream').value || '').toLowerCase().trim();
+  const rows = state.logs.filter(x => {
+    if (!q) return true;
+    return `${x.from} ${x.to} ${x.channel} ${x.detail} ${x.type}`.toLowerCase().includes(q);
+  });
+
+  if (!rows.length) {
+    $('streamList').innerHTML = '<div class="sub">Filtreye uygun kayıt yok.</div>';
+    return;
+  }
+
+  const labelMap = {
+    ok: ['b-ok', 'ok', 'İLETİ TAMAM'],
+    pending: ['b-warn', 'warn', 'İLETİ BEKLENİYOR'],
+    noreply: ['b-err', 'err', 'GERİ ALINAMADI'],
+    err: ['b-err', 'err', 'HATA'],
+    info: ['b-info', '', 'BİLGİ']
+  };
+
+  $('streamList').innerHTML = rows.map(r => {
+    const [bCls, rCls, txt] = labelMap[r.type] || ['b-info', '', r.type];
+    return `
+      <div class="row ${rCls}">
+        <div>
+          <span class="badge ${bCls}">${txt}</span>
+          <strong>${esc(r.from)}</strong> → <strong>${esc(r.to)}</strong>
+          ${r.channel ? `<code>[${esc(r.channel)}]</code>` : ''}
+          <span class="sub" style="float:right">${r.ts}</span>
+        </div>
+        ${r.detail ? `<pre>${esc(r.detail)}</pre>` : ''}
+      </div>
+    `;
+  }).join('');
+}
+
+function resolveRelPath(fromPath, spec) {
+  if (!spec.startsWith('.')) return spec;
+  const baseParts = fromPath.split('/').slice(0, -1);
+  for (const part of spec.split('/')) {
+    if (!part || part === '.') continue;
+    if (part === '..') baseParts.pop();
+    else baseParts.push(part);
+  }
+  let res = baseParts.join('/');
+  if (!res.endsWith('.js') && state.files.has(res + '.js')) res += '.js';
+  return res;
+}
+
+function analyzeSource(path, code) {
+  const imports = [];
+  const impRe = /import\s+(?:([\s\S]*?)\s+from\s+)?['"]([^'"]+)['"]/g;
+  let m;
+  while ((m = impRe.exec(code))) {
+    const spec = m[2];
+    const resolved = resolveRelPath(path, spec);
+    const exists = !spec.startsWith('.') || state.files.has(resolved) || state.files.has(resolved + '.js');
+    imports.push({ spec, resolved, exists, names: (m[1] || '').trim() });
+  }
+
+  const exportsList = [];
+  const expRe = /export\s+(?:const|let|var|function|class)\s+([A-Za-z0-9_$]+)/g;
+  while ((m = expRe.exec(code))) exportsList.push(m[1]);
+
+  const msgCalls = [];
+  const callRe = /\b(sendBlock|sendMobHit|sendSpiderHit|sendUndeadHit|recordChange|recordPaint|postMessage|emit|dispatchEvent)\s*\(/g;
+  while ((m = callRe.exec(code))) {
+    if (!msgCalls.includes(m[1])) msgCalls.push(m[1]);
+  }
+
+  const listeners = [];
+  const onRe = /\b(addEventListener|onmessage|\.on\()\s*\(\s*['"]?([A-Za-z0-9_:-]+)?/g;
+  while ((m = onRe.exec(code))) {
+    const tag = m[2] ? `${m[1]}("${m[2]}")` : m[1];
+    if (!listeners.includes(tag)) listeners.push(tag);
+  }
+
+  return { path, imports, exports: exportsList, msgCalls, listeners };
+}
+
+function rebuildAnalysis() {
+  const entries = [...state.files.entries()];
+  state.files.clear();
+  for (const [p, raw] of entries) {
+    const text = typeof raw === 'string' ? raw : raw.rawCode;
+    state.files.set(p, { ...analyzeSource(p, text), rawCode: text });
+  }
+  renderFiles();
+  updateStats();
+}
+
+function renderFiles() {
+  const q = ($('fFiles').value || '').toLowerCase().trim();
+  const list = [...state.files.values()].filter(f => {
+    if (!q) return true;
+    return f.path.toLowerCase().includes(q) ||
+      f.imports.some(i => i.resolved.toLowerCase().includes(q) || i.names.toLowerCase().includes(q)) ||
+      f.msgCalls.some(c => c.toLowerCase().includes(q));
+  });
+
+  if (!list.length) {
+    $('fileList').innerHTML = '<div class="sub">Eşleşen dosya yok.</div>';
+    return;
+  }
+
+  $('fileList').innerHTML = list.map(f => {
+    const broken = f.imports.filter(i => i.spec.startsWith('.') && !i.exists);
+    const impHtml = f.imports.map(i => {
+      const ok = !i.spec.startsWith('.') || i.exists;
+      return `<div class="${ok ? 'sub' : 'sub'}" style="color:${ok ? '#93a4bc' : '#ff7b72'}">
+        ${ok ? '↳' : '✖ [BULUNAMADI]'} <code>${esc(i.resolved)}</code> ${i.names ? `(${esc(i.names)})` : ''}
+      </div>`;
+    }).join('');
+
+    const callsHtml = f.msgCalls.length
+      ? `<div class="sub" style="color:#79c0ff">📤 İleti çağrıları: <code>${esc(f.msgCalls.join(', '))}</code></div>`
+      : '';
+    const listHtml = f.listeners.length
+      ? `<div class="sub" style="color:#7ee787">📥 Dinleyiciler: <code>${esc(f.listeners.join(', '))}</code></div>`
+      : '';
+
+    return `
+      <div class="file-item">
+        <div class="file-title">${esc(f.path)} ${broken.length ? `<span class="badge b-err">${broken.length} eksik import</span>` : ''}</div>
+        ${callsHtml}
+        ${listHtml}
+        ${impHtml}
+      </div>
+    `;
+  }).join('');
+}
+
+$('dirInput').addEventListener('change', async e => {
+  const picked = [...e.target.files].filter(file => file.name.endsWith('.js'));
+  state.files.clear();
+  for (const file of picked) {
+    const rel = (file.webkitRelativePath || file.name).replace(/^[^/]+\//, '');
+    const code = await file.text();
+    state.files.set(rel, { rawCode: code });
+  }
+  rebuildAnalysis();
+  pushLog({
+    type: 'info',
+    from: 'Kontrol.html',
+    to: 'js/ Klasörü',
+    channel: 'STATİK_TARAMA',
+    detail: `${state.files.size} adet .js dosyası tarandı.`
+  });
+});
+
+// Canlı pencere / iframe köprüsü (index.html ile aynı origin üzerinde çalışır)
+let gameWin = null;
+$('btnCanli').addEventListener('click', () => {
+  let frame = $('gameFrame');
+  if (!frame) {
+    frame = document.createElement('iframe');
+    frame.id = 'gameFrame';
+    frame.src = './index.html';
+    frame.style.cssText = 'width:calc(100% - 32px);height:360px;margin:0 16px 16px;border:1px solid #2c374b;border-radius:8px;background:#000';
+    document.body.appendChild(frame);
+  } else {
+    frame.contentWindow.location.reload();
+  }
+
+  frame.addEventListener('load', () => {
+    gameWin = frame.contentWindow;
+    try {
+      gameWin.addEventListener('error', ev => {
+        pushLog({
+          type: 'err',
+          from: ev.filename || 'index.html',
+          to: 'runtime',
+          channel: 'window.error',
+          detail: `${ev.message} (satır: ${ev.lineno || '?'})`
+        });
+      });
+      gameWin.addEventListener('unhandledrejection', ev => {
+        pushLog({
+          type: 'err',
+          from: 'index.html',
+          to: 'promise',
+          channel: 'unhandledrejection',
+          detail: String(ev.reason && (ev.reason.message || ev.reason))
+        });
+      });
+
+      // G.online metodlarını sararak giden iletileri izle
+      const hookOnline = () => {
+        const g = gameWin.G;
+        if (g && g.online && !g.online.__monitored) {
+          g.online.__monitored = true;
+          for (const k of Object.keys(g.online)) {
+            if (typeof g.online[k] === 'function') {
+              const orig = g.online[k].bind(g.online);
+              g.online[k] = (...args) => {
+                const lid = pushLog({
+                  type: 'pending',
+                  from: 'client',
+                  to: 'G.online.' + k,
+                  channel: 'NET_OUT',
+                  detail: JSON.stringify(args).slice(0, 180),
+                  timeoutMs: 2000
+                });
+                try {
+                  const res = orig(...args);
+                  if (res && typeof res.then === 'function') {
+                    res.then(() => resolveLog(lid, true, 'Promise tamamlandı'))
+                       .catch(err => resolveLog(lid, false, String(err && err.message || err)));
+                  } else {
+                    setTimeout(() => resolveLog(lid, true, 'Senkron çağrı döndü'), 60);
+                  }
+                  return res;
+                } catch (err) {
+                  resolveLog(lid, false, String(err && err.message || err));
+                  throw err;
+                }
+              };
+            }
+          }
+        }
+      };
+      setInterval(hookOnline, 500);
+      pushLog({
+        type: 'ok',
+        from: 'Kontrol.html',
+        to: './index.html',
+        channel: 'CANLI_IZLEME',
+        detail: 'Canlı hata ve G.online ileti kancaları aktif.'
+      });
+    } catch (err) {
+      pushLog({
+        type: 'err',
+        from: 'Kontrol.html',
+        to: './index.html',
+        channel: 'IFRAME_ERISIM',
+        detail: 'Aynı origin gerekli: ' + err.message
+      });
+    }
+  }, { once: true });
+});
+
+$('btnTestIle').addEventListener('click', () => {
+  const id1 = pushLog({ type: 'pending', from: 'actions.js', to: 'G.online.sendBlock', channel: 'BLOCK_SET', detail: 'x:12, y:64, z:-8, t:32', timeoutMs: 3000 });
+  setTimeout(() => resolveLog(id1, true, 'Sunucu/odadan onay döndü (120ms)'), 120);
+
+  pushLog({ type: 'pending', from: 'navitems.js', to: 'bed.js:bedSpawnPos', channel: 'SPAWN_QUERY', detail: 'Yatak doğma noktası bekleniyor...', timeoutMs: 800 });
+
+  const id3 = pushLog({ type: 'pending', from: 'main.js', to: 'camview.js:placeCam', channel: 'CAM_SYNC', detail: 'Kamera açısı isteği', timeoutMs: 2000 });
+  setTimeout(() => resolveLog(id3, false, 'Geçersiz kamera koordinatı (NaN)'), 350);
+});
+
+$('simOk').addEventListener('click', () => {
+  const id = pushLog({ type: 'pending', from: 'player.js', to: 'world.js', channel: 'SYNC', detail: 'Konum/durum iletisi gönderildi', timeoutMs: 2500 });
+  setTimeout(() => resolveLog(id, true, 'Geri dönüş alındı'), 200);
+});
+$('simWait').addEventListener('click', () => {
+  pushLog({ type: 'pending', from: 'ui.js', to: 'firebase/room', channel: 'WAIT_ACK', detail: 'Yanıt bekleniyor...', timeoutMs: 1800 });
+});
+$('simNoReply').addEventListener('click', () => {
+  pushLog({ type: 'pending', from: 'actions.js', to: 'mobs.js', channel: 'NO_ACK', detail: 'İleti gönderildi, yanıt düşmedi', timeoutMs: 600 });
+});
+
+$('btnTemizle').addEventListener('click', () => {
+  for (const t of state.pendingTimers.values()) clearTimeout(t);
+  state.pendingTimers.clear();
+  state.logs = [];
+  renderStream();
+  updateStats();
+});
+
+$('fStream').addEventListener('input', renderStream);
+$('fFiles').addEventListener('input', renderFiles);
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+updateStats();
+</script>
+</body>
+</html>
