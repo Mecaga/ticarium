@@ -351,15 +351,25 @@ export function eachFlow(fn) {
   }
 }
 
-export function updateChunks(px, pz, budgetMs = 6) {
+let wantKey = '', wantList = [];
+export function updateChunks(px, pz, budgetMs = 4, yaw = 0) {
   if (!group) return 0;
   const cx0 = Math.floor(px / CW), cz0 = Math.floor(pz / CW), t0 = performance.now();
-  const want = [];
-  for (let dx = -RD; dx <= RD; dx++) for (let dz = -RD; dz <= RD; dz++) want.push([cx0 + dx, cz0 + dz, dx * dx + dz * dz]);
-  want.sort((a, b) => a[2] - b[2]);
+  const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+  const key = cx0 + ',' + cz0 + ',' + Math.round(yaw * 2);   // yön ~30° değişince yeniden sırala
+  if (key !== wantKey) {
+    wantKey = key; wantList = [];
+    for (let dx = -RD; dx <= RD; dx++) for (let dz = -RD; dz <= RD; dz++) {
+      const d2 = dx * dx + dz * dz;
+      if (d2 > (RD + 0.5) * (RD + 0.5)) continue;                      // köşeleri kes (daire)
+      const front = (dx * fx + dz * fz) / (Math.sqrt(d2) || 1);         // -1 arka .. 1 ön
+      wantList.push([cx0 + dx, cz0 + dz, d2 - front * 1.5]);            // yakın ve önde olan önce
+    }
+    wantList.sort((a, b) => a[2] - b[2]);
+  }
   let did = 0;
-  for (const [cx, cz] of want) {
-    if (did >= 1 && performance.now() - t0 > budgetMs) break;
+  for (const [cx, cz] of wantList) {
+    if (did >= 1 || (did && performance.now() - t0 > budgetMs)) break;
     const k = ck(cx, cz);
     let c = chunks.get(k);
     if (!c) {
@@ -371,9 +381,11 @@ export function updateChunks(px, pz, budgetMs = 6) {
       did++;
     } else if (c.dirty === 1) { buildChunk(c); did++; }
   }
-  for (const [k, c] of chunks) {
-    if (Math.abs(c.cx - cx0) > RD + 1 || Math.abs(c.cz - cz0) > RD + 1) {
-      disposeChunk(c); chunks.delete(k); urgent.delete(k); lcK = -1;
+  if (!did) {                                                           // yeni iş yoksa uzak chunk'ları at
+    for (const [k, c] of chunks) {
+      if (Math.abs(c.cx - cx0) > RD + 1 || Math.abs(c.cz - cz0) > RD + 1) {
+        disposeChunk(c); chunks.delete(k); urgent.delete(k); lcK = -1;
+      }
     }
   }
   return did;
@@ -381,11 +393,8 @@ export function updateChunks(px, pz, budgetMs = 6) {
 
 export function chunksReady(px, pz) {
   const cx0 = Math.floor(px / CW), cz0 = Math.floor(pz / CW);
-  for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) {
-    const c = chunks.get(ck(cx0 + dx, cz0 + dz));
-    if (!c || c.dirty === 1) return false;
-  }
-  return true;
+  const c = chunks.get(ck(cx0, cz0));
+  return !!c && c.dirty !== 1;   // yalnız bulunduğun chunk hazırsa oyun başlar, çevre arkadan gelir
 }
 
 // PNG yüz yüklenince chunk'ları yeniden çizdirir (arka arkaya gelen yüklemeler 300 ms'de birleşir)
