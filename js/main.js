@@ -1,6 +1,6 @@
 // DOSYA: js/main.js
 import { eco, startPriceTicker } from './game/economy.js';
-import { generate, initRender, rebuild, updateTarget, isWater, updateChunks, chunksReady, get, target, surfaceY } from './world/world.js';
+import { generate, initRender, rebuild, updateTarget, isWater, updateChunks, chunksReady, get, target, surfaceY, view } from './world/world.js';
 import { P, updatePlayer, jump } from './entities/player.js';
 import { initInput } from './ui/input.js';
 import { drawHud, drawMarket, toggleMarket, isMarketOpen, hooks, MARKET_ON } from './ui/ui.js';
@@ -231,7 +231,10 @@ function loop(now) {
   const room = G.room;
   let ready = true;
   if (room) {
-    updateChunks(P.x, P.z, 4, P.yaw);
+    const dn = P.ghost ? 25 : 10;
+    view.y0 = Math.floor(P.y - dn);
+    view.y1 = Math.floor(P.y + 15 + 1.7);
+    updateChunks(P.x, P.z, 3, P.yaw);
     ready = chunksReady(P.x, P.z);
   }
   setLoading(!!room && !ready);
@@ -260,7 +263,7 @@ function loop(now) {
   wasWater = P.inWater; lx = P.x; lz = P.z;
   if (G.online) G.online.updateOthers(dt);
   updateItems(dt, !frozen);
-  rebuild();
+  rebuild(1);
   const eyeY = P.y + (P.riding && P.seatH ? P.seatH : (P.sneak ? 1.3 : 1.6));
   const pc = placeCam([P.x, eyeY, P.z], P.yaw, P.pitch);
   camera.position.set(pc[0], pc[1], pc[2]);
