@@ -118,25 +118,26 @@ export function genNormal(c, X) {
     }
   }
 
-  // Mineshaft: 5 geniş tünel, her 5 blokta direk çifti, yan kol, tavan kirişi, ray, sandık, fener, zincir
+  // Mineshaft: tünel z ekseninde 3 geniş, 4 yüksek; direk çiftleri her 4 blokta, kiriş, ray, sandık
   for (let lz = 0; lz < CW; lz++) for (let lx = 0; lx < CW; lx++) {
     const x = x0 + lx, z = z0 + lz, h = hs[lz * CW + lx];
     const cx0 = Math.floor(x / 48), cz0 = Math.floor(z / 48);
     if (hash(cx0, cz0, seed + 110) > 0.55) continue;
-    const sy = SY(cx0, cz0), sz = cz0 * 48 + 8 + Math.floor(hash(cx0, cz0, seed + 112) * 32), dz = z - sz;
-    if (sy + 5 >= h || Math.abs(dz) > 2 || !inb(lx, sy + 4, lz)) continue;
-    const set = (y, t) => { if (inb(lx, y, lz)) b[I(lx, y, lz)] = t; };
-    const post = x % 5 === 0, a = Math.abs(dz);
-    if (a <= 2) for (let k = 0; k < 4; k++) { const i = I(lx, sy + k, lz); if (a < 2 ? true : false) b[i] = 0; }   // 3 geniş, 4 yüksek tünel
-    if (a <= 1) set(sy - 1, b[I(lx, sy - 1, lz)] === 0 ? N.TAHTA : b[I(lx, sy - 1, lz)]);   // boşlukta köprü zemini
-    if (dz === 0) set(sy, (x % 9 === 4) ? N.TAHTA : N.RAY);                                   // ray
-    if (post && a === 1) for (let k = 0; k < 3; k++) set(sy + k, N.TAHTA);                    // dikey direk
-    if (post && a <= 1) set(sy + 3, N.TAHTA);                                                 // tavan kirişi
-    if (a === 1 && x % 5 === 2) set(sy + 1, N.CIT_MESE);                                      // yan destek kolu
-    if (post && dz === 0) { set(sy + 2, N.CAM); }                                              // fener (cam ışık)
-    if (dz === -1 && x % 19 === 7) set(sy, N.SANDIK);                                         // sandık
-    if (a <= 1 && x % 11 === 3 && b[I(lx, sy + 4, lz)] !== 0) for (let k = 4; k < 7 && inb(lx, sy + k, lz); k++) if (b[I(lx, sy + k, lz)] === 0) set(sy + k, N.CIT_MESE);   // sarkan zincir/dikme
-    if (a <= 1 && x % 13 === 5) for (let k = 1; k <= 3; k++) { if (b[I(lx, sy + 3 - k, lz)] === 0 && k > 1) set(sy + 3 - k, N.YAPRAK); }   // sarmaşık
+    const sy = SY(cx0, cz0), sz = cz0 * 48 + 8 + Math.floor(hash(cx0, cz0, seed + 112) * 32);
+    const dz = z - sz, a = Math.abs(dz);
+    if (a > 2 || sy + 5 >= h || !inb(lx, sy + 4, lz)) continue;
+    const put1 = (y, t) => { if (inb(lx, y, lz)) b[I(lx, y, lz)] = t; };
+    const post = x % 4 === 0;
+    if (a <= 1) {
+      for (let k = 0; k < 4; k++) put1(sy + k, 0);          // tünel boşluğu (3 geniş, 4 yüksek)
+      put1(sy - 1, N.TAS);                                   // taş zemin (boşlukta köprü gibi taşır)
+    }
+    if (dz === 0 && !post) put1(sy, N.RAY);                  // orta ray
+    if (post && a === 1) { put1(sy, N.CIT_MESE); put1(sy + 1, N.CIT_MESE); put1(sy + 2, N.TAHTA); }   // dikey direk (alt çit, üst tahta)
+    if (post && a <= 1) put1(sy + 3, N.TAHTA);               // tavan kirişi
+    if (a === 2) { put1(sy, N.TAS); put1(sy + 1, N.TAS); put1(sy + 2, N.TAS); }                        // yan duvar sürekliliği
+    if (dz === 1 && x % 16 === 6) put1(sy, N.SANDIK);        // ray yanında sandık
+    if (dz === 0 && x % 8 === 4) put1(sy + 3, N.TAHTA);      // ara tavan tahtası
   }
 
   // Tapınaklar: 96'lık hücre, tek seferde hesap; yalnız bu chunk'a değen hücreler
