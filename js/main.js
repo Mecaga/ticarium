@@ -133,9 +133,27 @@ sitB.addEventListener('touchstart', e => { e.preventDefault(); if (target) rideC
 sitB.addEventListener('mousedown', () => { if (target) rideCart(target); });
 
 const loadEl = document.createElement('div');
-loadEl.textContent = '🌍 Dünya yükleniyor...';
-loadEl.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:#000a;color:#fff;font-size:20px;font-weight:700;display:none;align-items:center;justify-content:center;z-index:9;pointer-events:none';
+loadEl.style.cssText = 'position:fixed;inset:0;background:#2b1d12 repeating-linear-gradient(45deg,#3a2818 0 16px,#2b1d12 16px 32px);color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;z-index:50;opacity:1;transition:opacity .5s;touch-action:none';
+loadEl.innerHTML = '<style>@keyframes bdb{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-14px) rotate(90deg)}}' +
+  '@keyframes bdp{0%{width:5%}100%{width:96%}}.bdc{display:flex;gap:10px;margin-bottom:22px}' +
+  '.bdc i{width:26px;height:26px;background:#5fae45;border:3px solid #2f6b22;box-shadow:inset 0 -6px #8b5a2b;animation:bdb 1.1s ease-in-out infinite}' +
+  '.bdc i:nth-child(2){animation-delay:.18s;background:#969490;border-color:#555;box-shadow:inset 0 -6px #6d6b68}' +
+  '.bdc i:nth-child(3){animation-delay:.36s;background:#c8a050;border-color:#7a5a20;box-shadow:inset 0 -6px #8b6a28}' +
+  '.bdc i:nth-child(4){animation-delay:.54s;background:#50e1d7;border-color:#1c8a82;box-shadow:inset 0 -6px #2cb0a8}' +
+  '#bdbar{width:min(70vw,300px);height:12px;background:#0008;border:2px solid #fff6;margin-top:6px}#bdbar b{display:block;height:100%;background:#7bd936;animation:bdp 6s ease-out forwards}</style>' +
+  '<div class="bdc"><i></i><i></i><i></i><i></i></div><div style="font:700 20px system-ui;text-shadow:0 2px #000">Dünya oluşturuluyor...</div><div id="bdbar"><b></b></div>';
 document.body.appendChild(loadEl);
+let loadShown = false, loadSince = 0;
+function setLoading(on) {
+  if (on && !loadShown) {
+    loadShown = true; loadSince = performance.now();
+    loadEl.style.display = 'flex'; loadEl.style.opacity = '1';
+    const b = loadEl.querySelector('#bdbar b'); b.style.animation = 'none'; void b.offsetWidth; b.style.animation = '';
+  } else if (!on && loadShown && performance.now() - loadSince > 900) {
+    loadShown = false; loadEl.style.opacity = '0';
+    setTimeout(() => { if (!loadShown) loadEl.style.display = 'none'; }, 500);
+  }
+}
 
 function bindBtn(id, fn) {
   const el = $(id);
@@ -216,7 +234,7 @@ function loop(now) {
     updateChunks(P.x, P.z, 6);
     ready = chunksReady(P.x, P.z);
   }
-  loadEl.style.display = room && !ready ? 'flex' : 'none';
+  setLoading(!!room && !ready);
 
   const frozen = isMarketOpen() || isMenuOpen() || isBagOpen() || panelOpen() || isChatOpen() || panelsOpen() || isDead() || (!!room && !ready);
   updatePlayer(dt, frozen);
