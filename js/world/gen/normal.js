@@ -118,24 +118,25 @@ export function genNormal(c, X) {
     }
   }
 
-  // Mineshaft süsleme: tahta zemin, ray, çit korkuluk, direk ve kiriş
+  // Mineshaft: 5 geniş tünel, her 5 blokta direk çifti, yan kol, tavan kirişi, ray, sandık, fener, zincir
   for (let lz = 0; lz < CW; lz++) for (let lx = 0; lx < CW; lx++) {
     const x = x0 + lx, z = z0 + lz, h = hs[lz * CW + lx];
     const cx0 = Math.floor(x / 48), cz0 = Math.floor(z / 48);
     if (hash(cx0, cz0, seed + 110) > 0.55) continue;
-    const sy = SY(cx0, cz0);
-    const sz = cz0 * 48 + 8 + Math.floor(hash(cx0, cz0, seed + 112) * 32);
-    const dz = z - sz;
-    if (sy + 4 >= h || Math.abs(dz) > 2 || !inb(lx, sy + 4, lz)) continue;
-    // 5 genişlik: zemin (tahta), orta ray, kenar çit
-    if (Math.abs(dz) <= 1) b[I(lx, sy - 1, lz)] = N.TAHTA;
-    if (Math.abs(dz) <= 1) for (let k = 0; k < 3; k++) { const i = I(lx, sy + k, lz); if (b[i] === N.TAS || b[i] === N.TOPRAK) b[i] = 0; }
-    if (dz === 0) b[I(lx, sy, lz)] = (x % 7 === 3) ? N.TAHTA : N.RAY;
-    if (Math.abs(dz) === 1 && x % 2 === 0) b[I(lx, sy, lz)] = N.CIT_MESE;
-    if (Math.abs(dz) === 1 && x % 6 === 0) for (let k = 0; k < 3; k++) b[I(lx, sy + k, lz)] = N.TAHTA;   // direk
-    if (x % 6 === 0 && Math.abs(dz) <= 1) b[I(lx, sy + 3, lz)] = N.TAHTA;                               // tavan kirişi
-    if (dz === -2 && x % 29 === 11) b[I(lx, sy, lz)] = N.SANDIK;                                          // yan oda sandığı
-    if (dz === 2 && x % 31 === 5 && b[I(lx, sy, lz)] === 0) b[I(lx, sy, lz)] = N.TAHTA;                 // kenar taş
+    const sy = SY(cx0, cz0), sz = cz0 * 48 + 8 + Math.floor(hash(cx0, cz0, seed + 112) * 32), dz = z - sz;
+    if (sy + 5 >= h || Math.abs(dz) > 2 || !inb(lx, sy + 4, lz)) continue;
+    const set = (y, t) => { if (inb(lx, y, lz)) b[I(lx, y, lz)] = t; };
+    const post = x % 5 === 0, a = Math.abs(dz);
+    if (a <= 2) for (let k = 0; k < 4; k++) { const i = I(lx, sy + k, lz); if (a < 2 ? true : false) b[i] = 0; }   // 3 geniş, 4 yüksek tünel
+    if (a <= 1) set(sy - 1, b[I(lx, sy - 1, lz)] === 0 ? N.TAHTA : b[I(lx, sy - 1, lz)]);   // boşlukta köprü zemini
+    if (dz === 0) set(sy, (x % 9 === 4) ? N.TAHTA : N.RAY);                                   // ray
+    if (post && a === 1) for (let k = 0; k < 3; k++) set(sy + k, N.TAHTA);                    // dikey direk
+    if (post && a <= 1) set(sy + 3, N.TAHTA);                                                 // tavan kirişi
+    if (a === 1 && x % 5 === 2) set(sy + 1, N.CIT_MESE);                                      // yan destek kolu
+    if (post && dz === 0) { set(sy + 2, N.CAM); }                                              // fener (cam ışık)
+    if (dz === -1 && x % 19 === 7) set(sy, N.SANDIK);                                         // sandık
+    if (a <= 1 && x % 11 === 3 && b[I(lx, sy + 4, lz)] !== 0) for (let k = 4; k < 7 && inb(lx, sy + k, lz); k++) if (b[I(lx, sy + k, lz)] === 0) set(sy + k, N.CIT_MESE);   // sarkan zincir/dikme
+    if (a <= 1 && x % 13 === 5) for (let k = 1; k <= 3; k++) { if (b[I(lx, sy + 3 - k, lz)] === 0 && k > 1) set(sy + 3 - k, N.YAPRAK); }   // sarmaşık
   }
 
   // Tapınaklar: 96'lık hücre, tek seferde hesap; yalnız bu chunk'a değen hücreler
