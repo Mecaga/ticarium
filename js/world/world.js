@@ -15,7 +15,14 @@ import { genNormal } from './gen/normal.js';
 
 export const tgtOpts = { sneak: false };
 export const BUILD = 23;
-export const CW = 25, H = 128, YMIN = -128, YMAX = 128, YO = 128, HT = 256, RD = 2, SEA = 10, SNOW_H = 32;
+export const CW = 25, H = 128, YMIN = -128, YMAX = 128, YO = 128, HT = 256, SEA = 10, SNOW_H = 32;
+export const cfg = { rd: 1 };   // 1 → 3×3, 2 → 5×5 ... ayar: 3×3, 4×4, 5×5, 6×6, 7×7
+export function setChunkSize(n) {   // n = 3..7 (kenar uzunluğu)
+  cfg.rd = Math.max(1, Math.min(3, Math.floor(n / 2)));
+  cfg.n = n;
+  try { localStorage.setItem('bd_chunks', String(n)); } catch (e) {}
+}
+try { setChunkSize(+localStorage.getItem('bd_chunks') || 3); } catch (e) {}
 export const view = { y0: -128, y1: 127 };   // main.js her karede günceller
 
 const chunks = new Map();
@@ -362,16 +369,13 @@ export function updateChunks(px, pz, budgetMs = 4, yaw = 0) {
   }
   const cx0 = Math.floor(px / CW), cz0 = Math.floor(pz / CW), t0 = performance.now();
   const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
-  const key = cx0 + ',' + cz0 + ',' + Math.round(yaw * 2);   // yön ~30° değişince yeniden sırala
+  const key = cx0 + ',' + cz0 + ',' + Math.round(yaw * 2) + ',' + cfg.n;
   if (key !== wantKey) {
     wantKey = key; wantList = [];
-    for (let dx = -RD; dx <= RD; dx++) for (let dz = -RD; dz <= RD; dz++) {
-      const wx = dx * CW, wz = dz * CW;
-      const along = wx * fx + wz * fz, side = Math.abs(wx * -fz + wz * fx);
-      if (along > 20 + CW || along < -(10 + CW) || side > 10 + CW) continue;   // ön 20, arka 10, yan 10 (+ chunk yarıçapı)
+    const R = cfg.rd, extra = (cfg.n % 2 === 0) ? 1 : 0;   // çift boyutta ön tarafa +1 sıra
+    for (let dx = -R; dx <= R + extra; dx++) for (let dz = -R; dz <= R + extra; dz++) {
       const d2 = dx * dx + dz * dz;
-      const front = (dx * fx + dz * fz) / (Math.sqrt(d2) || 1);         // -1 arka .. 1 ön
-      wantList.push([cx0 + dx, cz0 + dz, d2 - front * 1.5]);            // yakın ve önde olan önce
+      wantList.push([cx0 + dx, cz0 + dz, d2 - ((dx * fx + dz * fz) / (Math.sqrt(d2) || 1)) * 1.5]);
     }
     wantList.sort((a, b) => a[2] - b[2]);
   }
@@ -390,8 +394,9 @@ export function updateChunks(px, pz, budgetMs = 4, yaw = 0) {
     } else if (c.dirty === 1) { buildChunk(c); did++; }
   }
   if (!did) {                                                           // yeni iş yoksa uzak chunk'ları at
+    const R2 = cfg.rd + 2;
     for (const [k, c] of chunks) {
-      if (Math.abs(c.cx - cx0) > RD + 1 || Math.abs(c.cz - cz0) > RD + 1) {
+      if (Math.abs(c.cx - cx0) > R2 || Math.abs(c.cz - cz0) > R2) {
         disposeChunk(c); chunks.delete(k); urgent.delete(k); lcK = -1;
       }
     }
