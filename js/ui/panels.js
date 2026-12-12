@@ -8,6 +8,7 @@ import { showFood } from '../entities/hunger.js';
 import { setChatVisible } from './chat.js';
 import { isCreative } from '../game/creative.js';
 import { P } from '../entities/player.js';
+import { cfg, setChunkSize } from '../world/world.js';
 
 const $ = id => document.getElementById(id);
 export const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -91,6 +92,8 @@ function drawSettings() {
   }
   h += `<div class="row"><div class="n">Ses<small>Vuruş, kırma, koyma sesleri</small></div>${on(!sfx.isMuted(), 'setSnd')}</div>`;
   h += `<div class="row"><div class="n">Eldeki eşya<small>Elindeki eşyayı göster (sen ve diğerleri)</small></div>${on(localStorage.getItem('bd_hand') !== '0', 'setHand')}</div>`;
+  h += `<div class="row"><div class="n">Chunk sınırı<small>Görünen alan: ${cfg.n || 3}×${cfg.n || 3} (az = hızlı)</small></div><div id="setChunk">` +
+    [3, 4, 5, 6, 7].map(n => `<button data-ck="${n}" class="${(cfg.n || 3) === n ? 'sell' : 'buy'}">${n}×${n}</button>`).join('') + '</div></div>';
   if (canSave()) {
     h += `<div class="row"><div class="n">Kaydet<small>Otomatik: 15 sn'de bir</small></div><button id="setSave" class="buy">💾 Kaydet</button></div>`;
   } else {
@@ -120,6 +123,7 @@ $('setBox').addEventListener('click', async e => {
   if (b.id === 'setSave') return autosave(true);
   if (b.id === 'setSnd') { sfx.setMuted(!sfx.isMuted()); return drawSettings(); }
   if (b.id === 'setHand') { localStorage.setItem('bd_hand', localStorage.getItem('bd_hand') === '0' ? '1' : '0'); return drawSettings(); }
+  if (b.dataset.ck) { setChunkSize(+b.dataset.ck); return drawSettings(); }
   if (b.id === 'setCopy') {
     try { await navigator.clipboard.writeText(room.code); toast('Kod kopyalandı: ' + room.code); }
     catch (err) { toast('Kod: ' + room.code); }
