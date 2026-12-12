@@ -36,6 +36,15 @@ export function addItem(t, n = 1, d) {
     for (let k = 0; k < a; k++) l.push(d != null ? d : MAXDUR[t]);
   }
   eco.inv[t] = cur + a;
+  if (a > 0 && cur === 0 && !isCreative()) {
+    if (!eco.hotbar.includes(t)) {
+      const j = eco.hotbar.findIndex(h => (eco.inv[h] || 0) < 1 && h !== t);
+      if (j >= 0) {
+        eco.hotbar[j] = t;
+        if (j === eco.hsel) eco.sel = t;
+      }
+    }
+  }
   if (a > 0 && !isCreative()) syncLayout();
   return a;
 }
