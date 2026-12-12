@@ -66,6 +66,7 @@ import './game/xpbottle.js';
 import './game/snowball.js';
 import './game/handview.js'; // Elde 3D eşya görünümü
 import './game/navitems.js'; // 🧭 Saat, pusula, kağıt ve harita modülü
+import './game/canvaslock.js'; // 🔒 Büyük tuval kilit çerçevesi
 
 // Admin Paneli ve Oda Sahibi GM Modülü
 import './ui/admin.js';
