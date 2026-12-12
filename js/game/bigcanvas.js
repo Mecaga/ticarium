@@ -4,9 +4,49 @@ import { get, CANVAS, faceAt } from '../world/world.js';
 import { getPaint, setPaint } from '../world/paints.js';
 import { openDraw } from '../ui/draw.js';
 import { recordPaint } from './progress.js';
+import { toast } from '../ui/ui.js';
 
 const S = 64;
-const ok = (x, y, z, f) => get(x, y, z) === CANVAS && (faceAt(x, y, z) & 3) === f;
+const LK = 'bd_cvlock_';
+const lkey = () => LK + ((window.G && G.room && (G.room.wid || G.room.code)) || 'x');
+const locks = () => {
+  try { return JSON.parse(localStorage.getItem(lkey()) || '[]'); } catch (e) { return []; }
+};
+const gid = g => g.cells[0].slice(0, 3).join('_');
+
+export const lockedCells = () => {
+  const s = new Set();
+  for (const L of locks()) for (const c of L.c) s.add(c);
+  return s;
+};
+export const isLockedAt = (x, y, z) => lockedCells().has(x + '_' + y + '_' + z);
+export function isLockedGroup(g) {
+  return locks().some(L => L.id === gid(g));
+}
+export function toggleLock(g) {
+  let a = locks();
+  if (a.some(L => L.id === gid(g))) a = a.filter(L => L.id !== gid(g));
+  else a.push({ id: gid(g), n: g.n, f: g.f, c: g.cells.map(c => c.slice(0, 3).join('_')) });
+  localStorage.setItem(lkey(), JSON.stringify(a));
+}
+
+export function findLocked(x, y, z) {
+  const k = x + '_' + y + '_' + z;
+  const L = locks().find(l => l.c.includes(k));
+  return L
+    ? {
+        n: L.n,
+        f: L.f,
+        cells: L.c.map((s, i) => {
+          const [a, b, c] = s.split('_').map(Number);
+          return [a, b, c, Math.floor(i / L.n), i % L.n];
+        }),
+        locked: true
+      }
+    : null;
+}
+
+const ok = (x, y, z, f) => get(x, y, z) === CANVAS && (faceAt(x, y, z) & 3) === f && !isLockedAt(x, y, z);
 // Soldan sağa dünya yönü: oyuncu tuvale bakınca sağ taraf
 const RIGHT = [[-1, 0], [0, -1], [1, 0], [0, 1]]; // f=0..3 için (dx, dz)
 
@@ -72,7 +112,13 @@ export function openBig(g) {
     if (opened || session !== activeSession) return;
     opened = true;
 
+    const lockInfo = {
+      locked: () => isLockedGroup(g),
+      toggle: () => toggleLock(g)
+    };
+
     openDraw(big.toDataURL('image/png'), data => {
+      if (isLockedGroup(g)) return toast('🔒 Kilitli');
       if (!data || session !== activeSession) return;
       const im = new Image();
       im.onload = () => {
@@ -98,7 +144,7 @@ export function openBig(g) {
         step();
       };
       im.src = data;
-    }, W);
+    }, W, lockInfo);
   };
 
   if (left === 0) {
