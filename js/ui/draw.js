@@ -2,7 +2,7 @@
 const st = document.createElement('style');
 st.textContent = `
 #drawPanel{position:fixed;inset:0;background:#000c;z-index:28;display:none;align-items:center;justify-content:center;touch-action:none}
-#drawBox{background:#1d2330;color:#fff;border-radius:14px;padding:12px;width:min(96vw,380px);max-height:92vh;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain}
+#drawBox{position:relative;background:#1d2330;color:#fff;border-radius:14px;padding:12px;width:min(96vw,380px);max-height:92vh;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain}
 #drawCv{display:block;margin:0 auto;width:min(86vw,320px);height:min(86vw,320px);image-rendering:pixelated;background:#fff;border-radius:4px;touch-action:none}
 #drawCols{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
 #drawCols i{width:30px;height:30px;border-radius:6px;border:3px solid #fff4;display:block}
@@ -13,17 +13,20 @@ st.textContent = `
 #drawSub{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;padding:8px;background:#141923;border-radius:8px;width:100%}
 #drawSub button{flex:1;min-width:80px;padding:9px 6px;border:0;border-radius:6px;background:#3a4254;color:#fff;font-weight:700}
 #drawSub button.on{background:#1565c0}
+#drawLock{position:absolute;top:6px;right:6px;padding:6px 10px;border:0;border-radius:8px;background:#444;color:#fff;font-size:18px;z-index:5}
 `;
 document.head.appendChild(st);
 
 let S = 64;
 const COLORS = ['#000000', '#ffffff', '#e53935', '#fb8c00', '#fdd835', '#43a047', '#1e88e5', '#8e24aa', '#8d6e63', '#ec407a', '#26c6da', '#9e9e9e'];
 let el = null, cv = null, cx = null, open = false, color = '#000000', size = 2, tool = 'brush', cb = null, down = false, last = null, hist = [];
-let shape = 'kare', fillOn = false, sp = null, txt = '', tsz = 12, tbold = false;
+let shape = 'kare', fillOn = false, sp = null, txt = '', tsz = 12, tbold = false, curLock = null;
 export const isDrawOpen = () => open;
 
-function snap() { hist.push(cx.getImageData(0, 0, S, S)); if (hist.length > 20) hist.shift(); }
-function undo() { const h = hist.pop(); if (h) cx.putImageData(h, 0, 0); }
+const isLockedNow = () => !!(curLock && curLock.locked && curLock.locked());
+
+function snap() { if (isLockedNow()) return; hist.push(cx.getImageData(0, 0, S, S)); if (hist.length > 20) hist.shift(); }
+function undo() { if (isLockedNow()) return; const h = hist.pop(); if (h) cx.putImageData(h, 0, 0); }
 
 function pt(e) {
   const r = cv.getBoundingClientRect();
@@ -33,6 +36,7 @@ function pt(e) {
   ];
 }
 function plot(x, y) {
+  if (isLockedNow()) return;
   cx.fillStyle = tool === 'erase' ? '#ffffff' : color;
   cx.fillRect(x - (size >> 1), y - (size >> 1), size, size);
 }
@@ -41,6 +45,7 @@ function line(a, b) {
   for (let i = 0; i <= n; i++) plot(Math.round(a[0] + (b[0] - a[0]) * i / n), Math.round(a[1] + (b[1] - a[1]) * i / n));
 }
 function fill(x, y) {
+  if (isLockedNow()) return;
   const img = cx.getImageData(0, 0, S, S), d = img.data;
   const i0 = (y * S + x) * 4, tr = d[i0], tg = d[i0 + 1], tb = d[i0 + 2];
   const nr = parseInt(color.slice(1, 3), 16), ng = parseInt(color.slice(3, 5), 16), nb = parseInt(color.slice(5, 7), 16);
@@ -57,9 +62,10 @@ function fill(x, y) {
   cx.putImageData(img, 0, 0);
 }
 function clear() { cx.fillStyle = '#ffffff'; cx.fillRect(0, 0, S, S); }
-function close() { open = false; el.style.display = 'none'; cb = null; down = false; sp = null; }
+function close() { open = false; el.style.display = 'none'; cb = null; curLock = null; down = false; sp = null; }
 
 function drawShape(a, b) {
+  if (isLockedNow()) return;
   const x = Math.min(a[0], b[0]), y = Math.min(a[1], b[1]), w = Math.abs(b[0] - a[0]) + 1, h = Math.abs(b[1] - a[1]) + 1;
   const cxm = x + w / 2, cym = y + h / 2;
   cx.fillStyle = cx.strokeStyle = color; cx.lineWidth = size; cx.beginPath();
@@ -122,6 +128,9 @@ function build() {
     const b = e.target.closest('button');
     if (!b) return;
     const a = b.dataset.a;
+    if (a === 'save') { const data = cv.toDataURL('image/png'); const f = cb; close(); if (f) f(data); return; }
+    if (a === 'cancel') { close(); return; }
+    if (isLockedNow()) return;
     if (a === 'brush' || a === 'erase' || a === 'fill') { tool = a; sub(); }
     else if (a === 'shape') { sub('shape'); return; }
     else if (a === 'text') { sub('text'); return; }
@@ -138,12 +147,11 @@ function build() {
     else if (a === 'undo') undo();
     else if (a === 'size') size = size === 1 ? 2 : size === 2 ? 4 : 1;
     else if (a === 'clear') { snap(); clear(); }
-    else if (a === 'save') { const data = cv.toDataURL('image/png'); const f = cb; close(); if (f) f(data); return; }
-    else if (a === 'cancel') { close(); return; }
     refresh();
   });
   cv.addEventListener('pointerdown', e => {
     e.preventDefault();
+    if (isLockedNow()) return;
     cv.setPointerCapture(e.pointerId);
     if (tool === 'shape') { sp = pt(e); return; }
     const p = pt(e);
@@ -152,14 +160,14 @@ function build() {
     down = true; last = p; plot(p[0], p[1]);
   });
   cv.addEventListener('pointermove', e => {
-    if (!down) return;
+    if (!down || isLockedNow()) return;
     e.preventDefault();
     const p = pt(e);
     line(last, p);
     last = p;
   });
   const up = e => {
-    if (tool === 'shape' && sp) { snap(); drawShape(sp, pt(e)); sp = null; }
+    if (tool === 'shape' && sp && !isLockedNow()) { snap(); drawShape(sp, pt(e)); sp = null; }
     down = false;
   };
   cv.addEventListener('pointerup', up);
@@ -167,12 +175,30 @@ function build() {
 }
 
 // initial: kayıtlı çizim (data URL) ya da null. onSave(dataURL) kaydedilince çağrılır.
-export function openDraw(initial, onSave, newSize) {
+export function openDraw(initial, onSave, newSize, lockInfo) {
   if (!el) build();
   S = newSize || 64;
   cv.width = cv.height = S;
   cx.imageSmoothingEnabled = false;
-  cb = onSave; tool = 'brush'; down = false; sp = null;
+  cb = onSave;
+  curLock = lockInfo || null;
+  tool = 'brush'; down = false; sp = null;
+
+  let lb = el.querySelector('#drawLock');
+  if (!lb) {
+    lb = document.createElement('button');
+    lb.id = 'drawLock';
+    el.querySelector('#drawBox').appendChild(lb);
+  }
+  lb.style.display = curLock ? 'block' : 'none';
+  if (curLock) {
+    lb.textContent = curLock.locked() ? '🔒' : '🔓';
+    lb.onclick = () => {
+      curLock.toggle();
+      lb.textContent = curLock.locked() ? '🔒' : '🔓';
+    };
+  }
+
   sub();
   clear();
   hist = [];
