@@ -220,6 +220,7 @@ drawHearts(20, 20);
 
 let last = performance.now(), lastCoord = '', lx = P.x, lz = P.z, wasWater = false;
 let fpsN = 0, fpsT = 0, fps = 0;
+let firstReady = false, lastRoom = null;
 function loop(now) {
   requestAnimationFrame(loop);
   const raw = (now - last) / 1000;
@@ -229,15 +230,17 @@ function loop(now) {
   if (fpsT >= 0.5) { fps = Math.round(fpsN / fpsT); fpsN = 0; fpsT = 0; }
 
   const room = G.room;
+  if (room !== lastRoom) { lastRoom = room; firstReady = false; }   // yeni dünya/oda: sıfırla
   let ready = true;
   if (room) {
     const dn = P.ghost ? 25 : 10;
     view.y0 = Math.floor(P.y - dn);
     view.y1 = Math.floor(P.y + 15 + 1.7);
     updateChunks(P.x, P.z, 3, P.yaw);
-    ready = chunksReady(P.x, P.z);
+    if (!firstReady) firstReady = chunksReady(P.x, P.z);
+    ready = firstReady;
   }
-  setLoading(!!room && !ready);
+  setLoading(!!room && !firstReady);
 
   const frozen = isMarketOpen() || isMenuOpen() || isBagOpen() || panelOpen() || isChatOpen() || panelsOpen() || isDead() || (!!room && !ready);
   updatePlayer(dt, frozen);
