@@ -18,7 +18,7 @@ import { sfx } from '../core/sound.js';
 import { food, eat } from '../entities/hunger.js';
 import { findMob, hurtMob, mobKind, dyeMob } from '../entities/mobs.js';
 import { getPaint, setPaint, removePaint, stack } from '../world/paints.js';
-import { findGroup, openBig } from './bigcanvas.js';
+import { findGroup, findLocked, isLockedAt, openBig } from './bigcanvas.js';
 import { openDraw, isDrawOpen } from '../ui/draw.js';
 import { dropItems } from '../entities/items.js';
 import { isCreative } from './creative.js';
@@ -247,6 +247,7 @@ export function breakBlock(canDrop = true) {
   if (isDead() || uiOpen() || !target) return;
   const [x, y, z] = target;
   const t = get(x, y, z);
+  if (t === CANVAS && isLockedAt(x, y, z)) return toast('🔒 Tuval kilitli');
   if (isStructBlock(t)) {
     const d = structDrops(t, x, y, z) || [];
     set(x, y, z, 0);
@@ -339,6 +340,8 @@ function pour(item) {
 
 function useCanvas() {
   if (target && get(target[0], target[1], target[2]) === CANVAS) {
+    const lg = findLocked(target[0], target[1], target[2]);
+    if (lg) return openBig(lg);
     const g = findGroup(target[0], target[1], target[2]);
     if (g) return openBig(g);
     const [x, y, z] = target;
