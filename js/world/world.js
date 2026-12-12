@@ -16,6 +16,7 @@ import { genNormal } from './gen/normal.js';
 export const tgtOpts = { sneak: false };
 export const BUILD = 23;
 export const CW = 25, H = 128, YMIN = -128, YMAX = 128, YO = 128, HT = 256, RD = 2, SEA = 10, SNOW_H = 32;
+export const view = { y0: -128, y1: 127 };   // main.js her karede günceller
 
 const chunks = new Map();
 const mods = new Map();
@@ -351,17 +352,24 @@ export function eachFlow(fn) {
   }
 }
 
-let wantKey = '', wantList = [];
+let wantKey = '', wantList = [], lastVk = '';
 export function updateChunks(px, pz, budgetMs = 4, yaw = 0) {
   if (!group) return 0;
+  const vk = Math.floor(view.y0 / 8) + ',' + Math.floor(view.y1 / 8);
+  if (vk !== lastVk) {
+    lastVk = vk;
+    for (const c of chunks.values()) if (c.dirty === 0) c.dirty = 1;
+  }
   const cx0 = Math.floor(px / CW), cz0 = Math.floor(pz / CW), t0 = performance.now();
   const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
   const key = cx0 + ',' + cz0 + ',' + Math.round(yaw * 2);   // yön ~30° değişince yeniden sırala
   if (key !== wantKey) {
     wantKey = key; wantList = [];
     for (let dx = -RD; dx <= RD; dx++) for (let dz = -RD; dz <= RD; dz++) {
+      const wx = dx * CW, wz = dz * CW;
+      const along = wx * fx + wz * fz, side = Math.abs(wx * -fz + wz * fx);
+      if (along > 20 + CW || along < -(10 + CW) || side > 10 + CW) continue;   // ön 20, arka 10, yan 10 (+ chunk yarıçapı)
       const d2 = dx * dx + dz * dz;
-      if (d2 > (RD + 0.5) * (RD + 0.5)) continue;                      // köşeleri kes (daire)
       const front = (dx * fx + dz * fz) / (Math.sqrt(d2) || 1);         // -1 arka .. 1 ön
       wantList.push([cx0 + dx, cz0 + dz, d2 - front * 1.5]);            // yakın ve önde olan önce
     }
@@ -583,7 +591,8 @@ function buildChunk(c) {
     }
   };
   const x0 = c.cx * CW, z0 = c.cz * CW;
-  for (let yi = 0, ytop = Math.ceil(c.top / (CW * CW)); yi < ytop; yi++) for (let lz = 0; lz < CW; lz++) for (let lx = 0; lx < CW; lx++) {
+  const yLo = Math.max(0, view.y0 + YO - 1), yHi = Math.min(Math.ceil(c.top / (CW * CW)), view.y1 + YO + 2);
+  for (let yi = yLo; yi < yHi; yi++) for (let lz = 0; lz < CW; lz++) for (let lx = 0; lx < CW; lx++) {
     const y = yi - YO;
     const raw = c.b[(yi * CW + lz) * CW + lx];
     if (!raw) continue;
