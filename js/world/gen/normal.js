@@ -21,11 +21,19 @@ export function genNormal(c, X) {
   const I = (x, y, z) => ((y + YO) * CW + z) * CW + x;
   const inb = (lx, y, lz) => lx >= 0 && lz >= 0 && lx < CW && lz < CW && y >= YMIN && y < H;
   const SY = (cx, cz) => -12 + Math.floor(hash(cx, cz, seed + 111) * 10);
-  const biome = (x, z) => {
+
+  // Biyom önbelleği: chunk + 3 blok kenar payı (ağaç döngüsü x0-2..x0+CW+1 okur)
+  const PAD = 3, BW = CW + PAD * 2, bcache = new Uint8Array(BW * BW);
+  const bio = (x, z) => {
     const big = hash(Math.floor(x / 160), Math.floor(z / 160), seed + 90);
     const small = hash(Math.floor(x / 40), Math.floor(z / 40), seed + 93);
-    const t = hash(Math.floor(x / 32) ^ 0, Math.floor(z / 32), seed + 94) < 0.35 ? small : big;
+    const t = hash(Math.floor(x / 32), Math.floor(z / 32), seed + 94) < 0.35 ? small : big;
     return t < 0.14 ? 1 : t < 0.26 ? 2 : t < 0.34 ? 3 : t < 0.46 ? 4 : t < 0.50 ? 5 : t < 0.60 ? 6 : t < 0.74 ? 7 : 0;
+  };
+  for (let dz = 0; dz < BW; dz++) for (let dx = 0; dx < BW; dx++) bcache[dz * BW + dx] = bio(x0 - PAD + dx, z0 - PAD + dz);
+  const biome = (x, z) => {
+    const dx = x - x0 + PAD, dz = z - z0 + PAD;
+    return (dx >= 0 && dz >= 0 && dx < BW && dz < BW) ? bcache[dz * BW + dx] : bio(x, z);
   };
 
   // Mağara: kıvrımlı solucan tünelleri + geniş odalar + duvar pürüzü + küçük cepler
@@ -130,22 +138,31 @@ export function genNormal(c, X) {
     if (dz === 2 && x % 31 === 5 && b[I(lx, sy, lz)] === 0) b[I(lx, sy, lz)] = N.TAHTA;                 // kenar taş
   }
 
-  for (let tx = Math.floor((x0 - 6) / 96); tx <= Math.floor((x0 + CW + 6) / 96); tx++)
-  for (let tz = Math.floor((z0 - 6) / 96); tz <= Math.floor((z0 + CW + 6) / 96); tz++) {
+  // Tapınaklar: 96'lık hücre, tek seferde hesap; yalnız bu chunk'a değen hücreler
+  const T0x = Math.floor((x0 - 4) / 96), T1x = Math.floor((x0 + CW + 3) / 96);
+  const T0z = Math.floor((z0 - 4) / 96), T1z = Math.floor((z0 + CW + 3) / 96);
+  for (let tx = T0x; tx <= T1x; tx++) for (let tz = T0z; tz <= T1z; tz++) {
     if (hash(tx, tz, seed + 130) > 0.5) continue;
     const px = tx * 96 + 10 + Math.floor(hash(tx, tz, seed + 131) * 70), pz = tz * 96 + 10 + Math.floor(hash(tx, tz, seed + 132) * 70);
-    const bm = biome(px, pz); if (bm !== 1 && bm !== 7) continue;
+    if (px + 3 < x0 - 1 || px - 3 > x0 + CW || pz + 3 < z0 - 1 || pz - 3 > z0 + CW) continue;   // bu chunk'a değmiyor
+    const bm = bio(px, pz); if (bm !== 1 && bm !== 7) continue;
     const ph = heightAt(px, pz); if (ph <= SEA + 1 || ph >= SNOW_H) continue;
     const wall = bm === 1 ? N.KUM : N.TAS, roof = bm === 1 ? N.TUGLA : N.SPRUCE_TAHTA;
-    for (let dx = -3; dx <= 3; dx++) for (let dz = -3; dz <= 3; dz++) {
-      const edge = Math.max(Math.abs(dx), Math.abs(dz));
-      put(px + dx, ph, pz + dz, wall);                                  // zemin
-      for (let k = 1; k <= 4; k++) put(px + dx, ph + k, pz + dz, edge === 3 ? (k < 3 || dx % 2 ? wall : 0) : 0);   // duvar, içi boş
-      put(px + dx, ph + 5, pz + dz, edge <= 3 ? roof : 0);              // çatı
+    for (let dx = -3; dx <= 3; dx++) {
+      const wx = px + dx; if (wx < x0 || wx >= x0 + CW) continue;
+      for (let dz = -3; dz <= 3; dz++) {
+        const wz = pz + dz; if (wz < z0 || wz >= z0 + CW) continue;
+        const edge = Math.max(Math.abs(dx), Math.abs(dz)) === 3;
+        put(wx, ph, wz, wall);
+        for (let k = 1; k <= 4; k++) put(wx, ph + k, wz, edge && (k < 3 || dx % 2) ? wall : 0);
+        put(wx, ph + 5, wz, roof);
+      }
     }
-    for (let k = 1; k <= 2; k++) put(px, ph + k, pz - 3, 0);            // kapı
-    put(px, ph + 1, pz, N.SANDIK);                                      // ganimet (içi chests.js ilk açılışta dolar)
-    put(px + 2, ph + 1, pz + 2, N.TAHTA);
+    if (px >= x0 && px < x0 + CW) {
+      if (pz - 3 >= z0 && pz - 3 < z0 + CW) { put(px, ph + 1, pz - 3, 0); put(px, ph + 2, pz - 3, 0); }
+      if (pz >= z0 && pz < z0 + CW) put(px, ph + 1, pz, N.SANDIK);
+    }
+    if (px + 2 >= x0 && px + 2 < x0 + CW && pz + 2 >= z0 && pz + 2 < z0 + CW) put(px + 2, ph + 1, pz + 2, N.TAHTA);
   }
 
   for (let rx = Math.floor((x0 - 4) / 48); rx <= Math.floor((x0 + CW + 4) / 48); rx++) {
