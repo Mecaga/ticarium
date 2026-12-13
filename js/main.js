@@ -111,7 +111,8 @@ addEventListener('resize', () => {
 addEventListener('orientationchange', () => setTimeout(() => dispatchEvent(new Event('resize')), 250));
 
 if (!MARKET_ON) {
-  $('bMarket').style.display = 'none';$('coins').style.display = 'none';
+  if ($('bMarket')) $('bMarket').style.display = 'none';
+  if ($('coins')) $('coins').style.display = 'none';
 }
 
 const bDrop = document.createElement('div');
