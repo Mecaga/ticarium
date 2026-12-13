@@ -139,9 +139,10 @@ export function preloadBlocks() {
 export const ICON_ITEM = {
   [N.KOMUR]: 'coal', [N.DEMIR_KULCE]: 'iron_ingot', [N.ALTIN_KULCE]: 'gold_ingot', [N.ELMAS]: 'diamond',
   [N.CUBUK]: 'stick', [N.IP]: 'string', [N.DERI]: 'leather', [N.KEMIK]: 'bone', [N.KEMIK_TOZU]: 'bone_meal',
-  [N.KAGIT]: 'paper', [N.SAAT]: 'clock', [N.PUSULA]: 'compass', [N.HARITA]: 'map', [N.KALKAN]: 'shield',
-  [N.XP_SISESI]: 'xp_bottle', [N.KAYIK]: 'boat', [N.VAGON]: 'minecart', [N.OLTA]: 'fishing_rod',
-  [N.YAY]: 'bow', [N.OK]: 'arrow', [N.MAKAS]: 'shears', [N.KOVA]: 'bucket', [N.CAKMAK_TASI]: 'flint', [N.KAR_TOPU]: 'snowball'
+  [N.KAGIT]: 'paper', [N.SEKER_KAMISI]: 'sugar_cane', [N.SAAT]: 'clock', [N.PUSULA]: 'compass',
+  [N.HARITA]: 'map', [N.KALKAN]: 'shield', [N.XP_SISESI]: 'xp_bottle', [N.KAYIK]: 'boat',
+  [N.VAGON]: 'minecart', [N.OLTA]: 'fishing_rod', [N.YAY]: 'bow', [N.OK]: 'arrow',
+  [N.MAKAS]: 'shears', [N.KOVA]: 'bucket', [N.CAKMAK_TASI]: 'flint', [N.KAR_TOPU]: 'snowball'
 };
 
 // Tanı: hangi PNG yüklü, hangisi eksik, hangisi hâlâ yükleniyor
