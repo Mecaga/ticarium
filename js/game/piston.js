@@ -13,7 +13,7 @@ import { sfx } from '../core/sound.js';
 
 const PI = N.PISTON, SP = N.YAPISKAN_PISTON, KF = N.PISTON_KAFA, OB = N.GOZLEMCI;
 const DX = [0, 1, 0, -1], DZ = [-1, 0, 1, 0];   // 0 K, 1 D, 2 G, 3 B (yatay yönler)
-const SRC = [78, N.REDSTONE_BLOK];                  // açık şalter, kızıltaş bloğu
+const N6 = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
 const DOORS = Array.from({ length: 16 }, (_, i) => KAPI_ILK + i);
 const commit = (x, y, z, v) => { recordChange(x, y, z, v); if (G.online) G.online.sendBlock(x, y, z, v); };
 const mine = () => !!(G.room && (G.room.solo || G.room.sim));
@@ -50,7 +50,8 @@ export function placePiston(t) {
   const [x, y, z] = prev, here = idOf(x, y, z);
   if (here !== 0 && !isPlant(here)) return toast('Buraya konmaz');
   if (!isCreative() && (eco.inv[t] || 0) < 1) return;
-  const f = (facing(x, z) + 2) & 3;   // yüzü oyuncudan uzağa bakar
+  const dir = facing(x, z);
+  const f = (t === OB) ? dir : ((dir + 2) & 3);   // gözlemci oyuncuya, pistonlar uzağa bakar
   const v = t | (f << 8);
   set(x, y, z, v); commit(x, y, z, v);
   if (!isCreative()) eco.inv[t]--;
@@ -61,11 +62,10 @@ const movable = raw => {
   const t = raw & 255;
   return t !== 0 && t !== N.KATMAN_KAYASI && t !== N.OBSIDIYEN && t !== N.SANDIK && t !== N.OCAK && !isPiston(t) && t !== KF && t !== WATER && t !== LAVA;
 };
-const powered = (x, y, z) => {
-  let on = false;
-  eachBlock(SRC, (sx, sy, sz) => { if (Math.abs(sx - x) <= 3 && Math.abs(sy - y) <= 2 && Math.abs(sz - z) <= 3) on = true; });
-  return on;
-};
+const powered = (x, y, z) => N6.some(([a, b, c]) => {
+  const t = idOf(x + a, y + b, z + c);
+  return t === 78 || t === N.REDSTONE_BLOK;
+});
 const full = (x, y, z) => {
   const raw = get(x, y, z);
   return (raw & 255) | ((faceAt(x, y, z) & 3) << 8);
