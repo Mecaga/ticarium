@@ -1,0 +1,96 @@
+// DOSYA: js/game/breeding.js
+import { N } from '../world/idtable.js';
+import { MOBS, _create, findMob, hurtMob } from '../entities/mobs.js';
+import { G } from '../core/state.js';
+import { P } from '../entities/player.js';
+import { eco } from './economy.js';
+import { isCreative } from './creative.js';
+import { toast, drawHud } from '../ui/ui.js';
+import { solid, get } from '../world/world.js';
+import { sfx } from '../core/sound.js';
+
+const own = () => !!(G.room && (G.room.solo || G.room.sim));
+const FOOD = { cow: N.BUGDAY, sheep: N.BUGDAY, chicken: N.BUGDAY_TOHUMU };
+const fish = t => t === N.SOMON || t === N.HAMSI || t === N.BALON_BALIGI;
+
+// Kalp efekti: kısa süre yükselen kırmızı küpler
+function hearts(m) {
+  if (!G.scene) return;
+  const hs = [];
+  for (let i = 0; i < 4; i++) {
+    const h = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.14), new THREE.MeshBasicMaterial({ color: 0xff3060, transparent: true }));
+    h.position.set(m.x + (Math.random() - 0.5) * 0.8, m.y + 1.2, m.z + (Math.random() - 0.5) * 0.8);
+    G.scene.add(h); hs.push(h);
+  }
+  let t = 0;
+  const iv = setInterval(() => {
+    t += 0.05; hs.forEach(h => { h.position.y += 0.03; h.material.opacity = Math.max(0, 1 - t * 1.3); });
+    if (t > 0.8) { clearInterval(iv); hs.forEach(h => G.scene.remove(h)); }
+  }, 50);
+}
+
+// Elde yiyecek varken hayvana Koy: aşk modu ya da evcilleştirme
+export function feedAnimal(t) {
+  if (!own() && !(G.online)) return false;
+  const cp = Math.cos(P.pitch);
+  const hit = findMob(P.x, P.y + 1.6, P.z, -Math.sin(P.yaw) * cp, Math.sin(P.pitch), -Math.cos(P.yaw) * cp, 4);
+  if (!hit) return false;
+  const m = MOBS.get(hit.id);
+  if (!m) return false;
+  const k = m.kind;
+  const ok = (FOOD[k] === t) || (k === 'wolf' && t === N.KEMIK) || (k === 'cat' && fish(t));
+  if (!ok) return false;
+  if (!own()) { toast('Yalnızca oda yönetimi olan cihazda beslenir'); return true; }
+  if (!isCreative()) { eco.inv[t]--; drawHud(); }
+  if (k === 'wolf' || k === 'cat') {
+    if (m.owner) return toast('Zaten evcil'), true;
+    if (Math.random() < 0.4) { m.owner = 'me'; hearts(m); toast('💚 Evcilleşti!'); }
+    else toast('Güvenmedi, tekrar dene');
+    return true;
+  }
+  if (m.baby || (m.cool || 0) > Date.now()) { toast('Şimdi olmaz'); return true; }
+  m.love = Date.now() + 30000; hearts(m); sfx.eat?.();
+  return true;
+}
+
+function spawnBaby(a, b) {
+  const id = a.kind + Date.now().toString(36) + Math.floor(Math.random() * 99);
+  const y = _create(id, (a.x + b.x) / 2, a.y, (a.z + b.z) / 2, 0, -1);
+  y.baby = true; y.scale = 0.5; y.grow = Date.now() + 300000;
+  a.love = b.love = 0; a.cool = b.cool = Date.now() + 60000;
+  hearts(a);
+}
+
+// Üreme, büyüme ve evcil takibi (yalnız yönetici)
+setInterval(() => {
+  if (!G.room || !own()) return;
+  const now = Date.now(), list = [...MOBS.values()];
+  for (const m of list) {
+    if (m.baby && now > m.grow) { m.baby = false; m.scale = 1; }
+    if (m.baby) m.scale = 0.5 + 0.5 * (1 - (m.grow - now) / 300000);
+  }
+  for (const a of list) {
+    if (!a.love || a.love < now || a.baby) continue;
+    for (const b of list) {
+      if (b === a || b.kind !== a.kind || !b.love || b.love < now || b.baby) continue;
+      if (Math.hypot(a.x - b.x, a.z - b.z) < 4) { setTimeout(() => { if (MOBS.has(a.id) && MOBS.has(b.id)) spawnBaby(a, b); }, 3000); a.love = b.love = 0; break; }
+    }
+  }
+}, 1000);
+
+// Evcil takip: sahibine (oyuncuya) yürür, çok uzaksa yanına gelir
+setInterval(() => {
+  if (!G.room || !own()) return;
+  for (const m of MOBS.values()) {
+    if (!m.owner) continue;
+    const dx = P.x - m.x, dz = P.z - m.z, d = Math.hypot(dx, dz);
+    if (d > 28) { m.x = P.x + 1; m.z = P.z + 1; m.y = P.y; continue; }
+    if (d > 3) { m.dir = Math.atan2(-dx, -dz); m.moving = true; m.timer = 1.2; m.panic = d > 8 ? 1 : 0; }
+    else m.moving = false;
+  }
+}, 400);
+
+window.__spawnPet = kind => {
+  const id = kind + Date.now().toString(36);
+  _create(id, P.x + 2, P.y + 1, P.z, 0, -1);
+};
