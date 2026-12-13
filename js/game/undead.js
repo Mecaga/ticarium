@@ -154,7 +154,7 @@ let last = performance.now();
     if (!calm && d < 24 && seesPlayer(m, 1.5)) {
       const keep = m.kind === 'iskelet' ? 7 : 0.9;
       if (d > keep) { m.x += dx / d * 2.2 * dt; m.z += dz / d * 2.2 * dt; }
-      m.g.rotation.y = Math.atan2(-dx, -dz);
+      m.g.rotation.y = Math.atan2(dx, dz);
       if (m.kind === 'zombi' && d < 1.3 && m.cd <= 0 && Math.abs(P.y - m.y) < 2) { m.cd = 1; hurt(2, { name: 'Zombi' }); }
       if (m.kind === 'iskelet' && d < 16 && m.cd <= 0 && aimClear(m.x, m.y, m.z, 1.4)) { m.cd = 2; shootAt(m); }
     }
