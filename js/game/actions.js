@@ -56,6 +56,7 @@ import { useMap } from './navitems.js';
 import { gameClock } from '../world/sky.js';
 import { feedAnimal } from './breeding.js';
 import { placePiston } from './piston.js';
+import { placeDisp, openDisp, isDisp } from './dispenser.js';
 
 // Açlık puanları: et, elma, ekmek, pişmiş et, patates, havuç, domates, biber, soğan, çiğköfte vb.
 const FOOD = {
@@ -109,7 +110,9 @@ function afterWear(t, amt) {
 
 // Blok kırılınca düşen eşyalar [[eşya, adet], ...]
 function dropsOf(t) {
-  if (t === N.PISTON_KAFA) return [];
+  const b = t & 255;
+  if (b === N.PISTON_KAFA) return [];
+  if (b === N.FIRLATICI || b === N.BIRAKICI) return [[b, 1]];
   if (t === 157 || t === 158) return [[N.VAGON, 1]];
   if (t === N.TABELA) return [[N.TABELA_EYA, 1]];
   if (t === N.KAYIK_BLOK) return [[N.KAYIK, 1]];
@@ -470,11 +473,13 @@ export function placeBlock() {
     if (isStructBlock(tb)) return openStruct(target[0], target[1], target[2], tb);
     if (isSign(tb) && !P.sneak) return editSign(target);
     if (isWoodToggle(tb) && !P.sneak) return toggleWood(target);   // 🧎 ile eğilince üstüne ya da yanına koyulur
+    if (isDisp(tb) && !P.sneak) return openDisp(target);
   }
 
   const t = eco.sel;
   if (t === N.MESALE) return placeTorch();
   if (t === N.PISTON || t === N.YAPISKAN_PISTON || t === N.GOZLEMCI) return placePiston(t);
+  if (t === N.FIRLATICI || t === N.BIRAKICI) return placeDisp(t);
   if (t === N.XP_SISESI) return throwBottle();
   if (t === N.KAR_TOPU) return throwSnowball();
   if (t === N.HARITA) return useMap();
