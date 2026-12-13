@@ -27,7 +27,7 @@
       background: var(--bg);
       color: var(--text);
       padding: 16px;
-      padding-bottom: 36px;
+      padding-bottom: 84px;
     }
     h1 { margin: 0 0 6px; font-size: 20px; }
     .sub { color: var(--muted); font-size: 13px; margin-bottom: 14px; }
@@ -74,67 +74,116 @@
       border-color: rgba(63, 185, 80, 0.48);
       color: #8ee09e;
     }
+    button.show3d-btn {
+      background: rgba(63, 185, 80, 0.18);
+      border-color: var(--ok);
+      color: #9be7a8;
+    }
 
-    /* Hızlı Yüzey Seçenek Paneli (side / button / front / side) */
-    .face-selector-panel {
+    /* Sağ Alt Köşe Sabit Buton ve Açılır Seçenek Paneli */
+    .corner-fab {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      z-index: 45;
+      background: #1f6feb;
+      border: 1px solid #58a6ff;
+      color: #ffffff;
+      border-radius: 999px;
+      padding: 11px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+    }
+    .corner-fab:hover {
+      background: #388bfd;
+    }
+
+    .corner-drawer {
+      display: none;
+      position: fixed;
+      right: 16px;
+      bottom: 66px;
+      z-index: 46;
+      width: min(430px, calc(100vw - 32px));
       background: var(--panel);
-      border: 1px solid rgba(88, 166, 255, 0.4);
-      border-radius: 12px;
-      padding: 12px 14px;
-      margin-bottom: 12px;
-      display: flex;
+      border: 1px solid var(--accent);
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.75);
       flex-direction: column;
       gap: 10px;
     }
-    .face-selector-top {
+    .corner-drawer.open {
       display: flex;
-      flex-wrap: wrap;
+    }
+    .drawer-head {
+      display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-    }
-    .face-selector-title {
-      font-size: 13px;
+      font-size: 14px;
       font-weight: 700;
       color: var(--accent);
     }
     .face-pills {
-      display: flex;
-      flex-wrap: wrap;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
       gap: 6px;
     }
     .face-pill {
-      padding: 6px 12px;
-      border-radius: 999px;
+      padding: 7px 8px;
+      border-radius: 8px;
       font-size: 12px;
       font-weight: 700;
       background: var(--card);
       border: 1px solid var(--border);
       color: var(--text);
+      text-align: center;
     }
     .face-pill.active {
-      background: rgba(88, 166, 255, 0.22);
+      background: rgba(88, 166, 255, 0.24);
       border-color: var(--accent);
-      color: #b6d8ff;
+      color: #c2e0ff;
     }
-    .face-result-strip {
+    .drawer-actions {
       display: flex;
       flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .upload-label {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: rgba(227, 179, 65, 0.16);
+      border: 1px solid var(--gold);
+      color: #f8dc8c;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      flex: 1 1 auto;
+    }
+    .drawer-result {
+      display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
       background: #10151d;
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 8px 12px;
-      font-size: 12px;
+      padding: 8px 10px;
     }
-    .face-result-preview {
+    .drawer-preview {
       display: flex;
       align-items: center;
       gap: 10px;
+      min-width: 0;
     }
-    .face-result-thumb {
+    .drawer-thumb {
       width: 48px;
       height: 48px;
       border-radius: 8px;
@@ -146,18 +195,19 @@
       overflow: hidden;
       flex-shrink: 0;
     }
-    .face-result-thumb img {
+    .drawer-thumb img {
       width: 40px;
       height: 40px;
       image-rendering: pixelated;
       object-fit: contain;
     }
-    .face-result-meta {
+    .drawer-meta {
       display: flex;
       flex-direction: column;
       gap: 2px;
+      min-width: 0;
     }
-    .face-result-path {
+    .drawer-path {
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-size: 11px;
       color: var(--muted);
@@ -421,7 +471,7 @@
       position: fixed;
       inset: 0;
       background: rgba(0, 0, 0, 0.78);
-      z-index: 50;
+      z-index: 60;
       align-items: center;
       justify-content: center;
       padding: 16px;
@@ -433,7 +483,7 @@
       border-radius: 14px;
       padding: 16px;
       width: 100%;
-      max-width: 460px;
+      max-width: 520px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -453,6 +503,45 @@
       gap: 8px;
     }
     .modal-title { font-size: 16px; font-weight: 700; }
+
+    /* 3D Küp ve Köşelerden Yön Okları */
+    .cube-3d-stage {
+      position: relative;
+      width: 310px;
+      height: 310px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #bigCanvas3d {
+      width: 220px;
+      height: 220px;
+      border-radius: 12px;
+      background: #141b24;
+      border: 1px solid var(--border);
+      image-rendering: pixelated;
+      cursor: grab;
+      touch-action: none;
+    }
+    #bigCanvas3d:active { cursor: grabbing; }
+    .dir-arrow {
+      position: absolute;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: rgba(13, 17, 23, 0.92);
+      border: 1px solid var(--accent);
+      color: #b6d8ff;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+    .dir-top    { top: 4px; left: 50%; transform: translateX(-50%); }
+    .dir-bottom { bottom: 4px; left: 50%; transform: translateX(-50%); }
+    .dir-front  { left: 4px; top: 50%; transform: translateY(-50%); }
+    .dir-back   { right: 4px; top: 50%; transform: translateY(-50%); }
+    .dir-left   { top: 34px; left: 4px; font-size: 10px; border-color: var(--gold); color: #f8dc8c; }
+    .dir-right  { bottom: 34px; right: 4px; font-size: 10px; border-color: var(--ok); color: #9be7a8; }
 
     .list-nav {
       display: flex;
@@ -589,18 +678,6 @@
       text-overflow: ellipsis;
     }
 
-    #bigCanvas3d {
-      width: 240px;
-      height: 240px;
-      border-radius: 10px;
-      background: #141b24;
-      border: 1px solid var(--border);
-      image-rendering: pixelated;
-      cursor: grab;
-      touch-action: none;
-    }
-    #bigCanvas3d:active { cursor: grabbing; }
-
     .book-compare {
       width: 100%;
       display: grid;
@@ -689,7 +766,7 @@
 </head>
 <body>
   <h1>Eşya &amp; Blok Dokuları Durum Paneli</h1>
-  <div class="sub">Sayfa oklarıyla kategoriler arasında gez, seçenek panelinden <b>side / button / front / side</b> seçip sonucu gör ve alttaki Env Çanta eşyalarını karşılaştır.</div>
+  <div class="sub">Sağ alt köşedeki butondan <b>side / button / front / top</b> seçip resim ekleyebilir ve <b>3D Göster</b> butonuyla yön okları eşliğinde 3D halini inceleyebilirsin.</div>
 
   <div class="bar">
     <input id="q" type="search" placeholder="Türkçe ad, kategori veya dosya yolu ara..." />
@@ -710,20 +787,34 @@
     <button id="scanBtn" type="button">Yeniden Tara</button>
   </div>
 
-  <!-- Yüzey & Doku Seçenek Paneli: side / button / front / side -->
-  <section id="faceQuickPanel" class="face-selector-panel">
-    <div class="face-selector-top">
-      <span class="face-selector-title">Yüzey &amp; Doku Seçenek Paneli (side / button / front / side)</span>
-      <select id="faceBlockSelect" title="Blok Seç"></select>
+  <!-- Sağ Alt Köşe Sabit Buton ve Açılır Doku / 3D Seçenek Paneli -->
+  <button id="cornerFaceBtn" class="corner-fab" type="button">🧩 side / button / front / top</button>
+
+  <aside id="cornerFaceDrawer" class="corner-drawer" aria-label="Doku ve 3D Seçenek Paneli">
+    <div class="drawer-head">
+      <span>Doku &amp; 3D Seçenek Paneli</span>
+      <button id="closeCornerDrawer" type="button" style="padding:4px 9px;font-size:11px;">✕</button>
     </div>
+
+    <select id="faceBlockSelect" title="Blok Seç"></select>
+
     <div id="facePills" class="face-pills">
-      <button type="button" class="face-pill active" data-slot="side1">side (Yan 1)</button>
-      <button type="button" class="face-pill" data-slot="button">button (Buton / Şalter)</button>
-      <button type="button" class="face-pill" data-slot="front">front (Ön Yüz)</button>
-      <button type="button" class="face-pill" data-slot="side2">side (Yan 2)</button>
+      <button type="button" class="face-pill active" data-face="side">side</button>
+      <button type="button" class="face-pill" data-face="button">button</button>
+      <button type="button" class="face-pill" data-face="front">front</button>
+      <button type="button" class="face-pill" data-face="top">top</button>
     </div>
-    <div id="faceResultStrip" class="face-result-strip"></div>
-  </section>
+
+    <div class="drawer-actions">
+      <label class="upload-label" for="customTexFile">
+        📁 Resim / Texture Ekle
+      </label>
+      <input id="customTexFile" type="file" accept="image/png,image/*" style="display:none;" />
+      <button id="showSelected3dBtn" class="show3d-btn" type="button">🧊 3D Göster</button>
+    </div>
+
+    <div id="faceResultStrip" class="drawer-result"></div>
+  </aside>
 
   <div class="pager">
     <div class="pager-btns">
@@ -738,7 +829,7 @@
       <h2>Ekli Blok 3D Textures Alanı</h2>
       <span id="tex3dCount" class="group-count">0 blok</span>
     </div>
-    <div class="sub" style="margin-bottom:10px;">Sitede var olan blok dokularının küp halleri. Büyütüp 3D döndürmek için herhangi bir küpe bas.</div>
+    <div class="sub" style="margin-bottom:10px;">Sitede var olan veya eklediğin blok dokularının küp halleri. Büyütüp 3D döndürmek için herhangi bir küpe bas.</div>
     <div id="tex3dGrid" class="tex3d-grid"></div>
   </section>
 
@@ -774,7 +865,15 @@
         <span id="modalTitle" class="modal-title">Blok</span>
         <button id="closeModal3d" type="button">Kapat</button>
       </div>
-      <canvas id="bigCanvas3d" width="240" height="240"></canvas>
+      <div class="cube-3d-stage">
+        <span class="dir-arrow dir-top">↑ ÜST (top)</span>
+        <span class="dir-arrow dir-bottom">↓ ALT (bottom)</span>
+        <span class="dir-arrow dir-front">← ÖN (front)</span>
+        <span class="dir-arrow dir-back">ARKA →</span>
+        <span class="dir-arrow dir-left">↖ Sol Yan</span>
+        <span class="dir-arrow dir-right">↘ Sağ Yan</span>
+        <canvas id="bigCanvas3d" width="220" height="220"></canvas>
+      </div>
       <div id="modalFaces" class="sub" style="margin:0;">Parmağınla veya fareyle sürükleyerek döndür.</div>
     </div>
   </div>
