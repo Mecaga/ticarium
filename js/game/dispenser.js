@@ -16,6 +16,7 @@ import { addItem } from './inventory.js';
 
 const FI = N.FIRLATICI, BI = N.BIRAKICI;
 const DX = [0, 1, 0, -1], DZ = [-1, 0, 1, 0];
+const DXf = [0, 1, 0, -1], DZf = [-1, 0, 1, 0];
 const N6 = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
 const commit = (x, y, z, v) => { recordChange(x, y, z, v); if (G.online) G.online.sendBlock(x, y, z, v); };
 const mine = () => !!(G.room && (G.room.solo || G.room.sim));
@@ -110,7 +111,9 @@ setInterval(() => {
   eachBlock([FI, BI], (x, y, z, t) => ds.push([x, y, z, baseId(t)]));
   if (!ds.length) return;
   for (const [x, y, z, t] of ds) {
+    const f = faceAt(x, y, z) & 3;
     const on = N6.some(([a, b, c]) => {
+      if (a === DXf[f] && c === DZf[f] && b === 0) return false;
       const q = baseId(get(x + a, y + b, z + c));
       return q === 78 || q === N.REDSTONE_BLOK || q === N.GOZLEMCI;
     });
