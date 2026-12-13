@@ -713,9 +713,11 @@ function renderFaceQuickResult() {
 
 function buildBlock3dData(folder) {
   const faces = {};
+  const requiredFaces = [];
   for (const e of entries) {
     if (e.path.includes('/textures/blocks/') && e.folderName === folder) {
       if (['side.png', 'top.png', 'bottom.png', 'front.png', 'button.png'].includes(e.fileName)) {
+        if (!requiredFaces.includes(e.fileName)) requiredFaces.push(e.fileName);
         const custom = customUploadedImgs.get(e.path);
         if (custom) faces[e.fileName] = custom;
         else if (e.exists && e.imgEl) faces[e.fileName] = e.imgEl;
@@ -724,17 +726,24 @@ function buildBlock3dData(folder) {
   }
   const sideCustom = customUploadedImgs.get(`js/world/textures/blocks/${folder}/side.png`);
   const topCustom = customUploadedImgs.get(`js/world/textures/blocks/${folder}/top.png`);
+  const bottomCustom = customUploadedImgs.get(`js/world/textures/blocks/${folder}/bottom.png`);
   const frontCustom = customUploadedImgs.get(`js/world/textures/blocks/${folder}/front.png`);
   const btnCustom = customUploadedImgs.get(`js/world/textures/blocks/${folder}/button.png`);
   if (sideCustom) faces['side.png'] = sideCustom;
   if (topCustom) faces['top.png'] = topCustom;
+  if (bottomCustom) faces['bottom.png'] = bottomCustom;
   if (frontCustom) faces['front.png'] = frontCustom;
   if (btnCustom) faces['button.png'] = btnCustom;
+
+  if (!requiredFaces.length) {
+    requiredFaces.push('side.png');
+  }
 
   return {
     folder,
     name: TR_NAMES[folder] || folder,
-    faces
+    faces,
+    requiredFaces
   };
 }
 
@@ -922,7 +931,7 @@ $('modalDone').addEventListener('click', e => {
   if (e.target.id === 'modalDone') $('modalDone').classList.remove('open');
 });
 
-/* Köşe Butonu ve Doku / 3D Panel Olayları */
+/* Köşe Butonu ve Yön / Doku / 3D Panel Olayları */
 $('cornerFaceBtn').addEventListener('click', () => {
   $('cornerFaceDrawer').classList.toggle('open');
   renderFaceQuickResult();
@@ -1081,19 +1090,50 @@ function buildCubeMaterials(faces) {
   ];
 }
 
-let bigRenderer = null, bigScene = null, bigCamera = null, bigCube = null, bigAnimId = null;
+const FACE_ARROW_LABELS = {
+  'top.png':    { text: '↑ Üst (top)',    cls: 'pos-top-left' },
+  'side.png':   { text: '→ Yan (side)',   cls: 'pos-top-right' },
+  'front.png':  { text: '↙ Ön (front)',   cls: 'pos-bottom-left' },
+  'bottom.png': { text: '↓ Alt (bottom)', cls: 'pos-bottom-right' },
+  'button.png': { text: '🔘 Buton',       cls: 'pos-mid-right' }
+};
+
+function renderFixedBlockArrows(requiredFaces) {
+  const stage = $('cube3dStage');
+  if (!stage) return;
+  stage.querySelectorAll('.corner-dir-arrow').forEach(el => el.remove());
+
+  const list = (requiredFaces && requiredFaces.length) ? requiredFaces : ['side.png'];
+  for (const fname of list) {
+    const meta = FACE_ARROW_LABELS[fname] || { text: `↗ ${fname}`, cls: 'pos-mid-left' };
+    const span = document.createElement('span');
+    span.className = `corner-dir-arrow ${meta.cls}`;
+    span.textContent = meta.text;
+    stage.appendChild(span);
+  }
+}
+
+let bigRenderer = null, bigScene = null, bigCamera = null, bigCube = null;
 let rotX = 0.25, rotY = -0.55, dragging = false, lastX = 0, lastY = 0;
+
+function renderStatic3dOnce() {
+  if (bigRenderer && bigScene && bigCamera) {
+    bigRenderer.render(bigScene, bigCamera);
+  }
+}
 
 function openBigModal(blockObj) {
   $('modalTitle').textContent = `${blockObj.name} — 3D Görünüm`;
-  const faceKeys = Object.keys(blockObj.faces);
-  $('modalFaces').textContent = `Yüzeyler: ${faceKeys.length ? faceKeys.join(', ') : 'varsayılan'} • Sürükleyerek döndür`;
+  const reqList = blockObj.requiredFaces || ['side.png'];
+  const loadedList = Object.keys(blockObj.faces);
+  $('modalFaces').textContent = `Sabit Yönler: ${reqList.join(', ')} • Ekli: ${loadedList.length ? loadedList.join(', ') : 'yok'}`;
+  renderFixedBlockArrows(reqList);
   $('modal3d').classList.add('open');
 
   const canvas = $('bigCanvas3d');
   if (!bigRenderer) {
     bigRenderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false, preserveDrawingBuffer: true });
-    bigRenderer.setSize(220, 220, false);
+    bigRenderer.setSize(210, 210, false);
     bigScene = new THREE.Scene();
     bigCamera = new THREE.PerspectiveCamera(42, 1, 0.1, 20);
     bigCamera.position.set(0, 0, 2.7);
@@ -1103,23 +1143,11 @@ function openBigModal(blockObj) {
   bigCube = new THREE.Mesh(new THREE.BoxGeometry(1.25, 1.25, 1.25), buildCubeMaterials(blockObj.faces));
   bigCube.rotation.set(rotX, rotY, 0);
   bigScene.add(bigCube);
-
-  cancelAnimationFrame(bigAnimId);
-  const tick = () => {
-    if (!$('modal3d').classList.contains('open')) return;
-    if (!dragging && bigCube) {
-      rotY += 0.008;
-      bigCube.rotation.set(rotX, rotY, 0);
-    }
-    bigRenderer.render(bigScene, bigCamera);
-    bigAnimId = requestAnimationFrame(tick);
-  };
-  tick();
+  renderStatic3dOnce();
 }
 
 function closeBigModal() {
   $('modal3d').classList.remove('open');
-  cancelAnimationFrame(bigAnimId);
 }
 
 $('closeModal3d').addEventListener('click', closeBigModal);
@@ -1134,6 +1162,7 @@ addEventListener('pointermove', e => {
   rotX += (e.clientY - lastY) * 0.015;
   lastX = e.clientX; lastY = e.clientY;
   bigCube.rotation.set(rotX, rotY, 0);
+  renderStatic3dOnce();
 });
 
 function render3dBlockTextures() {
@@ -1161,7 +1190,7 @@ function render3dBlockTextures() {
   for (const b of blocks) {
     const card = document.createElement('div');
     card.className = 'cube-card';
-    card.title = '3D döndürmek için tıkla';
+    card.title = '3D görünümü açmak için tıkla';
 
     const canvas = document.createElement('canvas');
     canvas.width = 128; canvas.height = 128;
@@ -1176,7 +1205,7 @@ function render3dBlockTextures() {
     cfaces.textContent = Object.keys(b.faces).join(', ');
 
     card.append(canvas, cname, cfaces);
-    card.addEventListener('click', () => openBigModal(b));
+    card.addEventListener('click', () => openBigModal(buildBlock3dData(b.folder)));
     grid.appendChild(card);
   }
 }
