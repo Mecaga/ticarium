@@ -56,13 +56,18 @@ const NOTE = {
   KAYIK: 'Suya bakıp Koy ile koyarsın. Binince bakış yönüne süzülür.',
   TIRMANMA_MERDIVEN: 'Bir duvara bakarak koy. İleri tuşuyla tırmanırsın.',
   SALTER: 'Koy ile açılıp kapanır. Yakındaki kapıları da açar ya da kapatır.',
-  HUNI: 'Üstündeki sandıktan eşya alır, altındaki sandığa aktarır.'
+  HUNI: 'Üstündeki sandıktan eşya alır, altındaki sandığa aktarır.',
+  PISTON: 'Güç gelince önündeki blokları iter. Ön yüzünden güç almaz.',
+  GOZLEMCI: 'Önündeki blok değişince kısa güç verir.',
+  FIRLATICI: 'Güç gelince içindekini önüne atar.',
+  BIRAKICI: 'Güç gelince içindeki eşyayı önüne bırakır.',
+  HARITA: 'Bulunduğun bölgenin üstten görünümünü açar.'
 };
 
 // Dünya görünüm blokları ve yapı blokları listelenmez (yerine eşyaları listelenir)
 const HIDE = new Set([
   ...SET('KAR_1', 'KAR_2', 'KAR_3', 'YATAK_SONU', 'KAYIK_BLOK', 'KALE_BLOK', 'KOYLU_TARLA_BLOK', 'VILLA_BLOK',
-    'DEV_EV_BLOK', 'DAG_KARAKOL_BLOK', 'MADEN_GIRIS_BLOK', 'MALIKANE_BLOK'),
+    'DEV_EV_BLOK', 'DAG_KARAKOL_BLOK', 'MADEN_GIRIS_BLOK', 'MALIKANE_BLOK', 'PISTON_KAFA'),
   75, 76, 78, 156, 157, 158, 159, 162, 163, 167, 168, 169
 ]);
 const shown = () => Object.keys(TYPES).map(Number).filter(id => TYPES[id] && !HIDE.has(id));
@@ -74,18 +79,21 @@ const YAPI = SET('CIM', 'TOPRAK', 'TAS', 'KUM', 'CAKIL', 'KAR', 'CAM', 'TUGLA', 
   'KOSELI_HUS', 'KOSELI_SPRUCE', 'KOSELI_TAS', 'CIT_MESE', 'CIT_HUS', 'CIT_SPRUCE', 'KAPI_CIT_MESE', 'KAPI_CIT_HUS',
   'KAPI_CIT_SPRUCE', 'TUZAK_MESE', 'TUZAK_HUS', 'TUZAK_SPRUCE', 'KAPI_BASI', 'YATAK_BASI', 'CALISMA_MASASI', 'SANDIK',
   'SAMANLIK', 'ALTIN_BLOK', 'DEMIR_BLOK', 'ELMAS_BLOK', 'KOMUR_BLOK', 'KOMUR_CEVHERI', 'DEMIR_CEVHERI', 'ALTIN_CEVHERI',
-  'ELMAS_CEVHERI', 'REDSTONE_CEVHERI', 'TABELA', 'TABELA_EYA');
+  'ELMAS_CEVHERI', 'REDSTONE_CEVHERI', 'TABELA', 'TABELA_EYA',
+  'PISTON_KAFA', 'KAKTUS', 'BUZ', 'CAMUR', 'MESALE');
 const SEMA = SET('KALE_EYA', 'KOYLU_TARLA_EYA', 'VILLA_EYA', 'DEV_EV_EYA', 'DAG_KARAKOL_EYA', 'MADEN_GIRIS_EYA',
   'MALIKANE_EYA', 'SEMA_BLOGU');
-const MEK = SET('SALTER', 'REDSTONE_BLOK', 'YENILEYICI', 'HUNI', 'TNT', 'RAY', 'VAGON', 'KAYIK', 'TIRMANMA_MERDIVEN');
+const MEK = SET('SALTER', 'REDSTONE_BLOK', 'YENILEYICI', 'HUNI', 'TNT', 'RAY', 'VAGON', 'KAYIK', 'TIRMANMA_MERDIVEN',
+  'PISTON', 'YAPISKAN_PISTON', 'GOZLEMCI', 'FIRLATICI', 'BIRAKICI');
 const TARIM = SET('FIDAN', 'LAVANTA', 'PAPATYA', 'GELINCIK', 'MAVI_GELINCIK', 'TURUNCU_LALE', 'PEMBE_LALE', 'BEYAZ_LALE',
   'AMBER', 'BUGDAY_TOHUMU', 'BUGDAY', 'KEMIK_TOZU', 'INEK_YUMURTASI', 'KOYUN_YUMURTASI', 'TAVUK_YUMURTASI', 'ORUMCEK_YUMURTASI');
 const FIRIN = SET('OCAK', 'KOMUR', 'DEMIR_KULCE', 'ALTIN_KULCE', 'PISMIS_TUGLA');
 const BOYA = SET('MOR_BOYA', 'SARI_BOYA', 'KIRMIZI_BOYA', 'MAVI_BOYA', 'TURUNCU_BOYA', 'PEMBE_BOYA', 'YESIL_BOYA',
   'SIYAH_BOYA', 'YUN', 'MOR_YUN', 'SARI_YUN', 'KIRMIZI_YUN', 'MAVI_YUN', 'TURUNCU_YUN', 'PEMBE_YUN', 'YESIL_YUN',
   'SIYAH_YUN', 'MUZIK_KUTUSU', 'DISK_1', 'DISK_2', 'DISK_3', 'TUVAL');
-const MALZ = SET('CUBUK', 'IP', 'DERI', 'KEMIK', 'KIL', 'HAMUR', 'SUT_KOVASI', 'YUMURTA', 'ELMAS', 'KAR_TOPU', 'ANSIKLOPEDI');
-const ALET_X = SET('OK', 'KOVA', 'SU_KOVASI', 'LAV_KOVASI');
+const MALZ = SET('CUBUK', 'IP', 'DERI', 'KEMIK', 'KIL', 'HAMUR', 'SUT_KOVASI', 'YUMURTA', 'ELMAS', 'KAR_TOPU', 'ANSIKLOPEDI',
+  'KAGIT', 'SEKER_KAMISI', 'XP_SISESI', 'SAAT', 'PUSULA', 'HARITA', 'KALKAN');
+const ALET_X = SET('OK', 'KOVA', 'SU_KOVASI', 'LAV_KOVASI', 'KALKAN');
 const YIYECEK_X = SET('KIRPI_BALIGI');
 
 const BOLUM = [
