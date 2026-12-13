@@ -10,14 +10,19 @@ export const mhooks = { send: null, remove: null };
 const KIND = {
   cow: { drop: N.DERI, dmin: 1, dmax: 2 }, // İneklerden artık deri düşüyor
   sheep: { drop: N.YUN, dmin: 1, dmax: 2 },
-  chicken: { drop: N.ET, dmin: 1, dmax: 1 }
+  chicken: { drop: N.ET, dmin: 1, dmax: 1 },
+  wolf: { drop: N.DERI, dmin: 0, dmax: 1 },
+  cat: { drop: N.IP, dmin: 0, dmax: 1 }
 };
 const want = () => (worldKind() === 'sky' ? { cow: 1, sheep: 1, chicken: 1 } : { cow: 3, sheep: 3, chicken: 3 });
-const kindOf = id => (id.indexOf('sheep') === 0 ? 'sheep' : id.indexOf('chicken') === 0 ? 'chicken' : 'cow');
+const kindOf = id => (id.indexOf('sheep') === 0 ? 'sheep' : id.indexOf('chicken') === 0 ? 'chicken'
+  : id.indexOf('wolf') === 0 ? 'wolf' : id.indexOf('cat') === 0 ? 'cat' : 'cow');
 const shadeHex = (c, k) => (((c >> 16 & 255) * k) << 16) | (((c >> 8 & 255) * k) << 8) | ((c & 255) * k);
 
 let group = null, sendT = 0, respT = 15;
 const mobs = new Map();
+export const MOBS = mobs;   // breeding.js kullanır
+export { createMob as _create, makeMob as _make };
 const r2 = n => Math.round(n * 100) / 100;
 const rnd = a => (Math.random() - 0.5) * a;
 const angDiff = (a, b) => {
@@ -73,6 +78,17 @@ function makeMob(kind) {
     box(0.05, 0.05, 0.03, dark, 0.07, 0.86, -0.42);
     box(0.3, 0.22, 0.12, w, 0, 0.55, 0.32);
     addLegs(leg, null, 0.1, 0.05, 0.32, 0.32);
+  } else if (kind === 'wolf' || kind === 'cat') {
+    const w = kind === 'wolf';
+    const body = M(w ? 0xcfcfcf : 0xd9a066), dark = M(w ? 0x8a8a8a : 0x8a5a2a), nose = M(0x222222), eye = M(w ? 0xe6c040 : 0x70d070);
+    const s = w ? 1 : 0.7;
+    box(0.5 * s, 0.5 * s, 0.9 * s, body, 0, 0.55 * s + 0.15, 0);
+    box(0.42 * s, 0.4 * s, 0.4 * s, body, 0, 0.8 * s + 0.15, -0.55 * s);
+    box(0.14 * s, 0.14 * s, 0.14 * s, nose, 0, 0.75 * s + 0.15, -0.8 * s);
+    box(0.08, 0.08, 0.04, eye, -0.1 * s, 0.9 * s + 0.15, -0.76 * s); box(0.08, 0.08, 0.04, eye, 0.1 * s, 0.9 * s + 0.15, -0.76 * s);
+    box(0.12 * s, 0.14 * s, 0.1 * s, dark, -0.15 * s, 1.08 * s + 0.15, -0.5 * s); box(0.12 * s, 0.14 * s, 0.1 * s, dark, 0.15 * s, 1.08 * s + 0.15, -0.5 * s);
+    box(0.12 * s, w ? 0.5 * s : 0.7 * s, 0.12 * s, dark, 0, 0.7 * s + 0.15, 0.55 * s);   // kuyruk
+    addLegs(body, dark, 0.17 * s, 0.32 * s, 0.4 * s + 0.1, 0.4 * s);
   } else {
     const white = M(0xf3f3f3), dark = M(0x2a2a2a), pink = M(0xe8a0a0), tan = M(0xd9c9a0);
     box(0.9, 0.7, 1.4, white, 0, 0.95, 0);
@@ -290,61 +306,4 @@ function sim(m, dt) {
   m.speed = m.moving ? (m.panic > 0 ? 2.6 : 1.1) : 0;
   const vx = (m.moving ? -Math.sin(m.dir) * m.speed : 0) + m.kx;
   const vz = (m.moving ? -Math.cos(m.dir) * m.speed : 0) + m.kz;
-  if (Math.abs(vx) + Math.abs(vz) > 0.01) {
-    const nx = m.x + vx * dt, nz = m.z + vz * dt;
-    const fx = Math.floor(nx), fz = Math.floor(nz), fy = Math.floor(m.y + 0.1);
-    const wet = !inW && !inL && (get(fx, fy, fz) === WATER || get(fx, fy - 1, fz) === WATER || get(fx, fy, fz) === LAVA || get(fx, fy - 1, fz) === LAVA);
-    if (!isLoaded(fx, fz)) { m.dir += Math.PI; m.kx = m.kz = 0; }
-    else if (wet) { m.dir += Math.PI / 2 + Math.random(); m.timer = 1; m.kx = m.kz = 0; }
-    else if (!solid(fx, fy, fz) && !solid(fx, fy + 1, fz)) { m.x = nx; m.z = nz; }
-    else if (m.grounded && !solid(fx, fy + 1, fz) && !solid(fx, fy + 2, fz)) m.vy = 8;
-    else { m.dir = Math.random() * Math.PI * 2; m.kx = m.kz = 0; }
-    if (m.moving) m.yaw += angDiff(m.dir, m.yaw) * Math.min(1, dt * 4);
-  }
-  if (inW) m.vy = 1.6;
-  else if (inL) m.vy = 1.0;
-  else m.vy = Math.max(-30, m.vy - 22 * dt);
-  const ny = m.y + m.vy * dt;
-  if (m.vy <= 0 && solid(Math.floor(m.x), Math.floor(ny), Math.floor(m.z))) {
-    m.y = Math.floor(ny) + 1; m.vy = 0; m.grounded = true;
-  } else { m.y = ny; m.grounded = false; }
-  if (m.y < -140) {
-    const p = landSpot();
-    if (p) { m.x = p.x; m.y = p.y; m.z = p.z; m.vy = 0; }
-    else dropMob(m);
-  }
-}
-
-export function updateMobs(dt, simulate) {
-  if (!group) return;
-  if (simulate) {
-    respT += dt;
-    if (respT >= 20) { respT = 0; topUp(); }
-  }
-  for (const m of [...mobs.values()]) {
-    if (simulate) {
-      sim(m, dt);
-      if (!mobs.has(m.id)) continue;
-    } else {
-      const k = Math.min(1, dt * 8), ox = m.x, oz = m.z;
-      m.x += (m.tx - m.x) * k; m.y += (m.ty - m.y) * k; m.z += (m.tz - m.z) * k;
-      m.yaw += angDiff(m.tyaw, m.yaw) * k;
-      m.speed = Math.hypot(m.x - ox, m.z - oz) / Math.max(dt, 0.001);
-    }
-    m.mesh.visible = isLoaded(Math.floor(m.x), Math.floor(m.z));
-    m.mesh.position.set(m.x, m.y, m.z);
-    m.mesh.rotation.y = m.yaw;
-    m.phase += dt * m.speed * 5;
-    const sw = Math.min(1, m.speed / 1.0) * 0.6;
-    m.legs.forEach((l, i) => { l.rotation.x = Math.sin(m.phase + (i === 0 || i === 3 ? 0 : Math.PI)) * sw; });
-  }
-  if (simulate && mhooks.send && mobs.size) {
-    sendT += dt;
-    if (sendT >= 0.25) {
-      sendT = 0;
-      const o = {};
-      mobs.forEach((m, id) => { o[id] = { x: r2(m.x), y: r2(m.y), z: r2(m.z), yaw: r2(m.yaw), f: m.f, c: m.col }; });
-      mhooks.send(o);
-    }
-  }
-}
+  if (Math.abs(vx) + Math.abs(vz
