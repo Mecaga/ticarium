@@ -60,7 +60,7 @@ setInterval(() => { if (G.room && (eco.sel === N.SAAT || eco.sel === N.PUSULA)) 
 const COL = {};
 export function useMap() {
   const CW = 25, cx = Math.floor(P.x / CW) * CW, cz = Math.floor(P.z / CW) * CW;
-  const S = 10, cv = document.createElement('canvas'); cv.width = cv.height = CW * S;
+  const S = 12, cv = document.createElement('canvas'); cv.width = cv.height = CW * S;
   const g = cv.getContext('2d');
   for (let dz = 0; dz < CW; dz++) for (let dx = 0; dx < CW; dx++) {
     const x = cx + dx, z = cz + dz;
@@ -74,6 +74,14 @@ export function useMap() {
       g.fillStyle = `rgba(0,0,0,${1 - sh})`; g.fillRect(dx * S, dz * S, S, S);
     } else { g.fillStyle = c; g.fillRect(dx * S, dz * S, S, S); }
   }
+  g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 1;
+  for (let i = 0; i <= CW; i += 5) {
+    g.beginPath();
+    g.moveTo(i * S, 0); g.lineTo(i * S, CW * S);
+    g.moveTo(0, i * S); g.lineTo(CW * S, i * S);
+    g.stroke();
+  }
+  g.fillStyle = '#fff'; g.font = 'bold 16px sans-serif'; g.fillText('K ↑', 6, 18);
   g.fillStyle = '#fff'; g.beginPath(); g.arc((P.x - cx) * S, (P.z - cz) * S, 5, 0, 7); g.fill();
   g.strokeStyle = '#000'; g.stroke();
   const el = document.createElement('div');
@@ -82,4 +90,4 @@ export function useMap() {
   const b = document.createElement('button'); b.textContent = 'Kapat'; b.style.cssText = 'padding:10px 24px;border:0;border-radius:8px;background:#b3261e;color:#fff;font-weight:700';
   b.onclick = () => el.remove();
   el.append(cv, b); document.body.appendChild(el);
-                    }
+}
