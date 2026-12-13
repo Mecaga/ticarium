@@ -92,8 +92,8 @@ function drawSettings() {
   }
   h += `<div class="row"><div class="n">Ses<small>Vuruş, kırma, koyma sesleri</small></div>${on(!sfx.isMuted(), 'setSnd')}</div>`;
   h += `<div class="row"><div class="n">Eldeki eşya<small>Elindeki eşyayı göster (sen ve diğerleri)</small></div>${on(localStorage.getItem('bd_hand') !== '0', 'setHand')}</div>`;
-  h += `<div class="row"><div class="n">Chunk sınırı<small>Görünen alan: ${cfg.n || 3}×${cfg.n || 3} (az = hızlı)</small></div><div id="setChunk">` +
-    [3, 4, 5, 6, 7].map(n => `<button data-ck="${n}" class="${(cfg.n || 3) === n ? 'sell' : 'buy'}">${n}×${n}</button>`).join('') + '</div></div>';
+  h += `<div class="row"><div class="n">Chunk sınırı<small>Görünen alan: ${cfg.n || 32}×${cfg.n || 32} (az = hızlı)</small></div><div id="setChunk">` +
+    [16, 32, 64, 128].map(n => `<button data-ck="${n}" class="${(cfg.n || 32) === n ? 'sell' : 'buy'}">${n}×${n}</button>`).join('') + '</div></div>';
   if (canSave()) {
     h += `<div class="row"><div class="n">Kaydet<small>Otomatik: 15 sn'de bir</small></div><button id="setSave" class="buy">💾 Kaydet</button></div>`;
   } else {
@@ -111,6 +111,7 @@ export function refreshSettings() { if (settingsOpen) drawSettings(); }
 export function toggleSettings() {
   if (!G.room) return;
   settingsOpen = !settingsOpen;
+  document.body.classList.toggle('panelOpen', settingsOpen);
   $('settings').style.display = settingsOpen ? 'flex' : 'none';
   if (settingsOpen) drawSettings();
 }
@@ -177,6 +178,7 @@ $('plBox').addEventListener('click', e => {
 
 export function closePanels() {
   settingsOpen = false; $('settings').style.display = 'none';
+  document.body.classList.remove('panelOpen');
   playersOpen = false; $('players').style.display = 'none';
   clearInterval(plTimer);
 }
