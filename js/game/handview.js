@@ -1,7 +1,7 @@
 // DOSYA: js/game/handview.js
 import { TYPES, BOXES } from '../world/world.js';
 import { FACE_TILES, atlas, isFlat, iconCanvas, hasIcon } from '../world/textures.js';
-import { onBlockLoad } from '../world/textures/blockmap.js';
+import { onBlockLoad, ICON_ITEM } from '../world/textures/blockmap.js';
 import { G } from '../core/state.js';
 import { eco } from './economy.js';
 import { isCreative } from './creative.js';
@@ -13,13 +13,16 @@ const T = 16;
 const root = new THREE.Group();
 let cameraObj = null, curId = -1, mesh = null, swingT = 0;
 const cache = new Map();
+const pngPix = new Map();
+const pngLoading = new Set();
 
 function sideTile(t) { const f = FACE_TILES[t]; return f ? f[1] : 0; }
 
-function flatModel(id) {
+function flatModel(id, customSrc = null) {
   const ic = hasIcon(id) ? iconCanvas(id) : null;
-  const src = ic ? ic.getContext('2d').getImageData(0, 0, 16, 16).data
-    : atlas.cv.getContext('2d').getImageData(sideTile(id) * 16, 0, 16, 16).data;
+  const src = customSrc
+    || (ic ? ic.getContext('2d').getImageData(0, 0, T, T).data
+      : atlas.cv.getContext('2d').getImageData(sideTile(id) * 16, 0, 16, 16).data);
   const on = (x, y) => x >= 0 && y >= 0 && x < T && y < T && src[(y * T + x) * 4 + 3] > 100;
   const g = new THREE.Group(), geo = new THREE.BoxGeometry(1 / T, 1 / T, 3 / T);
   const mats = new Map(), col = new THREE.Color();
@@ -57,10 +60,35 @@ function blockModel(id) {
   return g;
 }
 
+function ensureItemPng(id, path) {
+  if (!path || pngPix.has(id) || pngLoading.has(path)) return;
+  pngLoading.add(path);
+  const img = new Image();
+  img.onload = () => {
+    pngLoading.delete(path);
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = T;
+    const ctx = cv.getContext('2d');
+    ctx.clearRect(0, 0, T, T);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(img, 0, 0, T, T);
+    pngPix.set(id, ctx.getImageData(0, 0, T, T).data);
+    cache.delete(id);
+    if (curId === id) curId = -1;
+  };
+  img.onerror = () => { pngLoading.delete(path); };
+  img.src = path;
+}
+
 function build(id) {
   if (cache.has(id)) return cache.get(id);
+  const path = ICON_ITEM[id] ? 'js/world/textures/blocks/' + ICON_ITEM[id] + '/icon.png' : null;
+  if (path) ensureItemPng(id, path);
   let m;
-  try { m = (isFlat(id) || hasIcon(id)) ? flatModel(id) : blockModel(id); } catch (e) { m = null; }
+  try {
+    if (pngPix.has(id)) m = flatModel(id, pngPix.get(id));
+    else m = (isFlat(id) || hasIcon(id)) ? flatModel(id) : blockModel(id);
+  } catch (e) { m = null; }
   cache.set(id, m);
   return m;
 }
