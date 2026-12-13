@@ -13,6 +13,7 @@ import { sfx } from '../core/sound.js';
 
 const PI = N.PISTON, SP = N.YAPISKAN_PISTON, KF = N.PISTON_KAFA, OB = N.GOZLEMCI;
 const DX = [0, 1, 0, -1], DZ = [-1, 0, 1, 0];   // 0 K, 1 D, 2 G, 3 B (yatay yönler)
+const DXf = [0, 1, 0, -1], DZf = [-1, 0, 1, 0];
 const N6 = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
 const DOORS = Array.from({ length: 16 }, (_, i) => KAPI_ILK + i);
 const commit = (x, y, z, v) => { recordChange(x, y, z, v); if (G.online) G.online.sendBlock(x, y, z, v); };
@@ -62,10 +63,14 @@ const movable = raw => {
   const t = raw & 255;
   return t !== 0 && t !== N.KATMAN_KAYASI && t !== N.OBSIDIYEN && t !== N.SANDIK && t !== N.OCAK && !isPiston(t) && t !== KF && t !== WATER && t !== LAVA;
 };
-const powered = (x, y, z) => N6.some(([a, b, c]) => {
-  const t = idOf(x + a, y + b, z + c);
-  return t === 78 || t === N.REDSTONE_BLOK;
-});
+const powered = (x, y, z, f = 0) => {
+  const dir = f & 3;
+  return N6.some(([a, b, c]) => {
+    if (a === DXf[dir] && c === DZf[dir] && b === 0) return false;
+    const t = idOf(x + a, y + b, z + c);
+    return t === 78 || t === N.REDSTONE_BLOK;
+  });
+};
 const full = (x, y, z) => {
   const raw = get(x, y, z);
   return (raw & 255) | ((faceAt(x, y, z) & 3) << 8);
@@ -140,7 +145,7 @@ setInterval(() => {
 
   for (const [x, y, z, t] of pis) {
     const f = faceAt(x, y, z) & 3, k = x + ',' + y + ',' + z;
-    let on = powered(x, y, z);
+    let on = powered(x, y, z, f);
     for (const [ox, oy, oz] of activeObs) {
       if (Math.abs(ox - x) <= 1 && Math.abs(oy - y) <= 1 && Math.abs(oz - z) <= 1) on = true;
     }
