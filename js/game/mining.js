@@ -67,6 +67,7 @@ HARD[N.MESALE] = [0.05, null, 0];
 HARD[N.KAKTUS] = [0.6, null, 0];
 HARD[N.BUZ] = [0.8, 'pick', 0];
 HARD[N.CAMUR] = [0.8, 'shovel', 0];
+HARD[N.PISTON] = HARD[N.YAPISKAN_PISTON] = HARD[N.GOZLEMCI] = [1, 'pick', 0];
 
 // Blok sertliği (aletin aşınıp aşınmayacağına karar vermek için)
 export const hardTime = t => (HARD[t] || [1])[0];
