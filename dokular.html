@@ -105,7 +105,7 @@
       right: 16px;
       bottom: 66px;
       z-index: 46;
-      width: min(430px, calc(100vw - 32px));
+      width: min(440px, calc(100vw - 32px));
       background: var(--panel);
       border: 1px solid var(--accent);
       border-radius: 14px;
@@ -132,14 +132,15 @@
       gap: 6px;
     }
     .face-pill {
-      padding: 7px 8px;
+      padding: 7px 6px;
       border-radius: 8px;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 700;
       background: var(--card);
       border: 1px solid var(--border);
       color: var(--text);
       text-align: center;
+      line-height: 1.25;
     }
     .face-pill.active {
       background: rgba(88, 166, 255, 0.24);
@@ -483,7 +484,7 @@
       border-radius: 14px;
       padding: 16px;
       width: 100%;
-      max-width: 520px;
+      max-width: 540px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -504,18 +505,18 @@
     }
     .modal-title { font-size: 16px; font-weight: 700; }
 
-    /* 3D Küp ve Köşelerden Yön Okları */
+    /* 3D Küp ve Köşelerden Bloğa Göre Sabit Yön Okları */
     .cube-3d-stage {
       position: relative;
-      width: 310px;
+      width: 340px;
       height: 310px;
       display: flex;
       align-items: center;
       justify-content: center;
     }
     #bigCanvas3d {
-      width: 220px;
-      height: 220px;
+      width: 210px;
+      height: 210px;
       border-radius: 12px;
       background: #141b24;
       border: 1px solid var(--border);
@@ -524,24 +525,24 @@
       touch-action: none;
     }
     #bigCanvas3d:active { cursor: grabbing; }
-    .dir-arrow {
+    .corner-dir-arrow {
       position: absolute;
       font-size: 11px;
       font-weight: 700;
       padding: 4px 8px;
       border-radius: 999px;
-      background: rgba(13, 17, 23, 0.92);
+      background: rgba(13, 17, 23, 0.94);
       border: 1px solid var(--accent);
-      color: #b6d8ff;
+      color: #c2e0ff;
       pointer-events: none;
       white-space: nowrap;
     }
-    .dir-top    { top: 4px; left: 50%; transform: translateX(-50%); }
-    .dir-bottom { bottom: 4px; left: 50%; transform: translateX(-50%); }
-    .dir-front  { left: 4px; top: 50%; transform: translateY(-50%); }
-    .dir-back   { right: 4px; top: 50%; transform: translateY(-50%); }
-    .dir-left   { top: 34px; left: 4px; font-size: 10px; border-color: var(--gold); color: #f8dc8c; }
-    .dir-right  { bottom: 34px; right: 4px; font-size: 10px; border-color: var(--ok); color: #9be7a8; }
+    .corner-dir-arrow.pos-top-left     { top: 8px; left: 8px; }
+    .corner-dir-arrow.pos-top-right    { top: 8px; right: 8px; border-color: var(--gold); color: #f8dc8c; }
+    .corner-dir-arrow.pos-bottom-left  { bottom: 8px; left: 8px; border-color: var(--ok); color: #9be7a8; }
+    .corner-dir-arrow.pos-bottom-right { bottom: 8px; right: 8px; border-color: #bc8cff; color: #dcc2ff; }
+    .corner-dir-arrow.pos-mid-left     { top: 50%; left: 4px; transform: translateY(-50%); }
+    .corner-dir-arrow.pos-mid-right    { top: 50%; right: 4px; transform: translateY(-50%); }
 
     .list-nav {
       display: flex;
@@ -766,7 +767,7 @@
 </head>
 <body>
   <h1>Eşya &amp; Blok Dokuları Durum Paneli</h1>
-  <div class="sub">Sağ alt köşedeki butondan <b>side / button / front / top</b> seçip resim ekleyebilir ve <b>3D Göster</b> butonuyla yön okları eşliğinde 3D halini inceleyebilirsin.</div>
+  <div class="sub">Sağ alt köşedeki butondan <b>side / button / front / top</b> yönlerini seçip resim ekleyebilir ve <b>3D Göster</b> ile küpü yön oklarıyla inceleyebilirsin.</div>
 
   <div class="bar">
     <input id="q" type="search" placeholder="Türkçe ad, kategori veya dosya yolu ara..." />
@@ -787,22 +788,22 @@
     <button id="scanBtn" type="button">Yeniden Tara</button>
   </div>
 
-  <!-- Sağ Alt Köşe Sabit Buton ve Açılır Doku / 3D Seçenek Paneli -->
-  <button id="cornerFaceBtn" class="corner-fab" type="button">🧩 side / button / front / top</button>
+  <!-- Sağ Alt Köşe Sabit Buton ve Açılır Yön / Doku / 3D Paneli -->
+  <button id="cornerFaceBtn" class="corner-fab" type="button">🧭 side / button / front / top</button>
 
-  <aside id="cornerFaceDrawer" class="corner-drawer" aria-label="Doku ve 3D Seçenek Paneli">
+  <aside id="cornerFaceDrawer" class="corner-drawer" aria-label="Yön Tarafları ve Doku Paneli">
     <div class="drawer-head">
-      <span>Doku &amp; 3D Seçenek Paneli</span>
+      <span>Yön Tarafları Paneli</span>
       <button id="closeCornerDrawer" type="button" style="padding:4px 9px;font-size:11px;">✕</button>
     </div>
 
     <select id="faceBlockSelect" title="Blok Seç"></select>
 
     <div id="facePills" class="face-pills">
-      <button type="button" class="face-pill active" data-face="side">side</button>
-      <button type="button" class="face-pill" data-face="button">button</button>
-      <button type="button" class="face-pill" data-face="front">front</button>
-      <button type="button" class="face-pill" data-face="top">top</button>
+      <button type="button" class="face-pill active" data-face="side">→ side<br/>Yan</button>
+      <button type="button" class="face-pill" data-face="button">🔘 button<br/>Buton</button>
+      <button type="button" class="face-pill" data-face="front">↙ front<br/>Ön</button>
+      <button type="button" class="face-pill" data-face="top">↑ top<br/>Üst</button>
     </div>
 
     <div class="drawer-actions">
@@ -810,7 +811,7 @@
         📁 Resim / Texture Ekle
       </label>
       <input id="customTexFile" type="file" accept="image/png,image/*" style="display:none;" />
-      <button id="showSelected3dBtn" class="show3d-btn" type="button">🧊 3D Göster</button>
+      <button id="showSelected3dBtn" class="show3d-btn" type="button">🧊 3D Görünüm</button>
     </div>
 
     <div id="faceResultStrip" class="drawer-result"></div>
@@ -829,7 +830,7 @@
       <h2>Ekli Blok 3D Textures Alanı</h2>
       <span id="tex3dCount" class="group-count">0 blok</span>
     </div>
-    <div class="sub" style="margin-bottom:10px;">Sitede var olan veya eklediğin blok dokularının küp halleri. Büyütüp 3D döndürmek için herhangi bir küpe bas.</div>
+    <div class="sub" style="margin-bottom:10px;">Sitede var olan veya eklediğin blok dokularının küp halleri. 3D görünümü açmak için herhangi bir küpe bas.</div>
     <div id="tex3dGrid" class="tex3d-grid"></div>
   </section>
 
@@ -862,19 +863,13 @@
   <div id="modal3d" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-box">
       <div class="modal-top">
-        <span id="modalTitle" class="modal-title">Blok</span>
+        <span id="modalTitle" class="modal-title">Blok — 3D Görünüm</span>
         <button id="closeModal3d" type="button">Kapat</button>
       </div>
-      <div class="cube-3d-stage">
-        <span class="dir-arrow dir-top">↑ ÜST (top)</span>
-        <span class="dir-arrow dir-bottom">↓ ALT (bottom)</span>
-        <span class="dir-arrow dir-front">← ÖN (front)</span>
-        <span class="dir-arrow dir-back">ARKA →</span>
-        <span class="dir-arrow dir-left">↖ Sol Yan</span>
-        <span class="dir-arrow dir-right">↘ Sağ Yan</span>
-        <canvas id="bigCanvas3d" width="220" height="220"></canvas>
+      <div class="cube-3d-stage" id="cube3dStage">
+        <canvas id="bigCanvas3d" width="210" height="210"></canvas>
       </div>
-      <div id="modalFaces" class="sub" style="margin:0;">Parmağınla veya fareyle sürükleyerek döndür.</div>
+      <div id="modalFaces" class="sub" style="margin:0;">Sabit durur • Sürükleyerek döndürebilirsin</div>
     </div>
   </div>
 
