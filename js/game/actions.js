@@ -55,6 +55,7 @@ import { throwSnowball } from './snowball.js';
 import { useMap } from './navitems.js';
 import { gameClock } from '../world/sky.js';
 import { feedAnimal } from './breeding.js';
+import { placePiston } from './piston.js';
 
 // Açlık puanları: et, elma, ekmek, pişmiş et, patates, havuç, domates, biber, soğan, çiğköfte vb.
 const FOOD = {
@@ -108,6 +109,7 @@ function afterWear(t, amt) {
 
 // Blok kırılınca düşen eşyalar [[eşya, adet], ...]
 function dropsOf(t) {
+  if (t === N.PISTON_KAFA) return [];
   if (t === 157 || t === 158) return [[N.VAGON, 1]];
   if (t === N.TABELA) return [[N.TABELA_EYA, 1]];
   if (t === N.KAYIK_BLOK) return [[N.KAYIK, 1]];
@@ -472,6 +474,7 @@ export function placeBlock() {
 
   const t = eco.sel;
   if (t === N.MESALE) return placeTorch();
+  if (t === N.PISTON || t === N.YAPISKAN_PISTON || t === N.GOZLEMCI) return placePiston(t);
   if (t === N.XP_SISESI) return throwBottle();
   if (t === N.KAR_TOPU) return throwSnowball();
   if (t === N.HARITA) return useMap();
@@ -534,83 +537,4 @@ export function placeBlock() {
   const [x, y, z] = pc;
   if (!inBounds(x, y, z)) return toast(y >= H ? 'Yükseklik sınırı (' + H + ')' : 'Dünya sınırı');
   const old = get(x, y, z);
-  if (isPlant(old) && old !== TALL && !(old >= N.LAVANTA && old <= N.AMBER) && old !== 47) return toast('Burada ekin var');
-  if (isPlant(t)) {
-    if (old !== 0 && old !== TALL) return;
-    const g = get(x, y - 1, z);
-    if (t === SAPLING && ![N.CIM, N.TOPRAK, N.KUM, N.KAR].includes(g)) return toast('Fidan çimene, toprağa, kuma ya da kara dikilir');
-    if (t !== SAPLING && ![N.CIM, N.TOPRAK].includes(g)) return toast('Çiçek çimene ya da toprağa dikilir');
-  }
-  set(x, y, z, placeVal(t));
-  if (collides(P.x, P.y, P.z)) { set(x, y, z, old); return; }
-  commit(x, y, z, placeVal(t));
-  if (isFalling(t)) queueFall(x, y, z);
-  take(t);
-  sfx.place();
-  rebuild(); drawHud();
-}
-
-function attackOld() {
-  const room = G.room;
-  if (isDead() || uiOpen() || !room || P.ghost) return;
-  const now = Date.now();
-  if (now - lastAtk < 450) return;
-  lastAtk = now;
-
-  const t = eco.sel;
-
-  const cp = Math.cos(P.pitch);
-  const ex = P.x, ey = P.y + 1.6, ez = P.z;
-  const dx = -Math.sin(P.yaw) * cp, dy = Math.sin(P.pitch), dz = -Math.cos(P.yaw) * cp;
-  const o = G.online;
-  if (o) o.swing();
-
-  const has = isCreative() || (eco.inv[t] > 0);
-  const tl = TOOLS[t];
-  const isSword = !!tl && tl[0] === 'sword' && has;
-
-  // Hasar hesabı: Kılıçsa kılıç gücü, aletse hafif bonus, boş el/bloksa net 1 hasar!
-  const bonus = isSword ? tl[1] : (tl ? 1 : 0);
-  const finalDmg = 1 + bonus;
-
-  if (G.room && !G.room.solo && !G.room.sim && G.online) {
-    import('./spider.js').then(m => m.sendSpiderHit && m.sendSpiderHit(dx, dy, dz, MOB_DMG + finalDmg - 1));
-  }
-
-  // 🧟 Paket 18: Çok oyunculu modda undead vuruş sinyali gönder
-  if (G.room && !G.room.solo && !G.room.sim) {
-    sendUndeadHit(dx, dy, dz, MOB_DMG + bonus);
-  }
-
-  if (hitUndead(dx, dy, dz, MOB_DMG + bonus)) {
-    sfx.hit();
-    if (isGear(t) && has) afterWear(t, isSword ? 1 : 2);
-    return;
-  }
-  if (hitSpider(dx, dy, dz, MOB_DMG + finalDmg - 1)) {
-    sfx.hit();
-    if (isGear(t) && has) afterWear(t, isSword ? 1 : 2);
-    return;
-  }
-
-  const m = findMob(ex, ey, ez, dx, dy, dz, 4.5);
-  const p = (o && room.pvp) ? o.findPlayer(ex, ey, ez, dx, dy, dz, 4.5) : null;
-
-  if (p && (!m || p.t <= m.t)) {
-    o.hitPlayer(p.id, PVP_DMG + finalDmg - 1);
-    sfx.hit();
-    if (isGear(t) && has) afterWear(t, isSword ? 1 : 2);
-    return toast('Vurdun!');
-  }
-
-  if (m) {
-    sfx.hit();
-    const dmg = MOB_DMG + finalDmg - 1;
-    if (room.solo || room.sim) hurtMob(m.id, dmg, P.x, P.z);
-    else if (o) o.sendMobHit(m.id, dmg, P.x, P.z);
-    if (isGear(t) && has) afterWear(t, isSword ? 1 : 2);
-  }
-}
-
-// ⚔️ ve F tuşu artık combat.js'teki vuruş sistemine gider
-export function attack() { swing(); }
+  if (isPlant(old) && old !== T
