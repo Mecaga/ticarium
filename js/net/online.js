@@ -23,7 +23,7 @@ const pvp = { on: false };
 let code = null, scene = null, timer = null, beatT = null, dirty = false;
 let unsubs = [];
 let others = {};
-let last = '';
+let lastFast = '', lastSlow = '';
 let cb = {};
 let ownerId = null, myName = '?', saveKey = '', plist = [], cnt = 0, isPub = false, closedFired = false;
 let primed = false, lastHit = {}, lastDied = {}, lastSw = {};
@@ -260,23 +260,31 @@ export function startOnline(sc, roomCode, opts = {}) {
 function sendPos() {
   if (!code || !uid) return;
   const r2 = n => Math.round(n * 100) / 100;
-  const d = {
+  const fast = {
     x: r2(P.x),
     y: r2(P.y),
     z: r2(P.z),
     yaw: r2(P.yaw),
     pitch: r2(P.pitch),
+    sn: P.sneak ? 1 : 0,
+    rd: P.riding ? 1 : 0
+  };
+  const fs = JSON.stringify(fast);
+  if (fs !== lastFast) {
+    lastFast = fs;
+    update(ref(db, `rooms/${code}/players/${uid}`), fast).catch(() => {});
+  }
+  const slow = {
     arm: [eco.armor.head, eco.armor.chest, eco.armor.legs, eco.armor.feet].join(','),
     h: (isCreative() || (eco.inv[eco.sel] || 0) > 0) ? eco.sel : 0,
-    sn: P.sneak ? 1 : 0,
-    rd: P.riding ? 1 : 0,
     sh: shieldCode(),
     fl: window.__rod || 0
   };
-  const s = JSON.stringify(d);
-  if (s === last) return;
-  last = s;
-  update(ref(db, `rooms/${code}/players/${uid}`), d).catch(() => {});
+  const ss = JSON.stringify(slow);
+  if (ss !== lastSlow) {
+    lastSlow = ss;
+    update(ref(db, `rooms/${code}/players/${uid}`), slow).catch(() => {});
+  }
 }
 
 export function sendBlock(x, y, z, t) {
@@ -304,7 +312,7 @@ export function reportDeath(byId) {
 
 export function setDead(v) {
   if (!code) return;
-  last = '';
+  lastFast = '';
   update(ref(db, `rooms/${code}/players/${uid}`), { dead: !!v }).catch(() => {});
 }
 
@@ -415,7 +423,7 @@ export function stopOnline() {
   clearItems();
   pvp.on = false;
   cb = {};
-  code = null; last = ''; ownerId = null; outB = {}; plist = [];
+  code = null; lastFast = ''; lastSlow = ''; ownerId = null; outB = {}; plist = [];
 }
 
 // Mini harita ve uzaktaki oyuncu konum takibi için eklenen fonksiyon:
