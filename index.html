@@ -179,4 +179,11 @@ var ids = ['flash','coord','coins','roomInfo','msg','hearts','hotbar','look','jo
   'jCode','jDo','mErr','mAuth'];
 var missing = ids.filter(function (i) { return !document.getElementById(i); });
 
-if
+if (missing.length) {
+  showErr('Eksik elemanlar: ' + missing.join(', '));
+}
+</script>
+<script type="module" src="js/main.js?v=136"></script>
+</body>
+</html>
+
