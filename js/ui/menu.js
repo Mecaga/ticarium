@@ -19,20 +19,25 @@ document.head.appendChild(st);
 const nice = m => /permission_denied|permission denied/i.test(m)
   ? 'Firebase kuralları izin vermiyor. Realtime Database → Rules → yeni kuralları yapıştır → Publish'
   : m;
-const err = m => { $('mErr').textContent = nice(String(m || '')); };
+const err = m => { const el = $('mErr'); if (el) el.textContent = nice(String(m || '')); };
 
 function show(id) {
   screens.forEach(s => { const el = $(s); if (el) el.style.display = s === id ? 'block' : 'none'; });
-  $('mErr').textContent = '';
+  const mErr = $('mErr');
+  if (mErr) mErr.textContent = '';
   if (id !== 'sList' && unsub) { unsub(); unsub = null; }
 }
 
-const pname = () => UN || $('nameIn').value.trim() || 'Oyuncu' + Math.floor(Math.random() * 900 + 100);
+const pname = () => UN || ($('nameIn') && $('nameIn').value.trim()) || 'Oyuncu' + Math.floor(Math.random() * 900 + 100);
 
-export const isMenuOpen = () => $('menu').style.display !== 'none';
+export const isMenuOpen = () => {
+  const m = $('menu');
+  return m ? m.style.display !== 'none' : false;
+};
 
 async function diag() {
   const el = $('mAuth');
+  if (!el) return;
   el.textContent = '☁️ Bağlanıyor...';
   try { el.textContent = await (await loadC()).diag(); }
   catch (e) { el.textContent = '❌ ' + (e.code || e.message || e); }
@@ -41,22 +46,26 @@ async function diag() {
 function enterMain(a) {
   UN = a.userName;
   const inp = $('nameIn');
-  inp.style.display = 'block';
-  inp.value = UN;
-  $('mUser').textContent = '';
-  inp.onchange = () => {
-    const v = inp.value.trim().slice(0, 14) || UN;
-    UN = v; a.setUserName(v);
-    try { localStorage.setItem('bd_name', v); } catch (e) {}
-    loadC().then(c => c.setProfile(v));
-  };
+  if (inp) {
+    inp.style.display = 'block';
+    inp.value = UN;
+    inp.onchange = () => {
+      const v = inp.value.trim().slice(0, 14) || UN;
+      UN = v; a.setUserName(v);
+      try { localStorage.setItem('bd_name', v); } catch (e) {}
+      loadC().then(c => c.setProfile(v));
+    };
+  }
+  const mUser = $('mUser');
+  if (mUser) mUser.textContent = '';
   try { localStorage.setItem('bd_name', UN); } catch (e) {}
   show('sMain');
   diag();
 }
 
 export function showMenu() {
-  $('menu').style.display = 'flex';
+  const m = $('menu');
+  if (m) m.style.display = 'flex';
   loadA().then(async a => {
     await a.login();
     let n = '';
@@ -74,7 +83,8 @@ export async function leaveToMenu(opts = {}) {
 }
 
 function enter(info) {
-  $('menu').style.display = 'none';
+  const m = $('menu');
+  if (m) m.style.display = 'none';
   onEnter(info);
 }
 
@@ -94,19 +104,21 @@ export function initMenu(cb) {
     $('mLogout').style.setProperty('display', 'none', 'important');
   }
 
-  $('mWorlds').onclick = () => { show('sWorlds'); worlds.start(); };
-  $('wNew').onclick = () => worlds.openNew();
-  $('nwDo').onclick = e => run(e.currentTarget, () => worlds.create());
-  $('nwBack').onclick = () => { show('sWorlds'); worlds.start(); };
+  const on = (id, fn) => { const el = $(id); if (el) el.onclick = fn; };
 
-  $('mCreate').onclick = () => { show('sCreate'); lists.fillWorlds(); };
-  $('mList').onclick = () => { show('sList'); lists.startList(); };
-  $('mJoin').onclick = () => show('sJoin');
-  $('mMine').onclick = () => { show('sMine'); lists.startMine(); };
+  on('mWorlds', () => { show('sWorlds'); worlds.start(); });
+  on('wNew', () => worlds.openNew());
+  on('nwDo', e => run(e.currentTarget, () => worlds.create()));
+  on('nwBack', () => { show('sWorlds'); worlds.start(); });
+
+  on('mCreate', () => { show('sCreate'); lists.fillWorlds(); });
+  on('mList', () => { show('sList'); lists.startList(); });
+  on('mJoin', () => show('sJoin'));
+  on('mMine', () => { show('sMine'); lists.startMine(); });
   document.querySelectorAll('.back').forEach(b => { b.onclick = () => show('sMain'); });
   lists.initCreate();
 
-  $('cDo').onclick = e => run(e.currentTarget, async () => {
+  on('cDo', e => run(e.currentTarget, async () => {
     const wid = $('cWorld').value;
     if (!wid) throw new Error('Önce Dünyalarım\'dan bir dünya kur');
     const r = await loadR();
@@ -121,9 +133,9 @@ export function initMenu(cb) {
       playerName: pname(),
       enter: true
     }));
-  });
-  $('jDo').onclick = e => run(e.currentTarget, async () => {
+  }));
+  on('jDo', e => run(e.currentTarget, async () => {
     const r = await loadR();
     enter(await r.joinRoom($('jCode').value, pname()));
-  });
+  }));
 }
