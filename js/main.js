@@ -79,6 +79,7 @@ import './game/migrate2.js';
 
 // Paket 22: Mini harita ve pusula modülü
 import './ui/minimap.js';
+import './game/breeding.js';
 
 const $ = id => document.getElementById(id);
 
