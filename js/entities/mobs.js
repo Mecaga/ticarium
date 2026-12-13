@@ -306,4 +306,62 @@ function sim(m, dt) {
   m.speed = m.moving ? (m.panic > 0 ? 2.6 : 1.1) : 0;
   const vx = (m.moving ? -Math.sin(m.dir) * m.speed : 0) + m.kx;
   const vz = (m.moving ? -Math.cos(m.dir) * m.speed : 0) + m.kz;
-  if (Math.abs(vx) + Math.abs(vz
+  if (Math.abs(vx) + Math.abs(vz) > 0.01) {
+    const nx = m.x + vx * dt, nz = m.z + vz * dt;
+    const fx = Math.floor(nx), fz = Math.floor(nz), fy = Math.floor(m.y + 0.1);
+    const wet = !inW && !inL && (get(fx, fy, fz) === WATER || get(fx, fy - 1, fz) === WATER || get(fx, fy, fz) === LAVA || get(fx, fy - 1, fz) === LAVA);
+    if (!isLoaded(fx, fz)) { m.dir += Math.PI; m.kx = m.kz = 0; }
+    else if (wet) { m.dir += Math.PI / 2 + Math.random(); m.timer = 1; m.kx = m.kz = 0; }
+    else if (!solid(fx, fy, fz) && !solid(fx, fy + 1, fz)) { m.x = nx; m.z = nz; }
+    else if (m.grounded && !solid(fx, fy + 1, fz) && !solid(fx, fy + 2, fz)) m.vy = 8;
+    else { m.dir = Math.random() * Math.PI * 2; m.kx = m.kz = 0; }
+    if (m.moving) m.yaw += angDiff(m.dir, m.yaw) * Math.min(1, dt * 4);
+  }
+  if (inW) m.vy = 1.6;
+  else if (inL) m.vy = 1.0;
+  else m.vy = Math.max(-30, m.vy - 22 * dt);
+  const ny = m.y + m.vy * dt;
+  if (m.vy <= 0 && solid(Math.floor(m.x), Math.floor(ny), Math.floor(m.z))) {
+    m.y = Math.floor(ny) + 1; m.vy = 0; m.grounded = true;
+  } else { m.y = ny; m.grounded = false; }
+  if (m.y < -140) {
+    const p = landSpot();
+    if (p) { m.x = p.x; m.y = p.y; m.z = p.z; m.vy = 0; }
+    else dropMob(m);
+  }
+}
+
+export function updateMobs(dt, simulate) {
+  if (!group) return;
+  if (simulate) {
+    respT += dt;
+    if (respT >= 20) { respT = 0; topUp(); }
+  }
+  for (const m of [...mobs.values()]) {
+    if (simulate) {
+      sim(m, dt);
+      if (!mobs.has(m.id)) continue;
+    } else {
+      const k = Math.min(1, dt * 8), ox = m.x, oz = m.z;
+      m.x += (m.tx - m.x) * k; m.y += (m.ty - m.y) * k; m.z += (m.tz - m.z) * k;
+      m.yaw += angDiff(m.tyaw, m.yaw) * k;
+      m.speed = Math.hypot(m.x - ox, m.z - oz) / Math.max(dt, 0.001);
+    }
+    m.mesh.visible = isLoaded(Math.floor(m.x), Math.floor(m.z));
+    m.mesh.position.set(m.x, m.y, m.z);
+    m.mesh.rotation.y = m.yaw;
+    m.mesh.scale.setScalar(m.scale || 1);
+    m.phase += dt * m.speed * 5;
+    const sw = Math.min(1, m.speed / 1.0) * 0.6;
+    m.legs.forEach((l, i) => { l.rotation.x = Math.sin(m.phase + (i === 0 || i === 3 ? 0 : Math.PI)) * sw; });
+  }
+  if (simulate && mhooks.send && mobs.size) {
+    sendT += dt;
+    if (sendT >= 0.25) {
+      sendT = 0;
+      const o = {};
+      mobs.forEach((m, id) => { o[id] = { x: r2(m.x), y: r2(m.y), z: r2(m.z), yaw: r2(m.yaw), f: m.f, c: m.col }; });
+      mhooks.send(o);
+    }
+  }
+}
