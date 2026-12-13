@@ -54,6 +54,7 @@ import { throwBottle } from './xpbottle.js';
 import { throwSnowball } from './snowball.js';
 import { useMap } from './navitems.js';
 import { gameClock } from '../world/sky.js';
+import { feedAnimal } from './breeding.js';
 
 // Açlık puanları: et, elma, ekmek, pişmiş et, patates, havuç, domates, biber, soğan, çiğköfte vb.
 const FOOD = {
@@ -503,6 +504,7 @@ export function placeBlock() {
   if (tl && tl[0] === 'hoe') return useHoe();
   if (isTool(t)) return toast('Bu bir alet: bloğa basılı tutup kır, kılıçla vur');
   if (isArmor(t)) return toast('Zırhı çantadan giy: eşyaya dokun → 🛡 Giy');
+  if (feedAnimal(t)) return;
   if (t === SEEDS) {
     if (!plantCrop(t)) toast(eco.inv[t] < 1 ? 'Tohum yok.' : 'Tohum işlenmiş toprağa ekilir. Önce çapayla toprağı işle.');
     return;
@@ -510,6 +512,7 @@ export function placeBlock() {
   if (t >= DYE_MIN && t <= DYE_MAX) return useDye(t);
   if (CROPS[t] && plantCrop(t)) return;
   if (NOPLACE.has(t)) return toast('Bu eşya yerleştirilemez');
+  if (feedAnimal(t)) return;
   if (FOOD[t]) {
     if (eco.inv[t] < 1) return toast(TYPES[t].name + ' yok.');
     if (food.cur >= food.max) return toast('Karnın tok');
