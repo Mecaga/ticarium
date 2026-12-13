@@ -1,6 +1,7 @@
-import { setWorldLight } from './world.js';
+// DOSYA: js/world/sky.js
+import { setWorldLight, cfg } from './world.js';
 
-const CYCLE = 480, FOG_NEAR = 36, FOG_FAR = 72;   // sis, yüklü chunk sınırında tam kapanır
+const CYCLE = 480;
 const sm = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 const DAY = new THREE.Color(0x87ceeb), NIGHT = new THREE.Color(0x060a1e);
 const DUSK = new THREE.Color(0xff8a50), DEEP = new THREE.Color(0x0f3b7a);
@@ -99,8 +100,10 @@ export function updateSky(dt, camera, uw) {
   if (uw) tmp.copy(DEEP).multiplyScalar(0.3 + 0.7 * k);
   scene.background.copy(tmp);
   scene.fog.color.copy(tmp);
-  scene.fog.near = uw ? 0.5 : FOG_NEAR;
-  scene.fog.far = uw ? 24 : FOG_FAR;
+  const fogFar = Math.max(48, (cfg.n || 32) * 1.4);
+  const fogNear = fogFar * 0.55;
+  scene.fog.near = uw ? 0.5 : fogNear;
+  scene.fog.far = uw ? 24 : fogFar;
 
   setWorldLight((0.3 + 0.7 * k) * (uw ? 0.9 : 1));
   if (ambient) ambient.intensity = 0.25 + 0.5 * k;
