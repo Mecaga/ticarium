@@ -243,4 +243,48 @@ function loop(now) {
   }
   setLoading(!!room && !firstReady);
 
-  const frozen = isMarketOpen() || isMenuOpen() || isBagOpen() || panelOpen() || isChatOpen
+  const frozen = isMarketOpen() || isMenuOpen() || isBagOpen() || panelOpen() || isChatOpen() || panelsOpen() || isDead() || (!!room && !ready);
+  updatePlayer(dt, frozen);
+  if (!frozen && P.y <= -135) {
+    const sx = Math.floor(P.x), sz = Math.floor(P.z), sy = surfaceY(sx, sz);
+    if (sy >= 0) { P.y = sy + 1.05; P.vy = 0; P.fallY = P.y; P.kx = P.kz = 0; }
+    else toSpawn();
+  }
+  if (room) {
+    const moved = Math.hypot(P.x - lx, P.z - lz) / Math.max(dt, 0.001) > 0.5;
+    tickHealth(dt, canRegen());
+    tickHunger(dt, moved, !isDead());
+    tickVitals(dt, !isDead());
+    updateMobs(dt, !!room.sim);
+    updateGravity(dt);
+    updateFluids(dt);
+    updatePaints(dt);
+    updateFurnace(dt);
+    if (P.inWater && !wasWater) sfx.splash();
+    const c = 'X ' + Math.floor(P.x) + '  Y ' + Math.floor(P.y) + '  Z ' + Math.floor(P.z) + '  ' + gameClock() + '  ' + fps + ' FPS';
+    if (c !== lastCoord) { $('coord').textContent = c; lastCoord = c; }
+  }
+  wasWater = P.inWater; lx = P.x; lz = P.z;
+  if (G.online) G.online.updateOthers(dt);
+  updateItems(dt, !frozen);
+  rebuild(1);
+  const eyeY = P.y + (P.riding && P.seatH ? P.seatH : (P.sneak ? 1.3 : 1.6));
+  const pc = placeCam([P.x, eyeY, P.z], P.yaw, P.pitch);
+  camera.position.set(pc[0], pc[1], pc[2]);
+  camera.rotation.set(pc[4], pc[3], 0);
+  const uw = isWater(Math.floor(camera.position.x), Math.floor(camera.position.y), Math.floor(camera.position.z));
+  updateSky(dt, camera, uw);
+  const keepP = camera.position.clone(), keepR = camera.rotation.clone();
+  camera.position.set(P.x, eyeY, P.z); camera.rotation.set(P.pitch, P.yaw, 0);
+  updateTarget(camera);
+  camera.position.copy(keepP); camera.rotation.copy(keepR);
+  updateMining(dt, !frozen && !!room && !P.ghost);
+  renderer.render(scene, camera);
+}
+requestAnimationFrame(loop);
+
+document.addEventListener('touchmove', e => {
+  if (!e.target.closest('#menu,#bagBox,#chBox,#furnBox,#panel,#setBox,#plBox,#cpSheet,#anB,#chatHist,#drawBox')) e.preventDefault();
+}, { passive: false });
+
+window.P = P; window.eco = eco; window.G = G;
