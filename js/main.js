@@ -1,6 +1,6 @@
 // DOSYA: js/main.js
 import { eco, startPriceTicker } from './game/economy.js';
-import { generate, initRender, rebuild, updateTarget, isWater, updateChunks, chunksReady, get, target, surfaceY, view } from './world/world.js';
+import { generate, initRender, rebuild, updateTarget, isWater, updateChunks, chunksReady, get, target, surfaceY, view, cfg } from './world/world.js';
 import { P, updatePlayer, jump } from './entities/player.js';
 import { initInput } from './ui/input.js';
 import { drawHud, drawMarket, toggleMarket, isMarketOpen, hooks, MARKET_ON } from './ui/ui.js';
@@ -236,10 +236,10 @@ function loop(now) {
   if (room !== lastRoom) { lastRoom = room; firstReady = false; }   // yeni dünya/oda: sıfırla
   let ready = true;
   if (room) {
-    const dn = P.ghost ? 25 : 10;
-    view.y0 = Math.floor(P.y - dn);
-    view.y1 = Math.floor(P.y + 15 + 1.7);
-    updateChunks(P.x, P.z, 3, P.yaw);
+    const half = Math.max(12, Math.floor((cfg.n || 32) / 2));
+    view.y0 = Math.floor(P.y - half);
+    view.y1 = Math.floor(P.y + half + 1.7);
+    updateChunks(P.x, P.z, Math.max(1, cfg.rd || 3), P.yaw);
     if (!firstReady) firstReady = chunksReady(P.x, P.z);
     ready = firstReady;
   }
