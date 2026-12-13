@@ -19,8 +19,9 @@ export const N = {
   REDSTONE_BLOK: 55, KOMUR_BLOK: 56, SPRUCE_ODUN: 57, SPRUCE_TAHTA: 58, SPRUCE_YAPRAK: 59,
   TAHTA: 60, CALISMA_MASASI: 62,
 
-  // ---- Blok: kil, ocak ve biyom (72-83) ----
+  // ---- Blok: kil, ocak ve biyom (72-87) ----
   KIL_BLOK: 72, OCAK: 80, KAKTUS: 81, BUZ: 82, CAMUR: 83, MESALE: 126,
+  PISTON: 84, YAPISKAN_PISTON: 85, PISTON_KAFA: 86, GOZLEMCI: 87,
 
   // ---- Blok: çit, tabela, tuzak kapı, köşeli merdiven (117-139) ----
   CIT_MESE: 117, CIT_HUS: 118, CIT_SPRUCE: 119,
