@@ -3,7 +3,7 @@ import { N } from '../world/idtable.js';
 import { solid, atlas, TYPES, isLoaded } from '../world/world.js';
 import { isFlat, FACE_TILES, iconCanvas, hasIcon } from '../world/textures.js';
 import { TOOL_MAP } from '../world/textures/map.js';
-import { PNG_NAME, BLOCK_FACES, faceTexture, onBlockLoad } from '../world/textures/blockmap.js';
+import { PNG_NAME, BLOCK_FACES, ICON_ITEM, faceTexture, onBlockLoad } from '../world/textures/blockmap.js';
 import { eco } from '../game/economy.js';
 import { P } from './player.js';
 import { drawHud, toast } from '../ui/ui.js';
@@ -14,13 +14,17 @@ import { isGear, MAXDUR, takeInstance } from '../game/gear.js';
 export const hooks = { push: null, take: null, expire: null, myId: '' };
 
 // Düz PNG eşyalar: eşya numarası -> js/world/textures/ altındaki yol (uzantısız).
-// Alet tabloları (TOOL_MAP) otomatik eklenir. Yeni düz eşyanın PNG'sini buraya yaz.
+// Alet tabloları (TOOL_MAP) ve ICON_ITEM otomatik eklenir. Yeni düz eşyanın PNG'sini buraya yaz.
 const ITEM_PNG = {
   [N.KOMUR]: 'blocks/coal/icon',
   [N.DEMIR_KULCE]: 'blocks/iron_ingot/icon',
   [N.ALTIN_KULCE]: 'blocks/gold_ingot/icon',
   [N.ELMAS]: 'blocks/diamond/icon',
 };
+for (const k in ICON_ITEM) {
+  if (!ITEM_PNG[k]) ITEM_PNG[k] = 'blocks/' + ICON_ITEM[k] + '/icon';
+}
+
 const pngPath = t => {
   if (ITEM_PNG[t]) return 'js/world/textures/' + ITEM_PNG[t] + '.png';
   if (TOOL_MAP[t]) return 'js/world/textures/' + TOOL_MAP[t][0] + '/' + TOOL_MAP[t][1] + '.png';
