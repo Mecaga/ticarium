@@ -30,7 +30,13 @@ export const PNG_NAME = {
   [N.SPRUCE_YAPRAK]: 'spruce_leaves', [N.SPRUCE_BASAMAK]: 'spruce_slab',
   [N.CIT_MESE]: 'fence_oak', [N.CIT_HUS]: 'fence_birch', [N.CIT_SPRUCE]: 'fence_spruce',
   [N.KOSELI_MESE]: 'stairs_oak', [N.KOSELI_HUS]: 'stairs_birch', [N.KOSELI_SPRUCE]: 'stairs_spruce', [N.KOSELI_TAS]: 'stairs_stone',
-  [N.TIRMANMA_MERDIVEN]: 'ladder'
+  [N.TIRMANMA_MERDIVEN]: 'ladder',
+  // Redstone ve ek bloklar
+  [N.PISTON]: 'piston', [N.YAPISKAN_PISTON]: 'sticky_piston', [N.PISTON_KAFA]: 'piston_head',
+  [N.GOZLEMCI]: 'observer', [N.FIRLATICI]: 'dispenser', [N.BIRAKICI]: 'dropper',
+  [N.SALTER]: 'lever', [N.YENILEYICI]: 'repeater',
+  [N.TNT]: 'tnt', [N.HUNI]: 'hopper', [N.TABELA]: 'sign', [N.MESALE]: 'torch',
+  [N.KAKTUS]: 'cactus', [N.BUZ]: 'ice', [N.CAMUR]: 'mud', [N.KIL_BLOK]: 'clay_block', [N.CALISMA_MASASI]: 'crafting_table'
 };
 
 // Blok adı -> dosyası olabilecek yüzler (ön yükleme için)
@@ -51,7 +57,25 @@ export const BLOCK_FACES = {
   wool_white: ['side'], wool_orange: ['side'], wool_magenta: ['side'], wool_light_blue: ['side'],
   wool_yellow: ['side'], wool_lime: ['side'], wool_pink: ['side'], wool_gray: ['side'],
   wool_light_gray: ['side'], wool_cyan: ['side'], wool_purple: ['side'], wool_blue: ['side'],
-  wool_brown: ['side'], wool_green: ['side'], wool_red: ['side'], wool_black: ['side']
+  wool_brown: ['side'], wool_green: ['side'], wool_red: ['side'], wool_black: ['side'],
+  // Redstone ve ek blok yüzleri
+  piston: ['top', 'bottom', 'side', 'front'],
+  sticky_piston: ['top', 'bottom', 'side', 'front'],
+  piston_head: ['side'],
+  observer: ['top', 'bottom', 'side', 'front'],
+  dispenser: ['top', 'bottom', 'side', 'front'],
+  dropper: ['top', 'bottom', 'side', 'front'],
+  lever: ['side'],
+  repeater: ['top', 'side'],
+  tnt: ['top', 'bottom', 'side'],
+  hopper: ['top', 'side'],
+  sign: ['side'],
+  torch: ['side'],
+  cactus: ['top', 'side'],
+  ice: ['side'],
+  mud: ['side'],
+  clay_block: ['side'],
+  crafting_table: ['top', 'bottom', 'side', 'front']
 };
 
 function load(key, path) {
@@ -113,7 +137,11 @@ export function preloadBlocks() {
 
 // Blok olmayan eşyaların 2.5D ikon klasörleri: eşya numarası -> klasör adı
 export const ICON_ITEM = {
-  [N.KOMUR]: 'coal', [N.DEMIR_KULCE]: 'iron_ingot', [N.ALTIN_KULCE]: 'gold_ingot', [N.ELMAS]: 'diamond'
+  [N.KOMUR]: 'coal', [N.DEMIR_KULCE]: 'iron_ingot', [N.ALTIN_KULCE]: 'gold_ingot', [N.ELMAS]: 'diamond',
+  [N.CUBUK]: 'stick', [N.IP]: 'string', [N.DERI]: 'leather', [N.KEMIK]: 'bone', [N.KEMIK_TOZU]: 'bone_meal',
+  [N.KAGIT]: 'paper', [N.SAAT]: 'clock', [N.PUSULA]: 'compass', [N.HARITA]: 'map', [N.KALKAN]: 'shield',
+  [N.XP_SISESI]: 'xp_bottle', [N.KAYIK]: 'boat', [N.VAGON]: 'minecart', [N.OLTA]: 'fishing_rod',
+  [N.YAY]: 'bow', [N.OK]: 'arrow', [N.MAKAS]: 'shears', [N.KOVA]: 'bucket', [N.CAKMAK_TASI]: 'flint', [N.KAR_TOPU]: 'snowball'
 };
 
 // Tanı: hangi PNG yüklü, hangisi eksik, hangisi hâlâ yükleniyor
