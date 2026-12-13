@@ -156,11 +156,13 @@ js/world/textures/blocks/piston/top.png
 js/world/textures/blocks/piston/bottom.png
 js/world/textures/blocks/piston/side.png
 js/world/textures/blocks/piston/front.png
+js/world/textures/blocks/piston/button.png
 js/world/textures/blocks/sticky_piston/icon.png
 js/world/textures/blocks/sticky_piston/top.png
 js/world/textures/blocks/sticky_piston/bottom.png
 js/world/textures/blocks/sticky_piston/side.png
 js/world/textures/blocks/sticky_piston/front.png
+js/world/textures/blocks/sticky_piston/button.png
 js/world/textures/blocks/piston_head/icon.png
 js/world/textures/blocks/piston_head/side.png
 js/world/textures/blocks/observer/icon.png
@@ -168,16 +170,19 @@ js/world/textures/blocks/observer/top.png
 js/world/textures/blocks/observer/bottom.png
 js/world/textures/blocks/observer/side.png
 js/world/textures/blocks/observer/front.png
+js/world/textures/blocks/observer/button.png
 js/world/textures/blocks/dispenser/icon.png
 js/world/textures/blocks/dispenser/top.png
 js/world/textures/blocks/dispenser/bottom.png
 js/world/textures/blocks/dispenser/side.png
 js/world/textures/blocks/dispenser/front.png
+js/world/textures/blocks/dispenser/button.png
 js/world/textures/blocks/dropper/icon.png
 js/world/textures/blocks/dropper/top.png
 js/world/textures/blocks/dropper/bottom.png
 js/world/textures/blocks/dropper/side.png
 js/world/textures/blocks/dropper/front.png
+js/world/textures/blocks/dropper/button.png
 
 Yeni Eklenen Bloklar | Biyom, çit, kapı, merdiven, redstone, yapı ve özel bloklar
 js/world/textures/blocks/cactus/icon.png
@@ -362,7 +367,8 @@ let activeItemsOnly = false;
 let currentPage = 0;
 let listPage = 0;
 let selectedBagItem = null;
-let selectedFaceSlot = 'side1';
+let selectedFace = 'side';
+const customUploadedImgs = new Map();
 const previouslyAddedPaths = new Set();
 
 const TR_NAMES = {
@@ -419,12 +425,8 @@ const TR_NAMES = {
 };
 
 const MAT_COLORS = {
-  wood: '#c88a4b',
-  stone: '#9aa5b1',
-  iron: '#e6edf3',
-  diamond: '#58e6ff',
-  gold: '#ffd147',
-  leather: '#b56936'
+  wood: '#c88a4b', stone: '#9aa5b1', iron: '#e6edf3',
+  diamond: '#58e6ff', gold: '#ffd147', leather: '#b56936'
 };
 
 const SPECIFIC_COLORS = {
@@ -572,6 +574,7 @@ function describeFile(cleanPath, folderName, fileName) {
   else if (fileName === 'top.png') role = '3D Üst Yüzey';
   else if (fileName === 'bottom.png') role = '3D Alt Yüzey';
   else if (fileName === 'front.png') role = '3D Ön Yüzey';
+  else if (fileName === 'button.png') role = 'Buton / Şalter Yüzeyi';
   return { title: `${trObj} — ${fileName}`, role };
 }
 
@@ -672,34 +675,67 @@ function populateFaceBlockSelect() {
   }
 }
 
+function getSelectedFaceTarget() {
+  const folder = ($('faceBlockSelect') && $('faceBlockSelect').value) || 'piston';
+  const fileName = `${selectedFace}.png`;
+  const path = `js/world/textures/blocks/${folder}/${fileName}`;
+  const customImg = customUploadedImgs.get(path) || null;
+  const matched = entries.find(e => e.path === path);
+  const activeImg = customImg || (matched && matched.exists ? matched.imgEl : null);
+  const exists = Boolean(activeImg);
+  return { folder, face: selectedFace, fileName, path, activeImg, exists, isCustom: Boolean(customImg) };
+}
+
 function renderFaceQuickResult() {
-  const sel = $('faceBlockSelect');
   const strip = $('faceResultStrip');
-  if (!sel || !strip) return;
+  if (!strip) return;
+  const info = getSelectedFaceTarget();
 
-  const folder = sel.value || 'piston';
-  const targetFile = selectedFaceSlot === 'button'
-    ? 'button.png'
-    : (selectedFaceSlot === 'front' ? 'front.png' : 'side.png');
+  const thumbHtml = info.exists && info.activeImg
+    ? `<img src="${info.activeImg.src}" alt="${info.folder} ${info.fileName}" />`
+    : `<span>✕</span>`;
 
-  const candidatePath = `js/world/textures/blocks/${folder}/${targetFile}`;
-  const matched = entries.find(e => e.path === candidatePath);
-  const exists = Boolean(matched && matched.exists);
-
-  const thumbHtml = exists && matched.imgEl
-    ? `<img src="${matched.imgEl.src}" alt="${folder} ${targetFile}" />`
-    : `<span>${exists ? '✓' : '✕'}</span>`;
+  const statusText = info.isCustom
+    ? 'EKLİ (Özel Yüklendi)'
+    : (info.exists ? 'EKLİ (Dosya Var)' : 'EKSİK (Dosya Yok)');
 
   strip.innerHTML = `
-    <div class="face-result-preview">
-      <div class="face-result-thumb">${thumbHtml}</div>
-      <div class="face-result-meta">
-        <div><b>${TR_NAMES[folder] || folder}</b> — Seçilen: <b>${selectedFaceSlot}</b> → <code>${targetFile}</code></div>
-        <div class="face-result-path">${candidatePath}</div>
+    <div class="drawer-preview">
+      <div class="drawer-thumb">${thumbHtml}</div>
+      <div class="drawer-meta">
+        <div><b>${TR_NAMES[info.folder] || info.folder}</b> • <b>${info.face}</b> → <code>${info.fileName}</code></div>
+        <div class="drawer-path">${info.path}</div>
       </div>
     </div>
-    <span class="badge ${exists ? 'ok' : 'miss'}">${exists ? 'EKLİ (Görünür)' : 'EKSİK (Dosya Yok)'}</span>
+    <span class="badge ${info.exists ? 'ok' : 'miss'}">${statusText}</span>
   `;
+}
+
+function buildBlock3dData(folder) {
+  const faces = {};
+  for (const e of entries) {
+    if (e.path.includes('/textures/blocks/') && e.folderName === folder) {
+      if (['side.png', 'top.png', 'bottom.png', 'front.png', 'button.png'].includes(e.fileName)) {
+        const custom = customUploadedImgs.get(e.path);
+        if (custom) faces[e.fileName] = custom;
+        else if (e.exists && e.imgEl) faces[e.fileName] = e.imgEl;
+      }
+    }
+  }
+  const sideCustom = customUploadedImgs.get(`js/world/textures/blocks/${folder}/side.png`);
+  const topCustom = customUploadedImgs.get(`js/world/textures/blocks/${folder}/top.png`);
+  const frontCustom = customUploadedImgs.get(`js/world/textures/blocks/${folder}/front.png`);
+  const btnCustom = customUploadedImgs.get(`js/world/textures/blocks/${folder}/button.png`);
+  if (sideCustom) faces['side.png'] = sideCustom;
+  if (topCustom) faces['top.png'] = topCustom;
+  if (frontCustom) faces['front.png'] = frontCustom;
+  if (btnCustom) faces['button.png'] = btnCustom;
+
+  return {
+    folder,
+    name: TR_NAMES[folder] || folder,
+    faces
+  };
 }
 
 function updateDoneCounterButton() {
@@ -886,10 +922,18 @@ $('modalDone').addEventListener('click', e => {
   if (e.target.id === 'modalDone') $('modalDone').classList.remove('open');
 });
 
+/* Köşe Butonu ve Doku / 3D Panel Olayları */
+$('cornerFaceBtn').addEventListener('click', () => {
+  $('cornerFaceDrawer').classList.toggle('open');
+  renderFaceQuickResult();
+});
+$('closeCornerDrawer').addEventListener('click', () => {
+  $('cornerFaceDrawer').classList.remove('open');
+});
 $('facePills').addEventListener('click', e => {
   const pill = e.target.closest('.face-pill');
   if (!pill) return;
-  selectedFaceSlot = pill.dataset.slot || 'side1';
+  selectedFace = pill.dataset.face || 'side';
   $('facePills').querySelectorAll('.face-pill').forEach(btn => {
     btn.classList.toggle('active', btn === pill);
   });
@@ -897,8 +941,45 @@ $('facePills').addEventListener('click', e => {
 });
 $('faceBlockSelect').addEventListener('change', renderFaceQuickResult);
 
+$('customTexFile').addEventListener('change', e => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  const info = getSelectedFaceTarget();
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const img = new Image();
+    img.onload = () => {
+      customUploadedImgs.set(info.path, img);
+      const matched = entries.find(item => item.path === info.path);
+      if (matched) {
+        matched.exists = true;
+        matched.imgEl = img;
+      }
+      updateDoneCounterButton();
+      render();
+      renderEnvBag();
+      if (tex3dOpen) render3dBlockTextures();
+      renderFaceQuickResult();
+    };
+    img.src = String(ev.target && ev.target.result || '');
+  };
+  reader.readAsDataURL(file);
+  e.target.value = '';
+});
+
+$('showSelected3dBtn').addEventListener('click', () => {
+  const info = getSelectedFaceTarget();
+  const blockObj = buildBlock3dData(info.folder);
+  openBigModal(blockObj);
+});
+
 function checkPath(path) {
   return new Promise(resolve => {
+    if (customUploadedImgs.has(path)) {
+      const cImg = customUploadedImgs.get(path);
+      resolve({ ok: true, img: cImg });
+      return;
+    }
     const img = new Image();
     img.onload = () => resolve({ ok: img.naturalWidth > 0, img });
     img.onerror = () => resolve({ ok: false, img: null });
@@ -912,9 +993,9 @@ function drawIsoCubeOnCanvas(canvas, faces) {
   ctx.clearRect(0, 0, w, h);
   ctx.imageSmoothingEnabled = false;
 
-  const sideImg = faces['side.png'] || faces['front.png'] || faces['top.png'] || faces['bottom.png'];
+  const sideImg = faces['side.png'] || faces['front.png'] || faces['top.png'] || faces['bottom.png'] || faces['button.png'];
   const topImg = faces['top.png'] || sideImg;
-  const frontImg = faces['front.png'] || sideImg;
+  const frontImg = faces['front.png'] || faces['button.png'] || sideImg;
 
   const cx = w * 0.5, cy = h * 0.54;
   const size = Math.min(w, h) * 0.28;
@@ -989,10 +1070,10 @@ function makeFaceMat(imgEl) {
 }
 
 function buildCubeMaterials(faces) {
-  const sideImg = faces['side.png'] || faces['front.png'] || faces['top.png'] || faces['bottom.png'];
+  const sideImg = faces['side.png'] || faces['front.png'] || faces['top.png'] || faces['bottom.png'] || faces['button.png'];
   const topImg = faces['top.png'] || sideImg;
   const botImg = faces['bottom.png'] || sideImg;
-  const frontImg = faces['front.png'] || sideImg;
+  const frontImg = faces['front.png'] || faces['button.png'] || sideImg;
   return [
     makeFaceMat(sideImg), makeFaceMat(sideImg),
     makeFaceMat(topImg), makeFaceMat(botImg),
@@ -1004,14 +1085,15 @@ let bigRenderer = null, bigScene = null, bigCamera = null, bigCube = null, bigAn
 let rotX = 0.25, rotY = -0.55, dragging = false, lastX = 0, lastY = 0;
 
 function openBigModal(blockObj) {
-  $('modalTitle').textContent = blockObj.name;
-  $('modalFaces').textContent = `Yüzeyler: ${Object.keys(blockObj.faces).join(', ')} • Sürükleyerek döndür`;
+  $('modalTitle').textContent = `${blockObj.name} — 3D Görünüm`;
+  const faceKeys = Object.keys(blockObj.faces);
+  $('modalFaces').textContent = `Yüzeyler: ${faceKeys.length ? faceKeys.join(', ') : 'varsayılan'} • Sürükleyerek döndür`;
   $('modal3d').classList.add('open');
 
   const canvas = $('bigCanvas3d');
   if (!bigRenderer) {
     bigRenderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false, preserveDrawingBuffer: true });
-    bigRenderer.setSize(240, 240, false);
+    bigRenderer.setSize(220, 220, false);
     bigScene = new THREE.Scene();
     bigCamera = new THREE.PerspectiveCamera(42, 1, 0.1, 20);
     bigCamera.position.set(0, 0, 2.7);
@@ -1061,7 +1143,7 @@ function render3dBlockTextures() {
   const blockMap = new Map();
   for (const e of entries) {
     if (!e.exists || !e.path.includes('/textures/blocks/')) continue;
-    if (!['side.png', 'top.png', 'bottom.png', 'front.png'].includes(e.fileName)) continue;
+    if (!['side.png', 'top.png', 'bottom.png', 'front.png', 'button.png'].includes(e.fileName)) continue;
     if (!blockMap.has(e.folderName)) {
       blockMap.set(e.folderName, { folder: e.folderName, name: TR_NAMES[e.folderName] || e.folderName, faces: {} });
     }
