@@ -771,10 +771,15 @@ export function updateTarget(camera) {
   if (target) hl.position.set(target[0] + 0.5, target[1] + 0.5, target[2] + 0.5);
 }
 
-// --- Sandık ve ocak ön yüzü (bakış yönü) ---
+// --- Ön yüz yönlendirmesi (bakış yönü) ---
 let facX = 0, facZ = 1;   // oyuncuya dönük yatay yön (updateTarget her karede günceller)
 const FRONT = [[2, -1], [0, 1], [2, 1], [0, -1]];   // 0 kuzey (-z), 1 doğu (+x), 2 güney (+z), 3 batı (-x)
-const isFront = (t, f, a, s) => (t === N.SANDIK || t === N.OCAK) && a === FRONT[f & 3][0] && s === FRONT[f & 3][1];
+const FRONTS = new Set([N.SANDIK, N.OCAK, N.PISTON, N.YAPISKAN_PISTON, N.GOZLEMCI, N.FIRLATICI, N.BIRAKICI]);
+const isFront = (t, f, a, s) => {
+  if (!FRONTS.has(t)) return false;
+  const g = (t === N.SANDIK || t === N.OCAK) ? (f & 3) : ((f + 2) & 3);
+  return a === FRONT[g][0] && s === FRONT[g][1];
+};
 
 // Sandık ve ocak koyulurken ön yüzü oyuncuya çevirir. Diğer numaralar olduğu gibi döner.
 export function placeVal(t) {
