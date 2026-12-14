@@ -6,10 +6,12 @@ import { uid, userName } from '../core/auth.js';
 import { G } from '../core/state.js';
 import { P, knock } from '../entities/player.js';
 import { hurt, isDead } from '../entities/health.js';
+import { dropItems } from '../entities/items.js';
 import * as MOB from '../entities/mobs.js';
 import * as GEAR from './gear.js';
 import * as SPD from './spider.js';
 import * as UND from './undead.js';
+import { fishList, hitFish } from './fish.js';
 import { eco } from './economy.js';
 import { isCreative } from './creative.js';
 import { toast } from '../ui/ui.js';
@@ -184,6 +186,16 @@ export function swing() {
     if (c.kind === 'p') { sendPvp(c.key, d); what = c.name + ' (PvP)'; }
     else if (owner()) { if (hitLocal(c, d)) what = c.name; else note = ' (köprü eksik)'; }
     else { sendMob(c.key, d); what = c.name; }
+  }
+  if (!what) {
+    for (const f of fishList()) {
+      const vx = f.x - ox, vy = f.y - oy, vz = f.z - oz, t = vx * dx + vy * dy + vz * dz;
+      if (t > 0.2 && t < REACH && Math.hypot(vx - dx * t, vy - dy * t, vz - dz * t) < 0.6) {
+        const it = hitFish(f, d); what = 'Balık';
+        if (it) dropItems([{ t: it, c: 1, x: f.x, y: f.y, z: f.z, vx: 0, vy: 2, vz: 0 }]);
+        break;
+      }
+    }
   }
   if (!what) {
     if (!c && !m) return toast('⚔️ Yakında hedef yok: canavar, oyuncu ya da hayvana yaklaş');
