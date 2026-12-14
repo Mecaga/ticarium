@@ -74,6 +74,26 @@ export const isCartBlock = isCart;
 const commit = (x, y, z, t) => { recordChange(x, y, z, t); if (G.online) G.online.sendBlock(x, y, z, t); };
 const put = (x, y, z, t) => { set(x, y, z, t); commit(x, y, z, t); };
 
+function slopeDir(x, y, z) {
+  for (let d = 0; d < 4; d++) if (isRail(get(x + DX[d], y + 1, z + DZ[d]))) return d;
+  return -1;
+}
+
+const SLOPE_BOX = (d) => {
+  const out = [];
+  for (let i = 0; i < 4; i++) {   // 4 basamaklı merdiven gibi ince levha
+    const a = i / 4, b = (i + 1) / 4, h = 0.1 + a * 0.9;
+    const bx = d === 1 ? [a, h - 0.1, 0, b, h, 1] : d === 3 ? [1 - b, h - 0.1, 0, 1 - a, h, 1] : d === 2 ? [0, h - 0.1, a, 1, h, b] : [0, h - 0.1, 1 - b, 1, h, 1 - a];
+    out.push([bx, [FACE_TILES[RAY][0], FACE_TILES[RAY][0], FACE_TILES[RAY][0]]]);
+  }
+  return out;
+};
+MBOX[RAY] = MBOX[RAY_X] = (x, y, z) => {
+  const d = slopeDir(x, y, z);
+  return d < 0 ? [[RAIL_BOX, FACE_TILES[SHAPE_VAR[shapeOf(x, y, z, get(x, y, z))]]]] : SLOPE_BOX(d);
+};
+SHAPE_VAR.forEach(id => { MBOX[id] = MBOX[RAY]; });
+
 // Komşu bitmaskesi: bit 0 kuzey, 1 doğu, 2 güney, 3 batı
 function mask(x, y, z) {
   let m = 0;
@@ -143,7 +163,13 @@ function seat() {
   } else {                                       // köşe: merkezden çıkış kenarına
     const k = 0.5 * (u - 0.5) * 2; px = cx + DX[b] * k; pz = cz + DZ[b] * k;
   }
-  P.x = px; P.z = pz; P.y = ride.y + CART_FLOOR; P.vy = 0; P.fallY = P.y; P.ground = true;
+  const sd = slopeDir(ride.x, ride.y, ride.z);
+  let lift = 0;
+  if (sd >= 0) {
+    const dirOut = (b === sd) ? 1 : (a === sd ? 0 : -1);
+    lift = dirOut === 1 ? u : dirOut === 0 ? 1 - u : 0;
+  }
+  P.x = px; P.z = pz; P.y = ride.y + CART_FLOOR + lift; P.vy = 0; P.fallY = P.y; P.ground = true;
 }
 
 // Hareket başlarken bakış yönüne en yakın çıkış (ileri +1, geri -1)
