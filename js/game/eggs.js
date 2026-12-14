@@ -1,7 +1,7 @@
 // DOSYA: js/game/eggs.js
 import { N } from '../world/idtable.js';
 import { prev, target, TYPES, CATS } from '../world/world.js';
-import { FACE_TILES, tileOf, addFlat } from '../world/textures.js';
+import { FACE_TILES, tileOf, addFlat, ICON_PX } from '../world/textures.js';
 import { eco } from './economy.js';
 import { RECIPES } from './recipes.js';
 import { toast, drawHud } from '../ui/ui.js';
@@ -10,6 +10,12 @@ import { spawnUndead } from './undead.js';
 import { spawnSpider } from './spider.js';
 import { isCreative } from './creative.js';
 import { G } from '../core/state.js';
+
+const egg = (c, d) => (x, y) => {
+  const dx = (x - 7.5) / 5, dy = (y - 8.5) / 6.5;
+  if (dx * dx + dy * dy > 1) return null;
+  return ((x * 7 + y * 3) % 11 < 3) ? d : c;
+};
 
 // [numara, tür, tarif malzemesi]
 const E = [
@@ -26,6 +32,8 @@ for (const [id, kind] of E) {
     const t = tileOf('seeds'); FACE_TILES[id] = [t, t, t];
     eco.inv[id] = 0; eco.raw[id] = 30; eco.trend[id] = 0;
     addFlat(id);
+    const c = COLS[kind] || 0xcccccc, rgb = [(c >> 16) & 255, (c >> 8) & 255, c & 255], dk = rgb.map(v => v * 0.55 | 0);
+    ICON_PX[id] = egg(rgb, dk);
     if (!CATS[4][1].includes(id)) CATS[4][1].push(id);
   }
 }
