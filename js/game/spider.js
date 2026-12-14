@@ -286,3 +286,7 @@ export function hitSpiderObj(s, dmg) {
   }
   return true;
 }
+
+export function spawnSpider(x, y, z) {
+  spiders.push(mk(x, y, z));
+}
