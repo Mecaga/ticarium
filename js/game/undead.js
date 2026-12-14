@@ -49,9 +49,9 @@ function build(kind) {
   // kafa
   const head = new THREE.Group(); head.position.set(0, 1.4, 0); g.add(head);
   box(0.46, 0.46, 0.46, skin, 0, 0.23, 0, head);
-  box(0.1, 0.07, 0.03, eyeM, -0.12, 0.28, -0.235, head); box(0.1, 0.07, 0.03, eyeM, 0.12, 0.28, -0.235, head);
-  box(0.16, 0.05, 0.03, dark, 0, 0.12, -0.235, head);
-  if (!z) box(0.2, 0.1, 0.03, skinD, 0, 0.05, -0.235, head);
+  box(0.1, 0.07, 0.03, eyeM, -0.12, 0.28, 0.235, head); box(0.1, 0.07, 0.03, eyeM, 0.12, 0.28, 0.235, head);
+  box(0.16, 0.05, 0.03, dark, 0, 0.12, 0.235, head);
+  if (!z) box(0.2, 0.1, 0.03, skinD, 0, 0.05, 0.235, head);
   // kollar (omuz ekseninden döner)
   const mkArm = sx => {
     const a = new THREE.Group(); a.position.set(sx * (z ? 0.37 : 0.31), 1.38, 0); g.add(a);
@@ -158,7 +158,7 @@ let last = performance.now();
     if (!calm && d < 24 && seesPlayer(m, 1.5)) {
       const keep = m.kind === 'iskelet' ? 7 : 0.9;
       if (d > keep) { m.x += dx / d * 2.2 * dt; m.z += dz / d * 2.2 * dt; }
-      m.g.rotation.y = Math.atan2(dx, dz);
+      m.g.rotation.y = Math.atan2(-dx, -dz);
       if (m.kind === 'zombi' && d < 1.3 && m.cd <= 0 && Math.abs(P.y - m.y) < 2) { m.cd = 1; hurt(2, { name: 'Zombi' }); }
       if (m.kind === 'iskelet' && d < 16 && m.cd <= 0 && aimClear(m.x, m.y, m.z, 1.4)) { m.cd = 2; shootAt(m); }
     }
