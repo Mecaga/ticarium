@@ -155,16 +155,21 @@ function chooseBase() {
 
 // Vagonu komşu hücreye geçirir. Geçemezse false (duvar, boşluk, başka vagon, yüklü değil).
 function step(side, over, forward) {
-  const nx = ride.x + DX[side], nz = ride.z + DZ[side], y = ride.y;
-  const nt = get(nx, y, nz);
+  let y = ride.y;
+  const nx = ride.x + DX[side], nz = ride.z + DZ[side];
+  let nt = get(nx, y, nz);
+  if (!isRail(nt)) {
+    if (isRail(get(nx, y + 1, nz))) { y++; nt = get(nx, y, nz); }
+    else if (isRail(get(nx, y - 1, nz))) { y--; nt = get(nx, y, nz); }
+  }
   if (!isRail(nt) || isCart(nt) || !isLoaded(nx, nz)) return false;
   const entry = (side + 2) & 3;
   const o = SHAPE_OPEN[shapeOf(nx, y, nz, nt)];
   if (o[0] !== entry && o[1] !== entry) return false;
   const other = o[0] === entry ? o[1] : o[0];
-  put(ride.x, y, ride.z, axisOf(get(ride.x, y, ride.z)) ? RAY_X : RAY);
+  put(ride.x, ride.y, ride.z, axisOf(get(ride.x, ride.y, ride.z)) ? RAY_X : RAY);
   put(nx, y, nz, axisOf(nt) ? CART_X : CART_Z);
-  ride.x = nx; ride.z = nz;
+  ride.x = nx; ride.z = nz; ride.y = y;
   if (forward) { ride.ea = entry; ride.eb = other; ride.u = over; }
   else { ride.eb = entry; ride.ea = other; ride.u = 1 - over; }
   return true;
