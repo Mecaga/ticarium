@@ -6,7 +6,8 @@ import { get, surfaceY, isLoaded, TYPES } from '../world/world.js';
 
 const SIZE = 140, N = 70, RANGE = 35;   // piksel, hücre sayısı, yarıçap (blok)
 const wrap = document.createElement('div');
-wrap.style.cssText = 'position:fixed;right:8px;top:8px;width:' + SIZE + 'px;z-index:8;pointer-events:none;display:none';
+wrap.id = 'mmWrap';
+wrap.style.cssText = 'position:fixed;left:8px;top:200px;width:' + SIZE + 'px;z-index:4;pointer-events:none;display:none';
 const cv = document.createElement('canvas');
 cv.width = cv.height = SIZE;
 cv.style.cssText = 'width:' + SIZE + 'px;height:' + SIZE + 'px;border-radius:8px;background:#0008;border:2px solid #fff8;image-rendering:pixelated';
@@ -59,9 +60,6 @@ function draw() {
   g.imageSmoothingEnabled = false;
   g.drawImage(tmp, 0, 0, SIZE, SIZE);
   const s = SIZE / (RANGE * 2), px = x => (x - P.x + RANGE) * s, pz = z => (z - P.z + RANGE) * s;
-  g.strokeStyle = '#ffe14a'; g.lineWidth = 2; g.beginPath();
-  trail.forEach(([x, z], i) => (i ? g.lineTo(px(x), pz(z)) : g.moveTo(px(x), pz(z))));
-  g.lineTo(px(P.x), pz(P.z)); g.stroke();
   const list = G.online && G.online.getPlayers ? G.online.getPlayers('') : [];
   g.fillStyle = '#5cf';
   for (const p of list) {
