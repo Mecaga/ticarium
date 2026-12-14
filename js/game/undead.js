@@ -91,16 +91,20 @@ function animUndead(g, dt, moving, aimDx, aimDz) {
   }
 }
 
+export function spawnUndead(kind, x, y, z) {
+  const g = build(kind);
+  g.position.set(x, y, z); grp.add(g);
+  mobs.push({ id: ++uSeq, g, kind, x, y, z, hp: kind === 'zombi' ? 10 : 8, cd: 0 });
+}
+
 function spawn() {
   const a = Math.random() * 6.28, d = 16 + Math.random() * 10;
   const x = Math.floor(P.x + Math.cos(a) * d), z = Math.floor(P.z + Math.sin(a) * d);
   if (!isLoaded(x, z)) return;
   const y = surfaceY(x, z);
   if (y < 0 || get(x, y, z) === WATER || get(x, y + 1, z) === WATER) return;   // suya doğmaz
-  const kind = Math.random() < 0.55 ? 'zombi' : 'iskelet', g = build(kind);
-  g.position.set(x + 0.5, y + 1, z + 0.5);
-  grp.add(g);
-  mobs.push({ id: ++uSeq, g, kind, x: x + 0.5, y: y + 1, z: z + 0.5, hp: kind === 'zombi' ? 10 : 8, cd: 0 });
+  const kind = Math.random() < 0.55 ? 'zombi' : 'iskelet';
+  spawnUndead(kind, x + 0.5, y + 1, z + 0.5);
 }
 
 const arrows = [];
