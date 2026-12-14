@@ -1,5 +1,6 @@
+// DOSYA: js/game/fish.js
 import { N } from '../world/idtable.js';
-import { get, isLoaded, WATER } from '../world/world.js';
+import { get, isLoaded, WATER, SEA } from '../world/world.js';
 import { P } from '../entities/player.js';
 import { G } from '../core/state.js';
 
@@ -18,6 +19,10 @@ const lure = { on: false, x: 0, z: 0 };
 let root = null, fishes = [];
 
 const cellWater = (x, y, z) => isLoaded(x, z) && get(x, y, z) === WATER;
+const lake = (x, y, z) => {
+  for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) if (get(x + dx, y, z + dz) !== WATER) return false;
+  return y <= SEA;
+};
 
 function randomKind() {
   let r = Math.random() * 100;
@@ -28,19 +33,19 @@ function randomKind() {
 function makeFish(k, x, y, z) {
   if (!geos.has(k.item)) {
     geos.set(k.item, {
-      body: new THREE.BoxGeometry(0.12, 0.1, k.len),
-      tail: new THREE.BoxGeometry(0.08, 0.14, 0.05)
+      body: new THREE.BoxGeometry(0.3, 0.28, k.len * 3),
+      tail: new THREE.BoxGeometry(0.2, 0.36, 0.12)
     });
     mats.set(k.item, new THREE.MeshLambertMaterial({ color: k.color }));
   }
   const gm = geos.get(k.item), m = mats.get(k.item);
   const g = new THREE.Group();
   const tail = new THREE.Mesh(gm.tail, m);
-  tail.position.z = -k.len / 2 - 0.025;
+  tail.position.z = -k.len * 1.5 - 0.06;
   g.add(new THREE.Mesh(gm.body, m), tail);
   g.position.set(x, y, z);
   root.add(g);
-  return { item: k.item, g, x, y, z, tx: x, tz: z, speed: 0.45, idle: 0 };
+  return { item: k.item, g, x, y, z, tx: x, tz: z, speed: 0.45, idle: 0, hp: 3 };
 }
 
 function spawnNear() {
@@ -50,7 +55,7 @@ function spawnNear() {
     if (!isLoaded(x, z)) continue;
     const top = Math.floor(P.y) + 2;
     for (let y = top; y >= top - 14; y--) {
-      if (get(x, y, z) === WATER) { fishes.push(makeFish(randomKind(), x + 0.5, y + 0.45, z + 0.5)); return; }
+      if (get(x, y, z) === WATER && lake(x, y, z)) { fishes.push(makeFish(randomKind(), x + 0.5, y + 0.45, z + 0.5)); return; }
     }
   }
 }
@@ -99,6 +104,13 @@ export function lureBite() {
     if (d < bd) { bd = d; best = f; }
   }
   return best ? best.item : 0;
+}
+
+export function fishList() { return fishes; }
+export function hitFish(f, d) {
+  f.hp = (f.hp || 3) - d;
+  if (f.hp <= 0) { root.remove(f.g); fishes = fishes.filter(q => q !== f); return f.item; }
+  return 0;
 }
 
 // Her saniye: balık sayısını tamamla, uzaklaşanları kaldır. Dünyada değilsen gizle.
