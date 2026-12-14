@@ -56,7 +56,7 @@ export function feedAnimal(t) {
 function spawnBaby(a, b) {
   const id = a.kind + Date.now().toString(36) + Math.floor(Math.random() * 99);
   const y = _create(id, (a.x + b.x) / 2, a.y, (a.z + b.z) / 2, 0, -1);
-  y.baby = true; y.scale = 0.5; y.grow = Date.now() + 300000;
+  y.baby = true; y.scale = 0.5; y.grow = Date.now() + 330000;
   a.love = b.love = 0; a.cool = b.cool = Date.now() + 60000;
   hearts(a);
 }
@@ -67,13 +67,20 @@ setInterval(() => {
   const now = Date.now(), list = [...MOBS.values()];
   for (const m of list) {
     if (m.baby && now > m.grow) { m.baby = false; m.scale = 1; }
-    if (m.baby) m.scale = 0.5 + 0.5 * (1 - (m.grow - now) / 300000);
+    if (m.baby) m.scale = 0.5 + 0.5 * (1 - (m.grow - now) / 330000);
   }
   for (const a of list) {
     if (!a.love || a.love < now || a.baby) continue;
     for (const b of list) {
       if (b === a || b.kind !== a.kind || !b.love || b.love < now || b.baby) continue;
-      if (Math.hypot(a.x - b.x, a.z - b.z) < 4) { setTimeout(() => { if (MOBS.has(a.id) && MOBS.has(b.id)) spawnBaby(a, b); }, 3000); a.love = b.love = 0; break; }
+      if (Math.hypot(a.x - b.x, a.z - b.z) < 4) {
+        a.dir = Math.atan2(-(b.x - a.x), -(b.z - a.z)); b.dir = Math.atan2(-(a.x - b.x), -(a.z - b.z));
+        a.yaw = a.dir; b.yaw = b.dir; a.moving = b.moving = false; a.timer = b.timer = 3;
+        a.x += (b.x - a.x) * 0.3; a.z += (b.z - a.z) * 0.3; b.x += (a.x - b.x) * 0.3; b.z += (a.z - b.z) * 0.3;
+        setTimeout(() => { if (MOBS.has(a.id) && MOBS.has(b.id)) spawnBaby(a, b); }, 3000);
+        a.love = b.love = 0;
+        break;
+      }
     }
   }
 }, 1000);
