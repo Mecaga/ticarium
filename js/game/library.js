@@ -39,6 +39,14 @@ const lc = s => String(s).toLocaleLowerCase('tr');
 const byName = (a, b) => nm(a).localeCompare(nm(b), 'tr');
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
+// Otomatik sınıflandırma yardımcıları (SET yerine ad/kategori tabanlı)
+const K = id => KEY_OF[id] || '';
+const has = (id, ...parts) => parts.some(p => K(id).includes(p));
+const YUMURTA = id => has(id, 'YUMURTASI') && id !== N.YUMURTA;
+const REDS = id => has(id, 'PISTON', 'GOZLEMCI', 'FIRLATICI', 'BIRAKICI', 'SALTER', 'YENILEYICI', 'REDSTONE', 'HUNI', 'TNT', 'RAY', 'VAGON', 'KAYIK');
+const NAVI = id => has(id, 'SAAT', 'PUSULA', 'HARITA', 'KAGIT', 'SEKER_KAMISI');
+const DOGA = id => has(id, 'KAKTUS', 'BUZ', 'CAMUR', 'MESALE', 'KAR_TOPU', 'XP_SISESI');
+
 // Eşyaya özel kullanım notları (anahtar: idtable adı)
 const NOTE = {
   ANSIKLOPEDI: "Elinde tut, 🧎 ile eğil ve Koy'a bas. Eğilmeden açılmaz.",
@@ -57,11 +65,29 @@ const NOTE = {
   TIRMANMA_MERDIVEN: 'Bir duvara bakarak koy. İleri tuşuyla tırmanırsın.',
   SALTER: 'Koy ile açılıp kapanır. Yakındaki kapıları da açar ya da kapatır.',
   HUNI: 'Üstündeki sandıktan eşya alır, altındaki sandığa aktarır.',
-  PISTON: 'Güç gelince önündeki blokları iter. Ön yüzünden güç almaz.',
-  GOZLEMCI: 'Önündeki blok değişince kısa güç verir.',
-  FIRLATICI: 'Güç gelince içindekini önüne atar.',
-  BIRAKICI: 'Güç gelince içindeki eşyayı önüne bırakır.',
-  HARITA: 'Bulunduğun bölgenin üstten görünümünü açar.'
+  PISTON: 'Güç gelince önündeki en fazla 5 bloğu iter. Ön yüzünden güç almaz.',
+  YAPISKAN_PISTON: 'Piston gibi iter, çekilirken öndeki bloğu geri çeker.',
+  GOZLEMCI: 'Önündeki blok değişince kısa süre güç verir.',
+  FIRLATICI: 'Güç gelince içindekini önüne atar. İçeriği panelden doldurulur.',
+  BIRAKICI: 'Güç gelince içindeki bir eşyayı önüne bırakır.',
+  REDSTONE_BLOK: 'Yalnız bitişik bloklara güç verir.',
+  MESALE: 'Çevresini aydınlatır, elde de yanar.',
+  KALKAN: 'İkinci ele koy, 🧎 ile eğilince gelen hasarı yarıya indirir.',
+  XP_SISESI: 'Fırlat: çarpınca XP verir. Tarif: cam + elmas.',
+  SAAT: 'Gün saatini gösterir.',
+  PUSULA: 'İğne doğma noktasını (yatak) gösterir.',
+  HARITA: 'Bulunduğun bölgenin üstten görünümünü açar.',
+  KAGIT: 'Şeker kamışından yapılır (3 kamış = 3 kağıt).',
+  KURT_YUMURTASI: 'Kurt çağırır. Kemikle evcilleşir.',
+  KEDI_YUMURTASI: 'Kedi çağırır. Çiğ balıkla evcilleşir.',
+  ZOMBI_YUMURTASI: 'Zombi çağırır.',
+  ISKELET_YUMURTASI: 'İskelet çağırır.',
+  ORUMCEK_YUMURTASI: 'Örümcek çağırır.',
+  KAKTUS: 'Çölde yetişir.',
+  BUZ: 'Üstünde yürürken hızlanırsın.',
+  CAMUR: 'Bataklık zemini.',
+  TABELA: 'Duvara konur, Koy ile yazı yazılır.',
+  TUVAL: 'Çizim yapılır. 2×2…5×5 birleşince büyük resim olur, 🔒 ile kilitlenir.'
 };
 
 // Dünya görünüm blokları ve yapı blokları listelenmez (yerine eşyaları listelenir)
@@ -97,15 +123,15 @@ const ALET_X = SET('OK', 'KOVA', 'SU_KOVASI', 'LAV_KOVASI', 'KALKAN');
 const YIYECEK_X = SET('KIRPI_BALIGI');
 
 const BOLUM = [
-  { key: 'yapi', tab: '🧱 Yapı', title: '🧱 Yapı ve Bloklar', has: id => YAPI.has(id),
+  { key: 'yapi', tab: '🧱 Yapı', title: '🧱 Yapı ve Bloklar', has: id => YAPI.has(id) || has(id, 'KOSELI', 'CIT_', 'TUZAK', 'TABELA', 'KAKTUS'),
     use: 'Çoğu koyularak yere konur. Kırılınca kendisi ya da bir eşya düşer.' },
   { key: 'sema', tab: '🏠 Şemalar', title: '🏠 Yapı Şemaları', has: id => SEMA.has(id),
     use: 'Yere konunca blok olur. Bloğa bakıp Koy ile malzeme verirsin, Kur ile dikilir.' },
-  { key: 'mek', tab: '⚙️ Mekanizma', title: '⚙️ Mekanizma ve Ulaşım', has: id => MEK.has(id),
+  { key: 'mek', tab: '⚙️ Mekanizma', title: '⚙️ Mekanizma ve Ulaşım', has: id => MEK.has(id) || REDS(id),
     use: 'Şalter, huni, ray, vagon, kayık, TNT ve merdiven gibi parçalar.' },
   { key: 'yiyecek', tab: '🍎 Yiyecek', title: '🍎 Yiyecek', has: id => eatVal(id) > 0 || YIYECEK_X.has(id),
     use: 'Elinde tutup Koy ile yersin. Sayılar açlık puanıdır.' },
-  { key: 'tarim', tab: '🌾 Tarım', title: '🌾 Tarım ve Doğa', has: id => TARIM.has(id),
+  { key: 'tarim', tab: '🌾 Tarım', title: '🌾 Tarım ve Doğa', has: id => TARIM.has(id) || YUMURTA(id),
     use: 'Tohumu tarlaya ekersin. Mob yumurtaları yere konunca hayvan çıkarır.' },
   { key: 'firin', tab: '🔥 Fırın', title: '🔥 Fırın ve Yakıt', has: id => FIRIN.has(id),
     use: 'Ocağa eşyayı ve yakıtı koyarsın. Her eşya 3 saniyede pişer.' },
@@ -115,8 +141,10 @@ const BOLUM = [
     use: 'Giyilen zırh hasarı azaltır. Koruma değeri büyüdükçe az hasar alırsın.' },
   { key: 'boya', tab: '🎨 Boya', title: '🎨 Boya ve Süs', has: id => BOYA.has(id),
     use: 'Boyalar, yünler, müzik kutusu ve diskler.' },
-  { key: 'malz', tab: '🧪 Malzeme', title: '🧪 Malzeme ve Ara Ürünler', has: id => MALZ.has(id),
+  { key: 'malz', tab: '🧪 Malzeme', title: '🧪 Malzeme ve Ara Ürünler', has: id => MALZ.has(id) || NAVI(id) || DOGA(id),
     use: 'Tariflerde kullanılan ara malzemeler ve ansiklopedinin kendisi.' },
+  { key: 'yarat', tab: '🐾 Yaratık', title: '🐾 Yaratıklar', has: () => false,
+    use: 'Dünyadaki canlılar ve nasıl etkileşilir.' },
   { key: 'diger', tab: '📦 Diğer', title: '📦 Sınıflanmamış', has: () => true,
     use: 'Yukarıdaki bölümlere girmeyen eşyalar. Bu bölüm boş olmalı.' }
 ];
@@ -170,7 +198,7 @@ function rowHTML(r) {
 function entryHTML(id, food) {
   const a = armor()[id], d = maxdur()[id], e = eatVal(id), sm = smelt();
   const recs = recipesOf(id), ins = Object.keys(sm).map(Number).filter(k => sm[k] === id), uses = usesOf(id);
-  const tag = a ? '🛡 +' + a[1] : e ? '+' + e + ' açlık' : d ? 'Alet' : isFlat(id) ? 'Eşya' : 'Blok';
+  const tag = a ? '🛡 +' + a[1] : e ? '+' + e + ' açlık' : d ? 'Alet' : YUMURTA(id) ? 'Yumurta' : REDS(id) ? 'Mekanizma' : isFlat(id) ? 'Eşya' : 'Blok';
   const L = [];
   if (NOTE[KEY_OF[id]]) L.push('<div class="an-n">' + NOTE[KEY_OF[id]] + '</div>');
   if (recs.length) L.push('<div class="an-l">🛠 Tarif</div>' + recs.map(r => rowHTML(r)).join(''));
@@ -219,11 +247,20 @@ const tabsHTML = () => BOLUM.map(c => tabBtn(c.key, c.tab)).join('') + tabBtn('r
 
 function bodyHTML() {
   if (QUERY) {
-    const hits = shown().filter(id => lc(nm(id)).includes(QUERY)).sort(byName);
+    const hits = shown().filter(id => lc(nm(id)).includes(QUERY) || lc(NOTE[KEY_OF[id]] || '').includes(QUERY)).sort(byName);
     return '<div class="an-h">🔎 "' + esc(QUERY) + '" · ' + hits.length + ' sonuç</div>' +
       (hits.map(id => entryHTML(id, false)).join('') || '<div class="an-p">Eşleşen eşya yok.</div>');
   }
   if (TAB === 'rehber') return guideHTML();
+  if (TAB === 'yarat') {
+    const row = (n, t) => '<div class="an-n"><b>' + n + '</b><br>' + t + '</div>';
+    return '<div class="an-h">🐾 Yaratıklar</div>' +
+      row('🐄 İnek / 🐑 Koyun / 🐔 Tavuk', 'Buğday (tavukta tohum) ile beslenirse aşk moduna girer; iki hayvan yanyana gelince yavru doğar, ~5,5 dk sonra büyür.') +
+      row('🐺 Kurt', 'Kemikle evcilleşir, sahibini takip eder.') +
+      row('🐱 Kedi', 'Çiğ balıkla evcilleşir.') +
+      row('🧟 Zombi / 💀 İskelet / 🕷️ Örümcek', 'Geceleri çıkar. Duvar arkasındaki oyuncuyu görmezler. İskelet ok atar.') +
+      row('🐟 Balık', 'Doğal deniz ve göllerde yaşar. Olta ile tutulur ya da vurulur.');
+  }
   const cat = BOLUM.find(c => c.key === TAB) || BOLUM[0], list = buckets()[cat.key];
   return '<div class="an-h">' + cat.title + ' · ' + list.length + '</div><div class="an-p">' + cat.use + '</div>' +
     extraHTML(cat.key) +
