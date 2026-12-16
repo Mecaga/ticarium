@@ -40,8 +40,12 @@ export function feedAnimal(t) {
   const k = m.kind;
   const ok = (FOOD[k] === t) || (k === 'wolf' && t === N.KEMIK) || (k === 'cat' && fish(t));
   if (!ok) return false;
-  if (!own()) { toast('Yalnızca oda yönetimi olan cihazda beslenir'); return true; }
   if (!isCreative()) { eco.inv[t]--; drawHud(); }
+  if (!own()) {
+    if (G.online && G.online.sendFeed) G.online.sendFeed(hit.id, t);
+    toast('🌾 Beslendi');
+    return true;
+  }
   if (k === 'wolf' || k === 'cat') {
     if (m.owner) return toast('Zaten evcil'), true;
     if (Math.random() < 0.4) { m.owner = 'me'; hearts(m); toast('💚 Evcilleşti!'); }
@@ -74,7 +78,7 @@ setInterval(() => {
     for (const b of list) {
       if (b === a || b.kind !== a.kind || !b.love || b.love < now || b.baby) continue;
       if (Math.hypot(a.x - b.x, a.z - b.z) < 4) {
-        a.dir = Math.atan2(-(b.x - a.x), -(b.z - a.z)); b.dir = Math.atan2(-(a.x - b.x), -(a.z - b.z));
+        a.dir = Math.atan2(-(b.x - a.x), -(b.z - a.z)); b.dir = Math.atan2(-(a.x - b.x), -(a.z - a.z));
         a.yaw = a.dir; b.yaw = b.dir; a.moving = b.moving = false; a.timer = b.timer = 3;
         a.x += (b.x - a.x) * 0.3; a.z += (b.z - a.z) * 0.3; b.x += (a.x - b.x) * 0.3; b.z += (a.z - b.z) * 0.3;
         setTimeout(() => { if (MOBS.has(a.id) && MOBS.has(b.id)) spawnBaby(a, b); }, 3000);
@@ -100,4 +104,18 @@ setInterval(() => {
 window.__spawnPet = kind => {
   const id = kind + Date.now().toString(36);
   _create(id, P.x + 2, P.y + 1, P.z, 0, -1);
+};
+
+window.__applyFeed = (id, t) => {
+  const m = MOBS.get(id);
+  if (!m || !own()) return;
+  const k = m.kind;
+  const ok = (FOOD[k] === t) || (k === 'wolf' && t === N.KEMIK) || (k === 'cat' && fish(t));
+  if (!ok) return;
+  if (k === 'wolf' || k === 'cat') {
+    if (!m.owner && Math.random() < 0.4) { m.owner = 'me'; hearts(m); }
+    return;
+  }
+  if (m.baby || (m.cool || 0) > Date.now()) return;
+  m.love = Date.now() + 30000; hearts(m);
 };
