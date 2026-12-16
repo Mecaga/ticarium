@@ -161,6 +161,13 @@ export function startOnline(sc, roomCode, opts = {}) {
     remove(s.ref).catch(() => {});
     if (Date.now() - (v.n || 0) < 10000 && v.id) hurtMob(String(v.id), v.d || 3, v.fx || 0, v.fz || 0);
   }));
+  // Üyelerin besleme isteklerini oda yönetimi olan cihaz uygular
+  unsubs.push(onChildAdded(ref(db, `rooms/${code}/feeds`), s => {
+    if (!(G.room && G.room.sim)) return;
+    const v = s.val() || {};
+    remove(s.ref).catch(() => {});
+    if (Date.now() - (v.n || 0) < 10000 && v.id && window.__applyFeed) window.__applyFeed(String(v.id), +v.t);
+  }));
 
   // Ortak fiyatlar
   net.active = true;
@@ -369,6 +376,10 @@ export function hitPlayer(id, dmg) {
 export function sendMobHit(id, d, fx, fz) {
   if (!code) return;
   set(push(ref(db, `rooms/${code}/mobhits`)), { id, d, fx: Math.round(fx * 10) / 10, fz: Math.round(fz * 10) / 10, n: Date.now() }).catch(() => {});
+}
+export function sendFeed(id, t) {
+  if (!code) return;
+  set(push(ref(db, `rooms/${code}/feeds`)), { id, t, n: Date.now(), u: uid }).catch(() => {});
 }
 
 export function updateOthers(dt) {
