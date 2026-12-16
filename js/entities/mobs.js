@@ -226,6 +226,7 @@ export function applyRemote(data, snap) {
     m.tx = d.x; m.ty = d.y; m.tz = d.z; m.tyaw = d.yaw || 0;
     if (snap) { m.x = d.x; m.y = d.y; m.z = d.z; m.yaw = d.yaw || 0; }
     if (typeof d.c === 'number' && d.c !== m.col) setColor(m, d.c);
+    m.scale = typeof d.s === 'number' ? d.s : 1;
     const f = d.f || 0;
     if (f !== m.f) { m.f = f; flashMob(m); }
   }
@@ -360,7 +361,7 @@ export function updateMobs(dt, simulate) {
     if (sendT >= 0.25) {
       sendT = 0;
       const o = {};
-      mobs.forEach((m, id) => { o[id] = { x: r2(m.x), y: r2(m.y), z: r2(m.z), yaw: r2(m.yaw), f: m.f, c: m.col }; });
+      mobs.forEach((m, id) => { o[id] = { x: r2(m.x), y: r2(m.y), z: r2(m.z), yaw: r2(m.yaw), f: m.f, c: m.col, s: r2(m.scale || 1) }; });
       mhooks.send(o);
     }
   }
