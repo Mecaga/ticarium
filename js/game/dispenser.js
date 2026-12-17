@@ -13,6 +13,7 @@ import { sfx } from '../core/sound.js';
 import { dropItems } from '../entities/items.js';
 import { loadAt, saveAt, canStore } from './store.js';
 import { addItem } from './inventory.js';
+import { shootProjectile } from './bow.js';
 
 const FI = N.FIRLATICI, BI = N.BIRAKICI;
 const DX = [0, 1, 0, -1], DZ = [-1, 0, 1, 0];
@@ -93,7 +94,7 @@ export async function openDisp(p) {
 
 // ---- Tetikleme ----
 const prevOn = new Map();
-const THROW = new Set([N.OK, N.KAR_TOPU, N.XP_SISESI]);
+const THROW = new Set([N.XP_SISESI]);
 async function fire(x, y, z, t) {
   const f = faceAt(x, y, z) & 3, p = [x, y, z], d = norm(await loadAt('d', p)), keys = Object.keys(d);
   if (!keys.length) return;
@@ -101,7 +102,13 @@ async function fire(x, y, z, t) {
   d[it]--; if (d[it] <= 0) delete d[it];
   await saveAt('d', p, Object.keys(d).length ? d : null);
   const ox = x + 0.5 + DX[f] * 0.8, oz = z + 0.5 + DZ[f] * 0.8;
-  const vel = baseId(t) === FI && THROW.has(it) ? 9 : 2;
+  const kind = baseId(t);
+  if (kind === FI && (it === N.OK || it === N.KAR_TOPU)) {
+    shootProjectile(ox, y + 0.5, oz, DX[f], DZ[f], it === N.OK ? 'ok' : 'kar');
+    sfx.place();
+    return;
+  }
+  const vel = kind === FI && THROW.has(it) ? 9 : 2;
   dropItems([{ t: it, c: 1, x: ox, y: y + 0.5, z: oz, vx: DX[f] * vel, vy: 2, vz: DZ[f] * vel }]);
   sfx.place();
 }
