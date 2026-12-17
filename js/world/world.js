@@ -511,15 +511,15 @@ function pushPngQ(s, pts, brs, uvs, flipInd) {
   s.n += 4;
 }
 
-// Kutu bloklar (basamak, kar): atlas boxMesh ile aynı 6 yüz, PNG materyalleriyle.
-// PNG hazır değilse false döner, çağıran atlas kutusunu kullanır.
+// Kutu bloklar (basamak, kar, çit, merdiven, tuzak kapı): PNG hazır değilse false döner, atlas kutusunu kullanır.
 const BOX_UV = [[0, 0], [1, 0], [1, 1], [0, 1]];
 function boxPng(sinkFor, name, b, x, y, z) {
-  if (!pngMat(name, 'top') || !pngMat(name, 'bottom') || !pngMat(name, 'side')) return false;
+  if (!pngMat(name, 'side')) return false;
+  const topN = pngMat(name, 'top') ? 'top' : 'side', botN = pngMat(name, 'bottom') ? 'bottom' : 'side';
   const X0 = x + b[0], Y0 = y + b[1], Z0 = z + b[2], X1 = x + b[3], Y1 = y + b[4], Z1 = z + b[5];
   const q = (f, p, sh) => pushPngQ(sinkFor(name + '/' + f), p, [sh, sh, sh, sh], BOX_UV, false);
-  q('top', [[X0, Y1, Z0], [X1, Y1, Z0], [X1, Y1, Z1], [X0, Y1, Z1]], 1);
-  if (!opaque(get(x, y - 1, z))) q('bottom', [[X0, Y0, Z0], [X1, Y0, Z0], [X1, Y0, Z1], [X0, Y0, Z1]], 0.55);
+  q(topN, [[X0, Y1, Z0], [X1, Y1, Z0], [X1, Y1, Z1], [X0, Y1, Z1]], 1);
+  if (!opaque(get(x, y - 1, z))) q(botN, [[X0, Y0, Z0], [X1, Y0, Z0], [X1, Y0, Z1], [X0, Y0, Z1]], 0.55);
   q('side', [[X0, Y0, Z0], [X1, Y0, Z0], [X1, Y1, Z0], [X0, Y1, Z0]], 0.68);
   q('side', [[X0, Y0, Z1], [X1, Y0, Z1], [X1, Y1, Z1], [X0, Y1, Z1]], 0.68);
   q('side', [[X0, Y0, Z0], [X0, Y0, Z1], [X0, Y1, Z1], [X0, Y1, Z0]], 0.82);
@@ -628,7 +628,13 @@ function buildChunk(c) {
     if (t === GLASS) { glass(x, y, z); continue; }
 
     const bfn = BOXFN[t];
-    if (bfn) { const fv = c.f[(yi * CW + lz) * CW + lx]; for (const bb of bfn(x, y, z, fv)) boxMesh(mq, FACE_TILES[t], bb, x, y, z); continue; }
+    if (bfn) {
+      const fv = c.f[(yi * CW + lz) * CW + lx], bn = PNG_NAME[t];
+      for (const bb of bfn(x, y, z, fv)) {
+        if (!(bn && boxPng(sinkFor, bn, bb, x, y, z))) boxMesh(mq, FACE_TILES[t], bb, x, y, z);
+      }
+      continue;
+    }
 
     const mbx = MBOX[t];
     if (mbx) { const fy = c.f[(yi * CW + lz) * CW + lx]; for (const [bb, ftm] of mbx(x, y, z, fy)) boxMesh(mq, ftm, bb, x, y, z); continue; }
