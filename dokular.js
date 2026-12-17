@@ -58,7 +58,7 @@ js/world/textures/blocks/spruce_slab/side.png
 js/world/textures/blocks/spruce_leaves/icon.png
 js/world/textures/blocks/spruce_leaves/side.png
 
-Arazi, Toprak, Taş, Maden, Cevher ve Fırın Ürünleri | Toprak, taş, kum, çakıl, tuğla, kar, madenler, cevherler ve fırın ürünleri
+Arazi & Doğal Bloklar | Toprak, çimen, taş, kum, çakıl, tuğla, kar, buz, çamur, kaktüs ve kil blokları
 js/world/textures/blocks/dirt/icon.png
 js/world/textures/blocks/dirt/side.png
 js/world/textures/blocks/grass/icon.png
@@ -74,6 +74,17 @@ js/world/textures/blocks/brick/icon.png
 js/world/textures/blocks/brick/side.png
 js/world/textures/blocks/snow/icon.png
 js/world/textures/blocks/snow/side.png
+js/world/textures/blocks/cactus/icon.png
+js/world/textures/blocks/cactus/top.png
+js/world/textures/blocks/cactus/side.png
+js/world/textures/blocks/ice/icon.png
+js/world/textures/blocks/ice/side.png
+js/world/textures/blocks/mud/icon.png
+js/world/textures/blocks/mud/side.png
+js/world/textures/blocks/clay_block/icon.png
+js/world/textures/blocks/clay_block/side.png
+
+Maden, Cevher & Fırın Ürünleri | Maden blokları, cevherler, külçeler, elmas, kızıltaş ve kızgın metaller
 js/world/textures/blocks/coal_block/icon.png
 js/world/textures/blocks/coal_block/side.png
 js/world/textures/blocks/iron_block/icon.png
@@ -100,7 +111,7 @@ js/world/textures/blocks/redstone/icon.png
 js/world/textures/blocks/iron_hot/icon.png
 js/world/textures/blocks/gold_hot/icon.png
 
-Özel Yüzlü Bloklar | Sandık, fırın ve müzik kutusu çok yüzlü dokuları
+Özel Yüzlü Bloklar | Sandık, fırın, çalışma masası ve müzik kutusu çok yüzlü dokuları
 js/world/textures/blocks/chest/icon.png
 js/world/textures/blocks/chest/top.png
 js/world/textures/blocks/chest/bottom.png
@@ -111,6 +122,11 @@ js/world/textures/blocks/furnace/top.png
 js/world/textures/blocks/furnace/bottom.png
 js/world/textures/blocks/furnace/side.png
 js/world/textures/blocks/furnace/front.png
+js/world/textures/blocks/crafting_table/icon.png
+js/world/textures/blocks/crafting_table/top.png
+js/world/textures/blocks/crafting_table/bottom.png
+js/world/textures/blocks/crafting_table/side.png
+js/world/textures/blocks/crafting_table/front.png
 js/world/textures/blocks/jukebox/icon.png
 js/world/textures/blocks/jukebox/top.png
 js/world/textures/blocks/jukebox/bottom.png
@@ -150,7 +166,7 @@ js/world/textures/blocks/wool_red/side.png
 js/world/textures/blocks/wool_black/icon.png
 js/world/textures/blocks/wool_black/side.png
 
-Redstone & Mekanik Bloklar | Piston, yapışkan piston, gözlemci, fırlatıcı, bırakıcı ve mekanik yüzler
+Redstone & Mekanik Bloklar | Piston, yapışkan piston, gözlemci, fırlatıcı, bırakıcı, huni, ray, şalter, yenileyici ve TNT
 js/world/textures/blocks/piston/icon.png
 js/world/textures/blocks/piston/top.png
 js/world/textures/blocks/piston/bottom.png
@@ -183,17 +199,22 @@ js/world/textures/blocks/dropper/bottom.png
 js/world/textures/blocks/dropper/side.png
 js/world/textures/blocks/dropper/front.png
 js/world/textures/blocks/dropper/button.png
+js/world/textures/blocks/hopper/icon.png
+js/world/textures/blocks/hopper/top.png
+js/world/textures/blocks/hopper/side.png
+js/world/textures/blocks/rail/icon.png
+js/world/textures/blocks/rail/side.png
+js/world/textures/blocks/lever/icon.png
+js/world/textures/blocks/lever/side.png
+js/world/textures/blocks/repeater/icon.png
+js/world/textures/blocks/repeater/top.png
+js/world/textures/blocks/repeater/side.png
+js/world/textures/blocks/tnt/icon.png
+js/world/textures/blocks/tnt/top.png
+js/world/textures/blocks/tnt/bottom.png
+js/world/textures/blocks/tnt/side.png
 
-Yeni Eklenen Bloklar | Biyom, çit, kapı, merdiven, redstone, yapı ve özel bloklar
-js/world/textures/blocks/cactus/icon.png
-js/world/textures/blocks/cactus/top.png
-js/world/textures/blocks/cactus/side.png
-js/world/textures/blocks/ice/icon.png
-js/world/textures/blocks/ice/side.png
-js/world/textures/blocks/mud/icon.png
-js/world/textures/blocks/mud/side.png
-js/world/textures/blocks/torch/icon.png
-js/world/textures/blocks/torch/side.png
+Çit, Çit Kapısı, Tuzak Kapı & Merdiven | Ahşap ve taş mimari geçiş blokları
 js/world/textures/blocks/fence_oak/icon.png
 js/world/textures/blocks/fence_oak/side.png
 js/world/textures/blocks/fence_birch/icon.png
@@ -223,31 +244,14 @@ js/world/textures/blocks/stairs_spruce/icon.png
 js/world/textures/blocks/stairs_spruce/side.png
 js/world/textures/blocks/stairs_stone/icon.png
 js/world/textures/blocks/stairs_stone/side.png
+
+Yapı & Özel Bloklar | Kapı, yatak, merdiven, tabela, meşale, şema bloğu ve hazır yapı blokları
+js/world/textures/blocks/torch/icon.png
+js/world/textures/blocks/torch/side.png
 js/world/textures/blocks/ladder/icon.png
 js/world/textures/blocks/ladder/side.png
 js/world/textures/blocks/sign/icon.png
 js/world/textures/blocks/sign/side.png
-js/world/textures/blocks/hopper/icon.png
-js/world/textures/blocks/hopper/top.png
-js/world/textures/blocks/hopper/side.png
-js/world/textures/blocks/rail/icon.png
-js/world/textures/blocks/rail/side.png
-js/world/textures/blocks/lever/icon.png
-js/world/textures/blocks/lever/side.png
-js/world/textures/blocks/repeater/icon.png
-js/world/textures/blocks/repeater/top.png
-js/world/textures/blocks/repeater/side.png
-js/world/textures/blocks/tnt/icon.png
-js/world/textures/blocks/tnt/top.png
-js/world/textures/blocks/tnt/bottom.png
-js/world/textures/blocks/tnt/side.png
-js/world/textures/blocks/clay_block/icon.png
-js/world/textures/blocks/clay_block/side.png
-js/world/textures/blocks/crafting_table/icon.png
-js/world/textures/blocks/crafting_table/top.png
-js/world/textures/blocks/crafting_table/bottom.png
-js/world/textures/blocks/crafting_table/side.png
-js/world/textures/blocks/crafting_table/front.png
 js/world/textures/blocks/blueprint_block/icon.png
 js/world/textures/blocks/blueprint_block/side.png
 js/world/textures/blocks/bed/icon.png
@@ -276,7 +280,7 @@ js/world/textures/blocks/struct_manor/icon.png
 js/world/textures/blocks/struct_manor/side.png
 js/world/textures/blocks/struct_manor/front.png
 
-Yeni 2D Eşyalar, Yapı Eşyaları ve Yumurtalar | Envanter ikonları (icon.png)
+Eşyalar, Aletler & Kaynaklar | Malzemeler, kovalar, vagon, kayık, kalkan, olta, yay, plak ve araç eşyaları
 js/world/textures/blocks/stick/icon.png
 js/world/textures/blocks/string/icon.png
 js/world/textures/blocks/leather/icon.png
@@ -308,6 +312,8 @@ js/world/textures/blocks/sign_item/icon.png
 js/world/textures/blocks/disc_1/icon.png
 js/world/textures/blocks/disc_2/icon.png
 js/world/textures/blocks/disc_3/icon.png
+
+Yiyecek, Tarım & Balıkçılık | Balıklar, pişmiş balıklar, ekinler, unlu mamuller, meyve ve sebzeler
 js/world/textures/blocks/salmon/icon.png
 js/world/textures/blocks/anchovy/icon.png
 js/world/textures/blocks/pufferfish/icon.png
@@ -329,6 +335,8 @@ js/world/textures/blocks/pepper/icon.png
 js/world/textures/blocks/onion/icon.png
 js/world/textures/blocks/dough/icon.png
 js/world/textures/blocks/cake/icon.png
+
+Yapı Eşyaları & Spawn Yumurtaları | Hazır yapı envanter ikonları ve yaratık yumurtaları
 js/world/textures/blocks/struct_castle_item/icon.png
 js/world/textures/blocks/struct_field_item/icon.png
 js/world/textures/blocks/struct_villa_item/icon.png
@@ -585,12 +593,14 @@ function groupThemeClass(groupName) {
   if (g.includes('meşe')) return 'g-oak';
   if (g.includes('huş')) return 'g-birch';
   if (g.includes('çam')) return 'g-spruce';
-  if (g.includes('arazi') || g.includes('toprak') || g.includes('taş') || g.includes('maden') || g.includes('cevher')) return 'g-ore';
+  if (g.includes('arazi') || g.includes('doğal')) return 'g-ore';
+  if (g.includes('maden') || g.includes('cevher')) return 'g-ore';
   if (g.includes('özel yüzlü')) return 'g-util';
   if (g.includes('yün')) return 'g-wool';
   if (g.includes('redstone') || g.includes('mekanik')) return 'g-redstone';
-  if (g.includes('yeni eklenen blok')) return 'g-newblk';
-  if (g.includes('yeni 2d') || g.includes('eşya')) return 'g-newitm';
+  if (g.includes('çit') || g.includes('merdiven')) return 'g-newblk';
+  if (g.includes('yapı & özel') || g.includes('yapı eşya')) return 'g-newitm';
+  if (g.includes('yiyecek') || g.includes('eşya')) return 'g-newitm';
   if (g.includes('zırh')) return 'g-armor';
   return 'g-other';
 }
