@@ -446,7 +446,8 @@ const SPECIFIC_COLORS = {
   blowfish: '#fb923c', water_bucket: '#3b82f6', lava_bucket: '#f97316',
   milk_bucket: '#f8fafc', tnt: '#ef4444', cactus: '#22c55e',
   ice: '#7dd3fc', mud: '#57534e', grass: '#4ade80',
-  dirt: '#92400e', sand: '#fde047'
+  dirt: '#92400e', sand: '#fde047',
+  fence_gate_oak: '#c88a4b', fence_gate_birch: '#e2c992', fence_gate_spruce: '#7c5332'
 };
 
 function resolveCanvasColor(key, itemPath) {
