@@ -9,6 +9,8 @@ import { findMob, hurtMob } from '../entities/mobs.js';
 import { isCreative } from './creative.js';
 import { isGear, wear } from './gear.js';
 import { sfx } from '../core/sound.js';
+import * as UND from './undead.js';
+import * as SPD from './spider.js';
 
 const arrows = [];
 let grp = null, lastShot = 0;
@@ -56,14 +58,36 @@ function step(dt) {
     a.life -= dt;
     let hit = a.life <= 0 || solid(Math.floor(nx), Math.floor(ny), Math.floor(nz));
     if (!hit) {
-      const l = a.v.length(), dx = a.v.x / l, dy = a.v.y / l, dz = a.v.z / l;
-      const mob = findMob(p.x, p.y, p.z, dx, dy, dz, l * dt + 0.5);
-      if (mob) {
-        const r = G.room;
-        const dm = a.dmg || 5;
-        if (r && (r.solo || r.sim)) hurtMob(mob.id, dm, P.x, P.z);
-        else if (G.online) G.online.sendMobHit(mob.id, dm, P.x, P.z);
-        hit = true;
+      const own = G.room && (G.room.solo || G.room.sim);
+      if (own) {
+        const dm0 = a.dmg || 5;
+        for (const m of UND.undeadList()) {
+          if (Math.abs(m.x - p.x) < 0.6 && Math.abs(m.z - p.z) < 0.6 && p.y > m.y - 0.2 && p.y < m.y + 1.9) {
+            UND.hitUndeadObj(m, dm0);
+            hit = true;
+            break;
+          }
+        }
+        if (!hit) {
+          for (const s of SPD.spiderList()) {
+            if (Math.abs(s.x - p.x) < 0.7 && Math.abs(s.z - p.z) < 0.7 && p.y > s.y - 0.2 && p.y < s.y + 0.9) {
+              SPD.hitSpiderObj(s, dm0);
+              hit = true;
+              break;
+            }
+          }
+        }
+      }
+      if (!hit) {
+        const l = a.v.length(), dx = a.v.x / l, dy = a.v.y / l, dz = a.v.z / l;
+        const mob = findMob(p.x, p.y, p.z, dx, dy, dz, l * dt + 0.5);
+        if (mob) {
+          const r = G.room;
+          const dm = a.dmg || 5;
+          if (r && (r.solo || r.sim)) hurtMob(mob.id, dm, P.x, P.z);
+          else if (G.online) G.online.sendMobHit(mob.id, dm, P.x, P.z);
+          hit = true;
+        }
       }
     }
     if (hit) { grp.remove(a.m); arrows.splice(i, 1); continue; }
