@@ -16,13 +16,13 @@ import { genNormal } from './gen/normal.js';
 export const tgtOpts = { sneak: false };
 export const BUILD = 23;
 export const CW = 25, H = 128, YMIN = -128, YMAX = 128, YO = 128, HT = 256, SEA = 10, SNOW_H = 32;
-export const cfg = { rd: 1 };   // 1 → 3×3, 2 → 5×5 ... ayar: 3×3, 4×4, 5×5, 6×6, 7×7
-export function setChunkSize(n) {   // n = 3..7 (kenar uzunluğu)
-  cfg.rd = Math.max(1, Math.min(3, Math.floor(n / 2)));
-  cfg.n = n;
-  try { localStorage.setItem('bd_chunks', String(n)); } catch (e) {}
+export const cfg = { rd: 1, n: 32 };   // görüş mesafesi (blok): 16, 32, 64, 128
+export function setChunkSize(blocks) {
+  cfg.n = blocks;
+  cfg.rd = Math.max(1, Math.ceil(blocks / CW));
+  try { localStorage.setItem('bd_view', String(blocks)); } catch (e) {}
 }
-try { setChunkSize(+localStorage.getItem('bd_chunks') || 3); } catch (e) {}
+try { setChunkSize(+localStorage.getItem('bd_view') || 32); } catch (e) {}
 export const view = { y0: -128, y1: 127 };   // main.js her karede günceller
 
 const chunks = new Map();
@@ -195,8 +195,8 @@ function treeAt(x, z) {
 }
 function flowerAt(x, z) {
   const px = Math.floor(x / 10), pz = Math.floor(z / 10);
-  if (hash(px, pz, _seed + 9) > 0.3) return 0;               // parçaların %30'unda çiçek var
-  const n = 2 + Math.floor(hash(px, pz, _seed + 12) * 3);    // 2-4 çiçek
+  if (hash(px, pz, _seed + 9) > 0.3) return 0;
+  const n = 2 + Math.floor(hash(px, pz, _seed + 12) * 3);
   const kind = FLOWER_MIN + Math.floor(hash(px, pz, _seed + 11) * 7);
   for (let i = 0; i < n; i++) {
     const fx = px * 10 + 1 + Math.floor(hash(px * 7 + i, pz, _seed + 13) * 8);
@@ -372,7 +372,7 @@ export function updateChunks(px, pz, budgetMs = 4, yaw = 0) {
   const key = cx0 + ',' + cz0 + ',' + Math.round(yaw * 2) + ',' + cfg.n;
   if (key !== wantKey) {
     wantKey = key; wantList = [];
-    const R = cfg.rd, extra = (cfg.n % 2 === 0) ? 1 : 0;   // çift boyutta ön tarafa +1 sıra
+    const R = cfg.rd, extra = 0;
     for (let dx = -R; dx <= R + extra; dx++) for (let dz = -R; dz <= R + extra; dz++) {
       const d2 = dx * dx + dz * dz;
       wantList.push([cx0 + dx, cz0 + dz, d2 - ((dx * fx + dz * fz) / (Math.sqrt(d2) || 1)) * 1.5]);
@@ -393,7 +393,7 @@ export function updateChunks(px, pz, budgetMs = 4, yaw = 0) {
       did++;
     } else if (c.dirty === 1) { buildChunk(c); did++; }
   }
-  if (!did) {                                                           // yeni iş yoksa uzak chunk'ları at
+  if (!did) {
     const R2 = cfg.rd + 2;
     for (const [k, c] of chunks) {
       if (Math.abs(c.cx - cx0) > R2 || Math.abs(c.cz - cz0) > R2) {
@@ -407,10 +407,9 @@ export function updateChunks(px, pz, budgetMs = 4, yaw = 0) {
 export function chunksReady(px, pz) {
   const cx0 = Math.floor(px / CW), cz0 = Math.floor(pz / CW);
   const c = chunks.get(ck(cx0, cz0));
-  return !!c && c.dirty !== 1;   // yalnız bulunduğun chunk hazırsa oyun başlar, çevre arkadan gelir
+  return !!c && c.dirty !== 1;
 }
 
-// PNG yüz yüklenince chunk'ları yeniden çizdirir (arka arkaya gelen yüklemeler 300 ms'de birleşir)
 let refreshQueued = false;
 export function refreshAllChunks() {
   if (refreshQueued) return;
@@ -428,13 +427,13 @@ const ORD_N = [[0, 0], [0, 1], [1, 1], [1, 0]];
 const D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const occ = (x, y, z) => opaque(get(x, y, z)) ? 1 : 0;
 
-let worldLight = 1;                 // gece/gündüz parlaklığı, setWorldLight günceller
-const pngMats = new Map();          // blok adı/yüz -> MeshBasicMaterial (atlas ile aynı ışık mantığı)
+let worldLight = 1;
+const pngMats = new Map();
 function pngMat(name, face) {
   const key = name + '/' + face;
   if (pngMats.has(key)) return pngMats.get(key);
   const tex = faceTexture(name, face);
-  if (!tex) return null;            // henüz yüklenmedi ya da yok
+  if (!tex) return null;
   const m = new THREE.MeshBasicMaterial({ map: tex, vertexColors: true, alphaTest: 0.5, side: THREE.DoubleSide });
   m.color.setScalar(worldLight);
   pngMats.set(key, m);
@@ -511,7 +510,6 @@ function pushPngQ(s, pts, brs, uvs, flipInd) {
   s.n += 4;
 }
 
-// Kutu bloklar (basamak, kar, çit, merdiven, tuzak kapı): PNG hazır değilse false döner, atlas kutusunu kullanır.
 const BOX_UV = [[0, 0], [1, 0], [1, 1], [0, 1]];
 function boxPng(sinkFor, name, b, x, y, z) {
   if (!pngMat(name, 'side')) return false;
@@ -550,7 +548,7 @@ function boxMesh(mq, ft, b, x, y, z) {
 function buildChunk(c) {
   const pos = [], uv = [], col = [], ind = [];
   const wS = sink(), lS = sink(), gS = sink();
-  const pngS = new Map();   // blok adı -> sink (her yüz için ayrı)
+  const pngS = new Map();
   const sinkFor = key => pngS.get(key) || (pngS.set(key, sink()), pngS.get(key));
   let vc = 0;
   const WT = FACE_TILES[WATER] ? FACE_TILES[WATER][0] : 0;
@@ -745,7 +743,7 @@ export let target = null, prev = null, wtarget = null, stgt = null;
 export function updateTarget(camera) {
   if (!camera || !FACE_TILES) return;
   const d = new THREE.Vector3(0, 0, -1).applyEuler(camera.rotation);
-  facX = -d.x; facZ = -d.z;   // ön yüz oyuncuya bakar (bakışın tersi)
+  facX = -d.x; facZ = -d.z;
   const o = camera.position;
   let lx = -1e9, ly = -1e9, lz = -1e9;
   target = prev = wtarget = stgt = null;
@@ -768,7 +766,6 @@ export function updateTarget(camera) {
       if (stgt && !prev) prev = null;
       break;
     }
-    // Kutulu blokların boş kısmından geçen ışın "önceki hücre" sayılmaz (üstüne ya da yanına koyma için)
     const boxed = !!t && t !== WATER && t !== LAVA && !isPlant(t) && !!(BOXES[t] || BOXFN[t]);
     if (!same && !boxed) { lx = x; ly = y; lz = z; }
   }
@@ -777,9 +774,8 @@ export function updateTarget(camera) {
   if (target) hl.position.set(target[0] + 0.5, target[1] + 0.5, target[2] + 0.5);
 }
 
-// --- Ön yüz yönlendirmesi (bakış yönü) ---
-let facX = 0, facZ = 1;   // oyuncuya dönük yatay yön (updateTarget her karede günceller)
-const FRONT = [[2, -1], [0, 1], [2, 1], [0, -1]];   // 0 kuzey (-z), 1 doğu (+x), 2 güney (+z), 3 batı (-x)
+let facX = 0, facZ = 1;
+const FRONT = [[2, -1], [0, 1], [2, 1], [0, -1]];
 const FRONTS = new Set([N.SANDIK, N.OCAK, N.PISTON, N.YAPISKAN_PISTON, N.GOZLEMCI, N.FIRLATICI, N.BIRAKICI]);
 const isFront = (t, f, a, s) => {
   if (!FRONTS.has(t)) return false;
@@ -787,7 +783,6 @@ const isFront = (t, f, a, s) => {
   return a === FRONT[g][0] && s === FRONT[g][1];
 };
 
-// Sandık ve ocak koyulurken ön yüzü oyuncuya çevirir. Diğer numaralar olduğu gibi döner.
 export function placeVal(t) {
   if (t !== N.SANDIK && t !== N.OCAK) return t;
   let f;
