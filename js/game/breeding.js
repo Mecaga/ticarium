@@ -8,6 +8,8 @@ import { isCreative } from './creative.js';
 import { toast, drawHud } from '../ui/ui.js';
 import { solid, get } from '../world/world.js';
 import { sfx } from '../core/sound.js';
+import * as UND from './undead.js';
+import * as SPD from './spider.js';
 
 const own = () => !!(G.room && (G.room.solo || G.room.sim));
 const FOOD = { cow: N.BUGDAY, sheep: N.BUGDAY, chicken: N.BUGDAY_TOHUMU };
@@ -98,6 +100,31 @@ setInterval(() => {
     if (d > 28) { m.x = P.x + 1; m.z = P.z + 1; m.y = P.y; continue; }
     if (d > 3) { m.dir = Math.atan2(-dx, -dz); m.moving = true; m.timer = 1.2; m.panic = d > 8 ? 1 : 0; }
     else m.moving = false;
+  }
+}, 400);
+
+// Evcil kurt savaşı: oyuncunun yakınındaki zombi/iskelet/örümceğe saldırır
+setInterval(() => {
+  if (!G.room || !own()) return;
+  for (const w of MOBS.values()) {
+    if (w.kind !== 'wolf' || !w.owner) continue;
+    let best = null, bd = 12;
+    const foes = [
+      ...UND.undeadList().map(o => ({ o, h: UND.hitUndeadObj })),
+      ...SPD.spiderList().map(o => ({ o, h: SPD.hitSpiderObj }))
+    ];
+    for (const f of foes) {
+      const d = Math.hypot(f.o.x - w.x, f.o.z - w.z);
+      if (d < bd && Math.hypot(f.o.x - P.x, f.o.z - P.z) < 16) { bd = d; best = f; }
+    }
+    if (!best) continue;
+    if (bd > 1.6) {
+      w.dir = Math.atan2(-(best.o.x - w.x), -(best.o.z - w.z));
+      w.moving = true; w.timer = 1; w.panic = 1;
+    } else if (!w.hitCd || w.hitCd < Date.now()) {
+      w.hitCd = Date.now() + 1000;
+      best.h(best.o, 2);
+    }
   }
 }, 400);
 
