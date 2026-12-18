@@ -96,7 +96,6 @@ function build(id) {
 let rt = 0;
 const refresh = () => { clearTimeout(rt); rt = setTimeout(() => { cache.clear(); curId = -1; }, 250); };
 onBlockLoad(refresh);
-setInterval(() => { if (eco.sel !== curId && curId !== -1) return; }, 1000);
 
 export const kickHand = () => { swingT = 0.3; };
 addEventListener('mousedown', kickHand);
