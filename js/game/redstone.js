@@ -1,3 +1,4 @@
+// Dosya : js/game/redstone.js
 import { N } from '../world/idtable.js';
 import { TYPES, CATS, BOXES, get, set, rebuild, prev, solid, faceAt, eachBlock, isPlant, boxesOf } from '../world/world.js';
 import { FACE_TILES, tileOf } from '../world/textures.js';
