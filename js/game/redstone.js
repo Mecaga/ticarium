@@ -1,4 +1,4 @@
-// Dosya : js/game/redstone.js
+// DOSYA: js/game/redstone.js
 import { N } from '../world/idtable.js';
 import { TYPES, CATS, BOXES, get, set, rebuild, prev, solid, faceAt, eachBlock, isPlant, boxesOf } from '../world/world.js';
 import { FACE_TILES, tileOf } from '../world/textures.js';
@@ -11,12 +11,6 @@ import { isCreative } from './creative.js';
 import { recordChange } from './progress.js';
 import { sfx } from '../core/sound.js';
 import { setDoor } from './doors.js';
-
-// Tozsuz kızıltaş (kablo yok).
-// Kaynaklar: açık şalter (78) ve kızıltaş bloğu (55). Her kaynağın etrafında 3 blok yatay, 2 blok dikey
-// mesafedeki alıcılara güç verir. Alıcılar: kapılar (240-247 alt parça), çit kapıları, tuzak kapılar.
-// Güç gelince açılır, kesilince kapanır. Yenileyici girişini 1 sn sonra çıkışa yansıtır, zincirlenir.
-// Güç hesabını yalnızca oda sahibinin cihazı (ya da tek oyuncu) yapar. Değişiklikler kayıt ve ağ üzerinden gider.
 
 export const LEVER_ON = 78;   // açık şalter (sadece blok)
 const SALTER = N.SALTER, RB = N.REDSTONE_BLOK, REP = N.YENILEYICI;
@@ -36,25 +30,25 @@ function reg(id, name, color, base, tile, cat) {
 reg(SALTER, 'Şalter', 0x888888, 15, 'stick', 0);
 reg(RB, 'Redstone blok', 0xc02020, 60, 'brick', 0);
 reg(REP, 'Yenileyici', 0xb0b0b0, 30, 'stone', 0);
-FACE_TILES[LEVER_ON] = [tileOf('brick'), tileOf('brick'), tileOf('brick')];   // looks2.js gerçek dokuyu verir
+FACE_TILES[LEVER_ON] = [tileOf('brick'), tileOf('brick'), tileOf('brick')];
 BOXES[SALTER] = [0.35, 0, 0.35, 0.65, 0.5, 0.65];
 BOXES[LEVER_ON] = [0.35, 0, 0.35, 0.65, 0.75, 0.65];
-BOXES[REP] = [0.05, 0, 0.05, 0.95, 0.35, 0.95];   // alçak yenileyici
+BOXES[REP] = [0.05, 0, 0.05, 0.95, 0.35, 0.95];
 
 // ---- Tarifler (çalışma masası 3×3) ----
-RECIPES.push({ out: [SALTER, 1], pat: [[N.CUBUK], [N.TAS]] });   // çubuk üstte, taş altta
+RECIPES.push({ out: [SALTER, 1], pat: [[N.CUBUK], [N.TAS]] });
 RECIPES.push({ out: [RB, 1], pat: [[N.KOMUR, N.KOMUR, N.KOMUR], [N.KOMUR, N.KOMUR, N.KOMUR], [N.KOMUR, N.KOMUR, N.KOMUR]] });
-RECIPES.push({ out: [REP, 1], pat: [[N.TAS, N.CUBUK, N.TAS], [N.TAS, RB, N.TAS]] });   // 4 taş, çubuk, kızıltaş bloğu
+RECIPES.push({ out: [REP, 1], pat: [[N.TAS, N.CUBUK, N.TAS], [N.TAS, RB, N.TAS]] });
 
 // ---- Yardımcılar ----
 const commit = (x, y, z, t) => { recordChange(x, y, z, t); if (G.online) G.online.sendBlock(x, y, z, t); };
 const key = (x, y, z) => x + ',' + y + ',' + z;
 const near = (a, b) => Math.abs(a[0] - b[0]) <= RX && Math.abs(a[1] - b[1]) <= RY && Math.abs(a[2] - b[2]) <= RX;
+const nearDoor = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[2] - b[2]) <= 1 && Math.abs(a[1] - b[1]) <= 2;
 const mine = () => !!(G.room && (G.room.solo || G.room.sim));
 const floorOk = (x, y, z) => solid(x, y - 1, z) || !!boxesOf(get(x, y - 1, z), x, y - 1, z);
 export const isLever = t => t === SALTER || t === LEVER_ON;
 
-// Yeni blok koyar. Oyuncunun gövdesiyle çakışırsa geri alır.
 function place(x, y, z, v) {
   const oldV = get(x, y, z) | (faceAt(x, y, z) << 8), was = collides(P.x, P.y, P.z);
   set(x, y, z, v);
@@ -63,7 +57,6 @@ function place(x, y, z, v) {
   return true;
 }
 
-// Çit kapısı ve tuzak kapı: açık bitini (4) değiştirir. Oyuncu içindeyken kapanmaz.
 function setWood(x, y, z, open) {
   const t = get(x, y, z), f = faceAt(x, y, z);
   if (!!(f & 4) === open) return;
@@ -98,7 +91,6 @@ export function placeRepeater() {
   powerTick();
 }
 
-// Şalter açık ve kapalı arasında geçer. Bağlı kapılar güç değişince tepki verir.
 export function toggleLever(p) {
   const [x, y, z] = p, on = get(x, y, z) === LEVER_ON, nt = on ? SALTER : LEVER_ON;
   set(x, y, z, nt); commit(x, y, z, nt);
@@ -108,8 +100,8 @@ export function toggleLever(p) {
 }
 
 // ---- Güç ağı ----
-const repState = new Map();   // yenileyici konumu -> { inp, out, t }
-const rcvState = new Map();   // alıcı konumu -> son güç durumu (değişimi algılamak için)
+const repState = new Map();
+const rcvState = new Map();
 
 function powerTick() {
   if (!mine()) return;
@@ -121,8 +113,6 @@ function powerTick() {
     else recv.push([x, y, z, t]);
   });
 
-  // Derinlik: kaynağın kutusundaki yenileyici 1, ondan beslenen 2, ... Besleme yalnızca derinlik artarak
-  // gider, bu yüzden iki yenileyici birbirini ayakta tutan bir döngü kuramaz.
   const depth = new Map(), queue = [];
   for (const p of reps) if (src.some(s => near(p, s))) { depth.set(key(...p), 1); queue.push(p); }
   for (let i = 0; i < queue.length; i++) {
@@ -133,7 +123,6 @@ function powerTick() {
     }
   }
 
-  // Yenileyiciler: girişi değişince çıkışı 1 sn sonra değişir
   const alive = new Set(reps.map(p => key(...p)));
   for (const p of reps) {
     const k = key(...p);
@@ -148,13 +137,15 @@ function powerTick() {
   }
   for (const k of [...repState.keys()]) if (!alive.has(k)) repState.delete(k);
 
-  // Alıcılar: kutusunda güç kaynağı ya da çıkış veren yenileyici varsa güçlüdür
   const live = src.concat(reps.filter(p => repState.get(key(...p)).out));
   for (const [x, y, z, t] of recv) {
-    const k = key(x, y, z), on = live.some(q => near([x, y, z], q)), was = rcvState.get(k) === true;
+    const k = key(x, y, z);
+    const isDoor = t >= 240 && t <= 247;
+    const on = live.some(q => (isDoor ? nearDoor : near)([x, y, z], q));
+    const was = rcvState.get(k) === true;
     rcvState.set(k, on);
-    if (on === was) continue;   // durum değişmedi: elle yapılan açma ya da kapamaya karışmaz
-    if (t >= 240 && t <= 247) setDoor([x, y, z], on);
+    if (on === was) continue;
+    if (isDoor) setDoor([x, y, z], on);
     else setWood(x, y, z, on);
   }
 }
