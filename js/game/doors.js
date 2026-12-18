@@ -1,3 +1,4 @@
+// Dosya : js/game/doors.js
 import { N } from '../world/idtable.js';
 import { get, set, rebuild, isLoaded, isPlant, inBounds, solid, prev, BOXES } from '../world/world.js';
 import { addFlat } from '../world/textures.js';
