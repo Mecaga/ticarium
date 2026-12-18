@@ -93,14 +93,14 @@ export function initSky(sc) {
 export function updateSky(dt, camera, uw) {
   const a = gamePhase() * Math.PI * 2, sy = Math.sin(a);
   sunDir.set(Math.cos(a) * 0.85, sy, 0.45).normalize();
-  const k = sm(-0.12, 0.28, sy); // 0 gece, 1 gündüz
+  const k = sm(-0.12, 0.28, sy);
 
   tmp.copy(NIGHT).lerp(DAY, k);
   tmp.lerp(DUSK, Math.max(0, 1 - Math.abs(sy) * 3.5) * 0.55);
   if (uw) tmp.copy(DEEP).multiplyScalar(0.3 + 0.7 * k);
   scene.background.copy(tmp);
   scene.fog.color.copy(tmp);
-  const fogFar = Math.max(48, (cfg.n || 32) * 1.4);
+  const fogFar = Math.max(72, (cfg.n || 32) * 1.4);
   const fogNear = fogFar * 0.55;
   scene.fog.near = uw ? 0.5 : fogNear;
   scene.fog.far = uw ? 24 : fogFar;
@@ -122,7 +122,7 @@ export function updateSky(dt, camera, uw) {
 
   cloudMat.color.setScalar(0.3 + 0.7 * k);
   clouds.visible = !uw;
-  for (const c of clouds.children) {   // bulutlar karakteri takip eder
+  for (const c of clouds.children) {
     c.position.x += dt * 1.3;
     const dx = c.position.x - camera.position.x, dz = c.position.z - camera.position.z;
     if (dx > 130) c.position.x -= 260; else if (dx < -130) c.position.x += 260;
