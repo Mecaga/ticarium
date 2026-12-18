@@ -236,10 +236,12 @@ function loop(now) {
   if (room !== lastRoom) { lastRoom = room; firstReady = false; }   // yeni dünya/oda: sıfırla
   let ready = true;
   if (room) {
+    const wantFar = Math.max(140, (cfg.n || 32) * 1.5);
+    if (camera.far !== wantFar) { camera.far = wantFar; camera.updateProjectionMatrix(); }
     const half = Math.max(12, Math.floor((cfg.n || 32) / 2));
     view.y0 = Math.floor(P.y - half);
     view.y1 = Math.floor(P.y + half + 1.7);
-    updateChunks(P.x, P.z, Math.max(1, cfg.rd || 3), P.yaw);
+    updateChunks(P.x, P.z, 4, P.yaw);
     if (!firstReady) firstReady = chunksReady(P.x, P.z);
     ready = firstReady;
   }
