@@ -1,4 +1,4 @@
-// DOSYA: js/game/handitem.js
+// DOSYA: js/entities/handitem.js
 import { iconURL, atlas, FACE_TILES, isFlat, iconCanvas, hasIcon } from '../world/textures.js';
 import { onBlockLoad } from '../world/textures/blockmap.js';
 import { TYPES } from '../world/world.js';
