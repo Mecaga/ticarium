@@ -40,7 +40,7 @@ export function markAllDirty() {
   for (const c of chunks.values()) if (c.dirty === 0) c.dirty = 1;
 }
 
-const _fr = new THREE.Frustum(), _pm = new THREE.Matrix4(), _sp = new THREE.Sphere();
+const _fr = new THREE.Frustum(), _pm = new THREE.Matrix4(), _cullSp = new THREE.Sphere();
 export function cullChunks(camera, py) {
   const meshes = ['mt', 'mw', 'ml', 'mg'];
   if (!cull.on) {
@@ -51,9 +51,9 @@ export function cullChunks(camera, py) {
   _pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
   _fr.setFromProjectionMatrix(_pm);
   for (const c of chunks.values()) {
-    _sp.center.set(c.cx * CW + CW / 2, py, c.cz * CW + CW / 2);
-    _sp.radius = CW * 0.9 + 70;                      // dikeyi kapsayan geniş küre
-    const vis = _fr.intersectsSphere(_sp);
+    _cullSp.center.set(c.cx * CW + CW / 2, py, c.cz * CW + CW / 2);
+    _cullSp.radius = CW * 0.9 + 70;                      // dikeyi kapsayan geniş küre
+    const vis = _fr.intersectsSphere(_cullSp);
     for (const k of Object.keys(c)) if ((meshes.includes(k) || k.startsWith('p_')) && c[k]) c[k].visible = vis;
   }
 }
@@ -755,76 +755,7 @@ function buildChunk(c) {
   }
   for (const k of Object.keys(c)) {
     if (k.startsWith('p_') && c[k] && !pngS.has(k.slice(2))) {
-      group.remove(c[k]); c[k].geometry.dispose(); c[k] = null;
+      group.remove(c[k]); c[k].geometry.dispose(); c[f] = null;
     }
   }
 }
-
-export function rebuild(max = 2) {
-  if (!group || !urgent.size) return;
-  let n = 0;
-  for (const k of urgent) {
-    urgent.delete(k);
-    const c = chunks.get(k);
-    if (c && c.dirty === 2) { buildChunk(c); if (++n >= max) break; }
-  }
-}
-
-export let target = null, prev = null, wtarget = null, stgt = null;
-
-export function updateTarget(camera) {
-  if (!camera || !FACE_TILES) return;
-  const d = new THREE.Vector3(0, 0, -1).applyEuler(camera.rotation);
-  facX = -d.x; facZ = -d.z;
-  const o = camera.position;
-  let lx = -1e9, ly = -1e9, lz = -1e9;
-  target = prev = wtarget = stgt = null;
-  for (let s = 0; s < 6; s += 0.04) {
-    const px = o.x + d.x * s, py = o.y + d.y * s, pz = o.z + d.z * s;
-    const x = Math.floor(px), y = Math.floor(py), z = Math.floor(pz);
-    const t = get(x, y, z), same = x === lx && y === ly && z === lz;
-    let hit = false;
-    if (t === WATER || t === LAVA) {
-      if (!same && !wtarget && waterLvl(x, y, z) === 0) wtarget = [x, y, z];
-    } else if (t) {
-      if (isPlant(t)) {
-        if (!target && (tgtOpts.sneak || !isCrop(t))) { target = [x, y, z]; prev = lx === -1e9 ? null : [lx, ly, lz]; }
-      } else if (BOXES[t]) hit = pointHit(px, py, pz);
-      else hit = true;
-    }
-    if (hit) {
-      if (!target) { target = [x, y, z]; prev = lx === -1e9 ? null : [lx, ly, lz]; }
-      stgt = [x, y, z];
-      if (stgt && !prev) prev = null;
-      break;
-    }
-    const boxed = !!t && t !== WATER && t !== LAVA && !isPlant(t) && !!(BOXES[t] || BOXFN[t]);
-    if (!same && !boxed) { lx = x; ly = y; lz = z; }
-  }
-  if (!hl) return;
-  hl.visible = !!target;
-  if (target) hl.position.set(target[0] + 0.5, target[1] + 0.5, target[2] + 0.5);
-}
-
-let facX = 0, facZ = 1;
-const FRONT = [[2, -1], [0, 1], [2, 1], [0, -1]];
-const FRONTS = new Set([N.SANDIK, N.OCAK, N.PISTON, N.YAPISKAN_PISTON, N.GOZLEMCI, N.FIRLATICI, N.BIRAKICI]);
-const isFront = (t, f, a, s) => {
-  if (!FRONTS.has(t)) return false;
-  const g = (t === N.SANDIK || t === N.OCAK) ? (f & 3) : ((f + 2) & 3);
-  return a === FRONT[g][0] && s === FRONT[g][1];
-};
-
-export function placeVal(t) {
-  if (t !== N.SANDIK && t !== N.OCAK) return t;
-  let f;
-  if (Math.abs(facX) > Math.abs(facZ)) f = facX > 0 ? 1 : 3;
-  else f = facZ > 0 ? 2 : 0;
-  return t | (f << 8);
-}
-
-export const faceAt = (x, y, z) => {
-  if (y < YMIN || y >= YMAX) return 0;
-  const c = chunkAt(x, z);
-  return c ? c.f[((y + YO) * CW + (z - c.cz * CW)) * CW + (x - c.cx * CW)] : 0;
-};
