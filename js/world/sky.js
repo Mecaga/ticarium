@@ -100,10 +100,9 @@ export function updateSky(dt, camera, uw) {
   if (uw) tmp.copy(DEEP).multiplyScalar(0.3 + 0.7 * k);
   scene.background.copy(tmp);
   scene.fog.color.copy(tmp);
-  const fogFar = Math.max(72, (cfg.n || 32) * 1.4);
-  const fogNear = fogFar * 0.55;
-  scene.fog.near = uw ? 0.5 : fogNear;
-  scene.fog.far = uw ? 24 : fogFar;
+  const n = cfg.n || 32;
+  scene.fog.near = uw ? 0.5 : Math.max(20, n * 0.6);
+  scene.fog.far = uw ? 24 : Math.max(48, n);
 
   setWorldLight((0.3 + 0.7 * k) * (uw ? 0.9 : 1));
   if (ambient) ambient.intensity = 0.25 + 0.5 * k;
