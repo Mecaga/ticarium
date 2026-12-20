@@ -16,14 +16,14 @@ import { genNormal } from './gen/normal.js';
 export const tgtOpts = { sneak: false };
 export const BUILD = 23;
 export const CW = 25, H = 128, YMIN = -128, YMAX = 128, YO = 128, HT = 256, SEA = 10, SNOW_H = 32;
-export const cfg = { rd: 1, n: 32 };   // görüş mesafesi (blok): 16, 32, 64, 128
+export const cfg = { rd: 2, n: 32 };   // görüş mesafesi (blok): 16, 32, 64, 128
 export function setChunkSize(blocks) {
   cfg.n = blocks;
   cfg.rd = Math.max(1, Math.ceil(blocks / CW));
   try { localStorage.setItem('bd_view', String(blocks)); } catch (e) {}
 }
 try { setChunkSize(+localStorage.getItem('bd_view') || 32); } catch (e) {}
-export const view = { y0: -128, y1: 127 };   // main.js her karede günceller
+export const view = { y0: -128, y1: 127 };   // main.js üst sınırı (y1) günceller
 
 const chunks = new Map();
 const mods = new Map();
@@ -277,7 +277,7 @@ export function losBlocked(ex, ey, ez, dx, dy, dz, t) {
 }
 
 function newChunk(cx, cz) {
-  return { cx, cz, b: new Uint8Array(CW * HT * CW), l: new Uint8Array(CW * HT * CW), f: new Uint8Array(CW * HT * CW), dirty: 1, top: 0, mt: null, mw: null, ml: null, mg: null };
+  return { cx, cz, b: new Uint8Array(CW * HT * CW), l: new Uint8Array(CW * HT * CW), f: new Uint8Array(CW * HT * CW), dirty: 1, top: 0, minY: 0, mt: null, mw: null, ml: null, mg: null };
 }
 
 function genChunk(c) {
@@ -324,6 +324,15 @@ function genChunk(c) {
   }
   let top = b.length; while (top > 0 && !b[top - 1]) top--;
   c.top = top;
+  let lo = 0;
+  while (lo < HT) {
+    let any = false;
+    const o = lo * CW * CW;
+    for (let i = o; i < o + CW * CW; i++) if (b[i] && b[i] !== 3) { any = true; break; }
+    if (any) break;
+    lo++;
+  }
+  c.minY = Math.max(0, lo - 1);
   return flows;
 }
 
@@ -359,21 +368,17 @@ export function eachFlow(fn) {
   }
 }
 
-let wantKey = '', wantList = [], lastVk = '';
+let wantKey = '', wantList = [];
 export function updateChunks(px, pz, budgetMs = 4, yaw = 0) {
   if (!group) return 0;
-  const vk = Math.floor(view.y0 / 8) + ',' + Math.floor(view.y1 / 8);
-  if (vk !== lastVk) {
-    lastVk = vk;
-    for (const c of chunks.values()) if (c.dirty === 0) c.dirty = 1;
-  }
   const cx0 = Math.floor(px / CW), cz0 = Math.floor(pz / CW), t0 = performance.now();
   const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
   const key = cx0 + ',' + cz0 + ',' + Math.round(yaw * 2) + ',' + cfg.n;
   if (key !== wantKey) {
     wantKey = key; wantList = [];
-    const R = cfg.rd, extra = 0;
-    for (let dx = -R; dx <= R + extra; dx++) for (let dz = -R; dz <= R + extra; dz++) {
+    const R = cfg.rd;
+    for (let dx = -R; dx <= R; dx++) for (let dz = -R; dz <= R; dz++) {
+      if (dx * dx + dz * dz > (R + 0.4) * (R + 0.4)) continue;
       const d2 = dx * dx + dz * dz;
       wantList.push([cx0 + dx, cz0 + dz, d2 - ((dx * fx + dz * fz) / (Math.sqrt(d2) || 1)) * 1.5]);
     }
@@ -594,7 +599,7 @@ function buildChunk(c) {
     }
   };
   const x0 = c.cx * CW, z0 = c.cz * CW;
-  const yLo = Math.max(0, view.y0 + YO - 1), yHi = Math.min(Math.ceil(c.top / (CW * CW)), view.y1 + YO + 2);
+  const yLo = Math.max(0, c.minY), yHi = Math.min(Math.ceil(c.top / (CW * CW)), view.y1 + YO + 2);
   for (let yi = yLo; yi < yHi; yi++) for (let lz = 0; lz < CW; lz++) for (let lx = 0; lx < CW; lx++) {
     const y = yi - YO;
     const raw = c.b[(yi * CW + lz) * CW + lx];
