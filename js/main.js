@@ -1,7 +1,7 @@
 // DOSYA: js/main.js
 import { eco, startPriceTicker } from './game/economy.js';
 import {
-  generate, initRender, rebuild, updateTarget, isWater, updateChunks, chunksReady,
+  generate, initRender, rebuild, updateTarget, isWater, updateChunks, chunksReady, chunksAround,
   get, target, surfaceY, view, cfg, cullChunks, cull, markAllDirty
 } from './world/world.js';
 import { P, updatePlayer, jump } from './entities/player.js';
@@ -85,6 +85,7 @@ import './game/migrate2.js';
 import './ui/minimap.js';
 import './game/breeding.js';
 import './game/piston.js';
+import './game/seasons.js';
 
 const $ = id => document.getElementById(id);
 
@@ -97,7 +98,7 @@ camera.rotation.order = 'YXZ';
 G.camera = camera;
 scene.add(camera);
 const renderer = new THREE.WebGLRenderer({ antialias: false });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25));
+renderer.setPixelRatio(1);
 renderer.setSize(innerWidth, innerHeight);
 document.body.prepend(renderer.domElement);
 const amb = new THREE.AmbientLight(0xffffff, 0.7);
@@ -226,7 +227,7 @@ drawHearts(20, 20);
 
 let last = performance.now(), lastCoord = '', lx = P.x, lz = P.z, wasWater = false;
 let fpsN = 0, fpsT = 0, fps = 0;
-let firstReady = false, lastRoom = null;
+let firstReady = false, lastRoom = null, enterAt = 0;
 function loop(now) {
   requestAnimationFrame(loop);
   const raw = (now - last) / 1000;
@@ -236,16 +237,17 @@ function loop(now) {
   if (fpsT >= 0.5) { fps = Math.round(fpsN / fpsT); fpsN = 0; fpsT = 0; }
 
   const room = G.room;
-  if (room !== lastRoom) { lastRoom = room; firstReady = false; }   // yeni dünya/oda: sıfırla
+  if (room !== lastRoom) { lastRoom = room; firstReady = false; enterAt = performance.now(); }
   let ready = true;
+  let didChunk = 0;
   if (room) {
     const wantFar = Math.max(140, (cfg.n || 32) * 1.5);
     if (camera.far !== wantFar) { camera.far = wantFar; camera.updateProjectionMatrix(); }
-    const ny0 = cull.los ? Math.floor((P.y - 40) / 16) * 16 : -128;
+    const ny0 = cull.los ? Math.floor((P.y - 70) / 16) * 16 : -128;
     if (ny0 !== view.y0) { view.y0 = ny0; markAllDirty(); }
     view.y1 = Math.floor(P.y + 24);
-    updateChunks(P.x, P.z, 4, P.yaw);
-    if (!firstReady) firstReady = chunksReady(P.x, P.z);
+    didChunk = updateChunks(P.x, P.z, 4, P.yaw);
+    if (!firstReady) firstReady = chunksReady(P.x, P.z) && chunksAround(P.x, P.z, 1) && performance.now() - enterAt > 2500;
     ready = firstReady;
   }
   setLoading(!!room && !firstReady);
@@ -274,7 +276,7 @@ function loop(now) {
   wasWater = P.inWater; lx = P.x; lz = P.z;
   if (G.online) G.online.updateOthers(dt);
   updateItems(dt, !frozen);
-  rebuild(1);
+  if (!didChunk) rebuild(1);
   const eyeY = P.y + (P.riding && P.seatH ? P.seatH : (P.sneak ? 1.3 : 1.6));
   const pc = placeCam([P.x, eyeY, P.z], P.yaw, P.pitch);
   camera.position.set(pc[0], pc[1], pc[2]);
