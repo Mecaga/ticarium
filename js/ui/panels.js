@@ -92,8 +92,8 @@ function drawSettings() {
   }
   h += `<div class="row"><div class="n">Ses<small>Vuruş, kırma, koyma sesleri</small></div>${on(!sfx.isMuted(), 'setSnd')}</div>`;
   h += `<div class="row"><div class="n">Eldeki eşya<small>Elindeki eşyayı göster (sen ve diğerleri)</small></div>${on(localStorage.getItem('bd_hand') !== '0', 'setHand')}</div>`;
-  h += `<div class="row"><div class="n">Chunk sınırı<small>Görünen alan: ${cfg.n || 32}×${cfg.n || 32} (az = hızlı)</small></div><div id="setChunk">` +
-    [16, 32, 64, 128].map(n => `<button data-ck="${n}" class="${(cfg.n || 32) === n ? 'sell' : 'buy'}">${n}×${n}</button>`).join('') + '</div></div>';
+  h += `<div class="row"><div class="n">Chunk sınırı<small>Görüş: ${cfg.n || 32} blok (az = hızlı)</small></div><div id="setChunk">` +
+    [16, 32, 64, 128].map(n => `<button data-ck="${n}" class="${(cfg.n || 32) === n ? 'sell' : 'buy'}">${n}</button>`).join('') + '</div></div>';
   if (canSave()) {
     h += `<div class="row"><div class="n">Kaydet<small>Otomatik: 15 sn'de bir</small></div><button id="setSave" class="buy">💾 Kaydet</button></div>`;
   } else {
