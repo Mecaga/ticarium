@@ -25,12 +25,38 @@ export function setChunkSize(blocks) {
 try { setChunkSize(+localStorage.getItem('bd_view') || 32); } catch (e) {}
 export const view = { y0: -128, y1: 127 };   // main.js üst sınırı (y1) günceller
 
+export const cull = { on: true, los: true };
+try { const s = JSON.parse(localStorage.getItem('bd_cull') || 'null'); if (s) Object.assign(cull, s); } catch (e) {}
+export function setCull(o) { Object.assign(cull, o); try { localStorage.setItem('bd_cull', JSON.stringify(cull)); } catch (e) {} }
+
 const chunks = new Map();
 const mods = new Map();
 const urgent = new Set();
 const ck = (cx, cz) => (cx + 4096) * 8192 + (cz + 4096);
 let _seed = 1, _kind = 'normal', _sp = null, lcK = -1, lc = null;
 let group = null, material, waterMat, lavaMat, glassMat, hl;
+
+export function markAllDirty() {
+  for (const c of chunks.values()) if (c.dirty === 0) c.dirty = 1;
+}
+
+const _fr = new THREE.Frustum(), _pm = new THREE.Matrix4(), _sp = new THREE.Sphere();
+export function cullChunks(camera, py) {
+  const meshes = ['mt', 'mw', 'ml', 'mg'];
+  if (!cull.on) {
+    for (const c of chunks.values()) for (const k of Object.keys(c)) if ((meshes.includes(k) || k.startsWith('p_')) && c[k]) c[k].visible = true;
+    return;
+  }
+  camera.updateMatrixWorld();
+  _pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+  _fr.setFromProjectionMatrix(_pm);
+  for (const c of chunks.values()) {
+    _sp.center.set(c.cx * CW + CW / 2, py, c.cz * CW + CW / 2);
+    _sp.radius = CW * 0.9 + 70;                      // dikeyi kapsayan geniş küre
+    const vis = _fr.intersectsSphere(_sp);
+    for (const k of Object.keys(c)) if ((meshes.includes(k) || k.startsWith('p_')) && c[k]) c[k].visible = vis;
+  }
+}
 
 function chunkAt(x, z) {
   const cx = Math.floor(x / CW), cz = Math.floor(z / CW), k = ck(cx, cz);
@@ -599,7 +625,8 @@ function buildChunk(c) {
     }
   };
   const x0 = c.cx * CW, z0 = c.cz * CW;
-  const yLo = Math.max(0, c.minY), yHi = Math.min(Math.ceil(c.top / (CW * CW)), view.y1 + YO + 2);
+  const yLo = cull.los ? Math.max(0, c.minY, view.y0 + YO - 1) : Math.max(0, c.minY);
+  const yHi = Math.min(Math.ceil(c.top / (CW * CW)), view.y1 + YO + 2);
   for (let yi = yLo; yi < yHi; yi++) for (let lz = 0; lz < CW; lz++) for (let lx = 0; lx < CW; lx++) {
     const y = yi - YO;
     const raw = c.b[(yi * CW + lz) * CW + lx];
