@@ -1,6 +1,9 @@
 // DOSYA: js/main.js
 import { eco, startPriceTicker } from './game/economy.js';
-import { generate, initRender, rebuild, updateTarget, isWater, updateChunks, chunksReady, get, target, surfaceY, view, cfg } from './world/world.js';
+import {
+  generate, initRender, rebuild, updateTarget, isWater, updateChunks, chunksReady,
+  get, target, surfaceY, view, cfg, cullChunks, cull, markAllDirty
+} from './world/world.js';
 import { P, updatePlayer, jump } from './entities/player.js';
 import { initInput } from './ui/input.js';
 import { drawHud, drawMarket, toggleMarket, isMarketOpen, hooks, MARKET_ON } from './ui/ui.js';
@@ -238,6 +241,8 @@ function loop(now) {
   if (room) {
     const wantFar = Math.max(140, (cfg.n || 32) * 1.5);
     if (camera.far !== wantFar) { camera.far = wantFar; camera.updateProjectionMatrix(); }
+    const ny0 = cull.los ? Math.floor((P.y - 40) / 16) * 16 : -128;
+    if (ny0 !== view.y0) { view.y0 = ny0; markAllDirty(); }
     view.y1 = Math.floor(P.y + 24);
     updateChunks(P.x, P.z, 4, P.yaw);
     if (!firstReady) firstReady = chunksReady(P.x, P.z);
@@ -276,6 +281,7 @@ function loop(now) {
   camera.rotation.set(pc[4], pc[3], 0);
   const uw = isWater(Math.floor(camera.position.x), Math.floor(camera.position.y), Math.floor(camera.position.z));
   updateSky(dt, camera, uw);
+  cullChunks(camera, P.y);
   const keepP = camera.position.clone(), keepR = camera.rotation.clone();
   camera.position.set(P.x, eyeY, P.z); camera.rotation.set(P.pitch, P.yaw, 0);
   updateTarget(camera);
