@@ -84,18 +84,16 @@ export const isWater = (x, y, z) => get(x, y, z) === WATER;
 export const isLava = (x, y, z) => get(x, y, z) === LAVA;
 export const BOXES = {};   // ince bloklar: id -> [x0,y0,z0,x1,y1,z1] (yatak, kapı)
 export const BOXFN = {};   // yöne ya da komşuya bağlı şekiller: id -> (x, y, z, f) => [[x0,y0,z0,x1,y1,z1], ...]
-// f = oyuncuya bakan yön (0 K, 1 D, 2 G, 3 B). Levha arkada, yani f'nin tersindeki kenarda.
 const CV_PLATE = [[0, 0, 0.9, 1, 1, 1], [0, 0, 0, 0.1, 1, 1], [0, 0, 0, 1, 1, 0.1], [0.9, 0, 0, 1, 1, 1]];
 BOXFN[CANVAS] = (x, y, z, f) => [CV_PLATE[f & 3]];
 BOXES[CANVAS] = CV_PLATE[0];
-export const MBOX = {};   // çok kutulu çizim: (x,y,z,yön) => [[kutu, yüzler], ...] (sadece görünüm)
+export const MBOX = {};
 for (let i = 0; i < 3; i++) {
   BOXES[N.KAR_1 + i] = [0, 0, 0, 1, 0.25 * (i + 1), 1];
-  FACE_TILES[N.KAR_1 + i] = FACE_TILES[N.KAR];   // atlas yedeği: kar dokusu
+  FACE_TILES[N.KAR_1 + i] = FACE_TILES[N.KAR];
 }
 
 export const solid = (x, y, z) => { const t = get(x, y, z); return t !== 0 && !BOXES[t] && !isPlant(t) && t !== WATER && t !== LAVA; };
-// Bir hücredeki kutular: önce BOXFN (yöne bağlı), yoksa BOXES. Kutu yoksa null.
 export function boxesOf(t, x, y, z) {
   if (!t) return null;
   const fn = BOXFN[t];
@@ -104,7 +102,6 @@ export function boxesOf(t, x, y, z) {
   return b ? [b] : null;
 }
 
-// Nokta bir kutunun içinde mi (hedefleme için)
 export function pointHit(px, py, pz) {
   const x = Math.floor(px), y = Math.floor(py), z = Math.floor(pz);
   const bs = boxesOf(get(x, y, z), x, y, z);
@@ -115,12 +112,9 @@ export function pointHit(px, py, pz) {
 }
 const opaque = t => t !== 0 && !BOXES[t] && !isPlant(t) && t !== WATER && t !== LAVA && t !== GLASS;
 
-// Görüşü kesen bloklar: tam bloklar ile KAPALI kapı parçaları (240-243 alt, 248-251 üst).
-// Bitki, su, lav, cam, yatak, ray, kar katmanı, merdiven gibi alçak ya da şeffaf şeyler görüşü kesmez.
 const shutDoor = t => (t >= 240 && t <= 243) || (t >= 248 && t <= 251);
 export const blocksSight = t => t !== 0 && t !== GLASS && t !== WATER && t !== LAVA && !isPlant(t) && (shutDoor(t) || !BOXES[t]);
 
-// İki nokta arasında görüşü kesen blok var mı. 0.12 blokluk adımlarla tarar, ince kapı levhası atlanmaz.
 export function sightClear(ax, ay, az, bx, by, bz) {
   const dx = bx - ax, dy = by - ay, dz = bz - az;
   const n = Math.ceil(Math.hypot(dx, dy, dz) / 0.12);
@@ -132,7 +126,7 @@ export function sightClear(ax, ay, az, bx, by, bz) {
 }
 
 export const wh = { fn: null };
-export const variantHook = { fn: null };   // ray şekli gibi çizim varyantları (dünyada saklanmaz)
+export const variantHook = { fn: null };
 export const wlHook = { fn: null };
 export const ph = { fn: null };
 
@@ -755,7 +749,76 @@ function buildChunk(c) {
   }
   for (const k of Object.keys(c)) {
     if (k.startsWith('p_') && c[k] && !pngS.has(k.slice(2))) {
-      group.remove(c[k]); c[k].geometry.dispose(); c[f] = null;
+      group.remove(c[k]); c[k].geometry.dispose(); c[k] = null;
     }
   }
 }
+
+export function rebuild(max = 2) {
+  if (!group || !urgent.size) return;
+  let n = 0;
+  for (const k of urgent) {
+    urgent.delete(k);
+    const c = chunks.get(k);
+    if (c && c.dirty === 2) { buildChunk(c); if (++n >= max) break; }
+  }
+}
+
+export let target = null, prev = null, wtarget = null, stgt = null;
+
+export function updateTarget(camera) {
+  if (!camera || !FACE_TILES) return;
+  const d = new THREE.Vector3(0, 0, -1).applyEuler(camera.rotation);
+  facX = -d.x; facZ = -d.z;
+  const o = camera.position;
+  let lx = -1e9, ly = -1e9, lz = -1e9;
+  target = prev = wtarget = stgt = null;
+  for (let s = 0; s < 6; s += 0.04) {
+    const px = o.x + d.x * s, py = o.y + d.y * s, pz = o.z + d.z * s;
+    const x = Math.floor(px), y = Math.floor(py), z = Math.floor(pz);
+    const t = get(x, y, z), same = x === lx && y === ly && z === lz;
+    let hit = false;
+    if (t === WATER || t === LAVA) {
+      if (!same && !wtarget && waterLvl(x, y, z) === 0) wtarget = [x, y, z];
+    } else if (t) {
+      if (isPlant(t)) {
+        if (!target && (tgtOpts.sneak || !isCrop(t))) { target = [x, y, z]; prev = lx === -1e9 ? null : [lx, ly, lz]; }
+      } else if (BOXES[t]) hit = pointHit(px, py, pz);
+      else hit = true;
+    }
+    if (hit) {
+      if (!target) { target = [x, y, z]; prev = lx === -1e9 ? null : [lx, ly, lz]; }
+      stgt = [x, y, z];
+      if (stgt && !prev) prev = null;
+      break;
+    }
+    const boxed = !!t && t !== WATER && t !== LAVA && !isPlant(t) && !!(BOXES[t] || BOXFN[t]);
+    if (!same && !boxed) { lx = x; ly = y; lz = z; }
+  }
+  if (!hl) return;
+  hl.visible = !!target;
+  if (target) hl.position.set(target[0] + 0.5, target[1] + 0.5, target[2] + 0.5);
+}
+
+let facX = 0, facZ = 1;
+const FRONT = [[2, -1], [0, 1], [2, 1], [0, -1]];
+const FRONTS = new Set([N.SANDIK, N.OCAK, N.PISTON, N.YAPISKAN_PISTON, N.GOZLEMCI, N.FIRLATICI, N.BIRAKICI]);
+const isFront = (t, f, a, s) => {
+  if (!FRONTS.has(t)) return false;
+  const g = (t === N.SANDIK || t === N.OCAK) ? (f & 3) : ((f + 2) & 3);
+  return a === FRONT[g][0] && s === FRONT[g][1];
+};
+
+export function placeVal(t) {
+  if (t !== N.SANDIK && t !== N.OCAK) return t;
+  let f;
+  if (Math.abs(facX) > Math.abs(facZ)) f = facX > 0 ? 1 : 3;
+  else f = facZ > 0 ? 2 : 0;
+  return t | (f << 8);
+}
+
+export const faceAt = (x, y, z) => {
+  if (y < YMIN || y >= YMAX) return 0;
+  const c = chunkAt(x, z);
+  return c ? c.f[((y + YO) * CW + (z - c.cz * CW)) * CW + (x - c.cx * CW)] : 0;
+};
