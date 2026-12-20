@@ -89,12 +89,12 @@ const scene = new THREE.Scene();
 G.scene = scene;
 scene.background = new THREE.Color(0x87ceeb);
 scene.fog = new THREE.Fog(0x87ceeb, 36, 72);
-const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 140);
+const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 400);
 camera.rotation.order = 'YXZ';
 G.camera = camera;
 scene.add(camera);
 const renderer = new THREE.WebGLRenderer({ antialias: false });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25));
 renderer.setSize(innerWidth, innerHeight);
 document.body.prepend(renderer.domElement);
 const amb = new THREE.AmbientLight(0xffffff, 0.7);
@@ -238,9 +238,7 @@ function loop(now) {
   if (room) {
     const wantFar = Math.max(140, (cfg.n || 32) * 1.5);
     if (camera.far !== wantFar) { camera.far = wantFar; camera.updateProjectionMatrix(); }
-    const half = Math.max(12, Math.floor((cfg.n || 32) / 2));
-    view.y0 = Math.floor(P.y - half);
-    view.y1 = Math.floor(P.y + half + 1.7);
+    view.y1 = Math.floor(P.y + 24);
     updateChunks(P.x, P.z, 4, P.yaw);
     if (!firstReady) firstReady = chunksReady(P.x, P.z);
     ready = firstReady;
