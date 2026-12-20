@@ -344,15 +344,23 @@ function genChunk(c) {
   }
   let top = b.length; while (top > 0 && !b[top - 1]) top--;
   c.top = top;
-  let lo = 0;
-  while (lo < HT) {
-    let any = false;
-    const o = lo * CW * CW;
-    for (let i = o; i < o + CW * CW; i++) if (b[i] && b[i] !== 3) { any = true; break; }
-    if (any) break;
-    lo++;
+
+  let minY = HT, caveMin = HT;
+  for (let lz = 0; lz < CW; lz++) for (let lx = 0; lx < CW; lx++) {
+    let seenSurface = false;
+    for (let yi = HT - 1; yi >= 0; yi--) {
+      const t = b[(yi * CW + lz) * CW + lx];
+      if (!seenSurface) {
+        if (t && t !== WATER && t !== LAVA) {
+          seenSurface = true;
+          minY = Math.min(minY, Math.max(0, yi - 14));
+        }
+      } else if (!t && yi > 2 && yi >= minY - 40) {
+        caveMin = Math.min(caveMin, Math.max(0, yi - 2));
+      }
+    }
   }
-  c.minY = Math.max(0, lo - 1);
+  c.minY = minY === HT ? 0 : Math.min(minY, caveMin === HT ? minY : caveMin);
   return flows;
 }
 
@@ -416,7 +424,8 @@ export function updateChunks(px, pz, budgetMs = 4, yaw = 0) {
       for (const [ax, az] of D4) { const n = chunks.get(ck(cx + ax, cz + az)); if (n) touch(n); }
       if (wh.fn) for (const i of flows) wh.fn(cx * CW + (i % CW), Math.floor(i / (CW * CW)) - YO, cz * CW + (Math.floor(i / CW) % CW));
       did++;
-    } else if (c.dirty === 1) { buildChunk(c); did++; }
+      break;
+    } else if (c.dirty === 1) { buildChunk(c); did++; break; }
   }
   if (!did) {
     const R2 = cfg.rd + 2;
@@ -433,6 +442,15 @@ export function chunksReady(px, pz) {
   const cx0 = Math.floor(px / CW), cz0 = Math.floor(pz / CW);
   const c = chunks.get(ck(cx0, cz0));
   return !!c && c.dirty !== 1;
+}
+
+export function chunksAround(px, pz, r) {
+  const cx0 = Math.floor(px / CW), cz0 = Math.floor(pz / CW);
+  for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) {
+    const c = chunks.get(ck(cx0 + dx, cz0 + dz));
+    if (!c || c.dirty === 1) return false;
+  }
+  return true;
 }
 
 let refreshQueued = false;
@@ -619,7 +637,7 @@ function buildChunk(c) {
     }
   };
   const x0 = c.cx * CW, z0 = c.cz * CW;
-  const yLo = cull.los ? Math.max(0, c.minY, view.y0 + YO - 1) : Math.max(0, c.minY);
+  const yLo = cull.los ? Math.max(c.minY, view.y0 + YO - 1) : Math.max(0, c.minY);
   const yHi = Math.min(Math.ceil(c.top / (CW * CW)), view.y1 + YO + 2);
   for (let yi = yLo; yi < yHi; yi++) for (let lz = 0; lz < CW; lz++) for (let lx = 0; lx < CW; lx++) {
     const y = yi - YO;
