@@ -1,4 +1,4 @@
-// js/ui/panels.js — Plan Adım 1: GM1/GM2 Can ve Açlık Bar Gizleme + Eldeki Eşya Ayarı + Seed Gösterimi
+// js/ui/panels.js — Plan Adım 1: GM1/GM2 Can ve Açlık Bar Gizleme + Eldeki Eşya Ayarı + Seed Gösterimi + Culling/LOS
 import { G } from '../core/state.js';
 import { toast } from './ui.js';
 import { sfx } from '../core/sound.js';
@@ -8,7 +8,7 @@ import { showFood } from '../entities/hunger.js';
 import { setChatVisible } from './chat.js';
 import { isCreative } from '../game/creative.js';
 import { P } from '../entities/player.js';
-import { cfg, setChunkSize } from '../world/world.js';
+import { cfg, setChunkSize, cull, setCull, markAllDirty } from '../world/world.js';
 
 const $ = id => document.getElementById(id);
 export const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -94,6 +94,8 @@ function drawSettings() {
   h += `<div class="row"><div class="n">Eldeki eşya<small>Elindeki eşyayı göster (sen ve diğerleri)</small></div>${on(localStorage.getItem('bd_hand') !== '0', 'setHand')}</div>`;
   h += `<div class="row"><div class="n">Chunk sınırı<small>Görüş: ${cfg.n || 32} blok (az = hızlı)</small></div><div id="setChunk">` +
     [16, 32, 64, 128].map(n => `<button data-ck="${n}" class="${(cfg.n || 32) === n ? 'sell' : 'buy'}">${n}</button>`).join('') + '</div></div>';
+  h += `<div class="row"><div class="n">Kamera culling<small>Arkadaki chunk çizilmez (hızlı)</small></div>${on(cull.on, 'setCullOn')}</div>`;
+  h += `<div class="row"><div class="n">LOS culling<small>Çok aşağıdaki kapalı katmanlar çizilmez</small></div>${on(cull.los, 'setCullLos')}</div>`;
   if (canSave()) {
     h += `<div class="row"><div class="n">Kaydet<small>Otomatik: 15 sn'de bir</small></div><button id="setSave" class="buy">💾 Kaydet</button></div>`;
   } else {
@@ -125,6 +127,8 @@ $('setBox').addEventListener('click', async e => {
   if (b.id === 'setSnd') { sfx.setMuted(!sfx.isMuted()); return drawSettings(); }
   if (b.id === 'setHand') { localStorage.setItem('bd_hand', localStorage.getItem('bd_hand') === '0' ? '1' : '0'); return drawSettings(); }
   if (b.dataset.ck) { setChunkSize(+b.dataset.ck); return drawSettings(); }
+  if (b.id === 'setCullOn') { setCull({ on: !cull.on }); return drawSettings(); }
+  if (b.id === 'setCullLos') { setCull({ los: !cull.los }); markAllDirty(); return drawSettings(); }
   if (b.id === 'setCopy') {
     try { await navigator.clipboard.writeText(room.code); toast('Kod kopyalandı: ' + room.code); }
     catch (err) { toast('Kod: ' + room.code); }
