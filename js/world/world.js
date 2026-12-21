@@ -16,13 +16,13 @@ import { genNormal } from './gen/normal.js';
 export const tgtOpts = { sneak: false };
 export const BUILD = 23;
 export const CW = 25, H = 128, YMIN = -128, YMAX = 128, YO = 128, HT = 256, SEA = 10, SNOW_H = 32;
-export const cfg = { rd: 2, n: 32 };   // görüş mesafesi (blok): 16, 32, 64, 128
+export const cfg = { rd: 1, n: 24 };   // görüş mesafesi (blok): 16, 24, 32, 64, 128
 export function setChunkSize(blocks) {
   cfg.n = blocks;
-  cfg.rd = Math.max(1, Math.ceil(blocks / CW));
+  cfg.rd = Math.max(1, Math.floor(blocks / CW));
   try { localStorage.setItem('bd_view', String(blocks)); } catch (e) {}
 }
-try { setChunkSize(+localStorage.getItem('bd_view') || 32); } catch (e) {}
+try { setChunkSize(+localStorage.getItem('bd_view') || 24); } catch (e) {}
 export const view = { y0: -128, y1: 127 };   // main.js üst sınırı (y1) günceller
 
 export const cull = { on: true, los: true };
@@ -51,8 +51,11 @@ export function cullChunks(camera, py) {
   _pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
   _fr.setFromProjectionMatrix(_pm);
   for (const c of chunks.values()) {
-    _cullSp.center.set(c.cx * CW + CW / 2, py, c.cz * CW + CW / 2);
-    _cullSp.radius = CW * 0.9 + 70;                      // dikeyi kapsayan geniş küre
+    const minY = c.minY - YO;
+    const maxY = Math.max(minY + 16, Math.ceil(c.top / (CW * CW)) - YO);
+    const cy = Math.max(minY, Math.min(py, maxY));
+    _cullSp.center.set(c.cx * CW + CW / 2, cy, c.cz * CW + CW / 2);
+    _cullSp.radius = CW * 0.85 + 12;
     const vis = _fr.intersectsSphere(_cullSp);
     for (const k of Object.keys(c)) if ((meshes.includes(k) || k.startsWith('p_')) && c[k]) c[k].visible = vis;
   }
@@ -428,7 +431,7 @@ export function updateChunks(px, pz, budgetMs = 4, yaw = 0) {
     } else if (c.dirty === 1) { buildChunk(c); did++; break; }
   }
   if (!did) {
-    const R2 = cfg.rd + 2;
+    const R2 = cfg.rd + 1;
     for (const [k, c] of chunks) {
       if (Math.abs(c.cx - cx0) > R2 || Math.abs(c.cz - cz0) > R2) {
         disposeChunk(c); chunks.delete(k); urgent.delete(k); lcK = -1;
@@ -637,7 +640,7 @@ function buildChunk(c) {
     }
   };
   const x0 = c.cx * CW, z0 = c.cz * CW;
-  const yLo = cull.los ? Math.max(c.minY, view.y0 + YO - 1) : Math.max(0, c.minY);
+  const yLo = cull.los ? Math.max(0, c.minY, view.y0 + YO - 1) : Math.max(0, c.minY);
   const yHi = Math.min(Math.ceil(c.top / (CW * CW)), view.y1 + YO + 2);
   for (let yi = yLo; yi < yHi; yi++) for (let lz = 0; lz < CW; lz++) for (let lx = 0; lx < CW; lx++) {
     const y = yi - YO;
