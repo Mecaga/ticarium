@@ -100,9 +100,16 @@ export function updateSky(dt, camera, uw) {
   if (uw) tmp.copy(DEEP).multiplyScalar(0.3 + 0.7 * k);
   scene.background.copy(tmp);
   scene.fog.color.copy(tmp);
-  const n = cfg.n || 32;
-  scene.fog.near = uw ? 0.5 : Math.max(20, n * 0.6);
-  scene.fog.far = uw ? 24 : Math.max(48, n);
+  const n = cfg.n || 24;
+  scene.fog.near = uw ? 0.5 : 14;
+  scene.fog.far = uw ? 24 : Math.max(32, n * 1.3);
+  if (camera && camera.far !== undefined) {
+    const targetFar = Math.max(120, n * 1.6);
+    if (Math.abs(camera.far - targetFar) > 1) {
+      camera.far = targetFar;
+      camera.updateProjectionMatrix();
+    }
+  }
 
   setWorldLight((0.3 + 0.7 * k) * (uw ? 0.9 : 1));
   if (ambient) ambient.intensity = 0.25 + 0.5 * k;
