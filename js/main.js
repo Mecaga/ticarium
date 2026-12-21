@@ -238,7 +238,7 @@ drawHearts(20, 20);
 
 let last = performance.now(), lastCoord = '', lx = P.x, lz = P.z, wasWater = false;
 let fpsN = 0, fpsT = 0, fps = 0;
-let firstReady = false, lastRoom = null, enterAt = 0, lastViewY = 1e9;
+let firstReady = false, lastRoom = null, enterAt = 0, lastViewY = 1e9, lastSurfAt = 0;
 function loop(now) {
   requestAnimationFrame(loop);
   const raw = (now - last) / 1000;
@@ -248,7 +248,7 @@ function loop(now) {
   if (fpsT >= 0.5) { fps = Math.round(fpsN / fpsT); fpsN = 0; fpsT = 0; }
 
   const room = G.room;
-  if (room !== lastRoom) { lastRoom = room; firstReady = false; enterAt = performance.now(); lastViewY = 1e9; }
+  if (room !== lastRoom) { lastRoom = room; firstReady = false; enterAt = performance.now(); lastViewY = 1e9; lastSurfAt = 0; view.deep = false; }
   let ready = true;
   let didChunk = 0;
   let ready3x3 = 0;
@@ -257,14 +257,25 @@ function loop(now) {
     if (Math.abs(camera.far - wantFar) > 1) { camera.far = wantFar; camera.updateProjectionMatrix(); }
     const ny0 = cull.los ? Math.floor((P.y - 24) / 16) * 16 : -128;
     const ny1 = Math.floor(P.y + 20);
+    let dirtyNeeded = false;
     if (ny0 !== view.y0 || Math.abs(ny1 - lastViewY) >= 8) {
       view.y0 = ny0;
       view.y1 = ny1;
       lastViewY = ny1;
-      markAllDirty();
+      dirtyNeeded = true;
     } else {
       view.y1 = ny1;
     }
+    if (now - lastSurfAt >= 250) {
+      lastSurfAt = now;
+      const sy = surfaceY(Math.floor(P.x), Math.floor(P.z));
+      const deep = sy >= 0 && P.y < sy - 6;
+      if (deep !== view.deep) {
+        view.deep = deep;
+        dirtyNeeded = true;
+      }
+    }
+    if (dirtyNeeded) markAllDirty();
     didChunk = updateChunks(P.x, P.z, 4, P.yaw);
     ready3x3 = chunksAroundCount(P.x, P.z, 1);
     if (!firstReady) firstReady = chunksReady(P.x, P.z) && chunksAround(P.x, P.z, 1) && performance.now() - enterAt > 1500;
