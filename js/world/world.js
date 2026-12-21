@@ -23,7 +23,7 @@ export function setChunkSize(blocks) {
   try { localStorage.setItem('bd_view', String(blocks)); } catch (e) {}
 }
 try { setChunkSize(+localStorage.getItem('bd_view') || 24); } catch (e) {}
-export const view = { y0: -128, y1: 127 };   // main.js üst sınırı (y1) günceller
+export const view = { y0: -128, y1: 127, deep: false };   // main.js üst sınırı (y1) ve derinlik modu günceller
 
 export const cull = { on: true, los: true };
 try { const s = JSON.parse(localStorage.getItem('bd_cull') || 'null'); if (s) Object.assign(cull, s); } catch (e) {}
@@ -158,6 +158,7 @@ export const set = (x, y, z, t) => {
   const old = c.b[i];
   c.b[i] = tt; c.l[i] = lv; c.f[i] = fc;
   if (tt && i >= c.top) c.top = i + 1;
+  if (c.surf && tt && tt !== WATER && tt !== LAVA && y > c.surf[lz * CW + lx]) c.surf[lz * CW + lx] = y;
   markDirty(c, lx, lz);
   if (old && isPlant(old) && (tt === WATER || tt === LAVA) && ph.fn) ph.fn(x, y, z, old);
   if (wh.fn) wh.fn(x, y, z);
@@ -300,7 +301,7 @@ export function losBlocked(ex, ey, ez, dx, dy, dz, t) {
 }
 
 function newChunk(cx, cz) {
-  return { cx, cz, b: new Uint8Array(CW * HT * CW), l: new Uint8Array(CW * HT * CW), f: new Uint8Array(CW * HT * CW), dirty: 1, top: 0, minY: 0, mt: null, mw: null, ml: null, mg: null };
+  return { cx, cz, b: new Uint8Array(CW * HT * CW), l: new Uint8Array(CW * HT * CW), f: new Uint8Array(CW * HT * CW), surf: null, dirty: 1, top: 0, minY: 0, mt: null, mw: null, ml: null, mg: null };
 }
 
 function genChunk(c) {
@@ -348,21 +349,25 @@ function genChunk(c) {
   let top = b.length; while (top > 0 && !b[top - 1]) top--;
   c.top = top;
 
+  const surf = new Int16Array(CW * CW);
   let minY = HT, caveMin = HT;
   for (let lz = 0; lz < CW; lz++) for (let lx = 0; lx < CW; lx++) {
-    let seenSurface = false;
+    let seenSurface = false, s = YMIN;
     for (let yi = HT - 1; yi >= 0; yi--) {
       const t = b[(yi * CW + lz) * CW + lx];
       if (!seenSurface) {
         if (t && t !== WATER && t !== LAVA) {
           seenSurface = true;
+          s = yi - YO;
           minY = Math.min(minY, Math.max(0, yi - 14));
         }
       } else if (!t && yi > 2 && yi >= minY - 40) {
         caveMin = Math.min(caveMin, Math.max(0, yi - 2));
       }
     }
+    surf[lz * CW + lx] = s;
   }
+  c.surf = surf;
   c.minY = minY === HT ? 0 : Math.min(minY, caveMin === HT ? minY : caveMin);
   return flows;
 }
@@ -644,6 +649,7 @@ function buildChunk(c) {
   const yHi = Math.min(Math.ceil(c.top / (CW * CW)), view.y1 + YO + 2);
   for (let yi = yLo; yi < yHi; yi++) for (let lz = 0; lz < CW; lz++) for (let lx = 0; lx < CW; lx++) {
     const y = yi - YO;
+    if (!view.deep && c.surf && y < c.surf[lz * CW + lx] - 3) continue;
     const raw = c.b[(yi * CW + lz) * CW + lx];
     if (!raw) continue;
     const x = x0 + lx, z = z0 + lz;
@@ -720,8 +726,11 @@ function buildChunk(c) {
       const qPts = [], qBrs = [], qUvs = [];
 
       const pface = a === 1 ? (s > 0 ? 'top' : 'bottom') : (isFront(t, fcur, a, s) ? 'front' : 'side');
-      const pm = pn ? pngMat(pn, pface) : null;
-      const S2 = pm ? (pngS.get(pn + '/' + pface) || (pngS.set(pn + '/' + pface, sink()), pngS.get(pn + '/' + pface))) : null;
+      const pkey = pn ? (pn + '/' + pface) : null;
+      const pm = pkey ? pngMat(pn, pface) : null;
+      const S2 = pm && (pngS.has(pkey) || pngS.size < 6)
+        ? (pngS.get(pkey) || (pngS.set(pkey, sink()), pngS.get(pkey)))
+        : null;
 
       for (let k = 0; k < 4; k++) {
         const cu = order[k][0], cv = order[k][1];
@@ -770,7 +779,7 @@ function buildChunk(c) {
   }
   for (const k of Object.keys(c)) {
     if (k.startsWith('p_') && c[k] && !pngS.has(k.slice(2))) {
-      group.remove(c[k]); c[k].geometry.dispose(); c[k] = null;
+      group.remove(c[k]); c[k].geometry.dispose(); c[f] = null;
     }
   }
 }
