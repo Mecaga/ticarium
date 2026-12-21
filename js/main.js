@@ -2,7 +2,7 @@
 import { eco, startPriceTicker } from './game/economy.js';
 import {
   generate, initRender, rebuild, updateTarget, isWater, updateChunks, chunksReady, chunksAround,
-  get, target, surfaceY, view, cfg, cullChunks, cull, markAllDirty
+  get, target, surfaceY, view, cfg, cullChunks, cull, markAllDirty, CW
 } from './world/world.js';
 import { P, updatePlayer, jump } from './entities/player.js';
 import { initInput } from './ui/input.js';
@@ -92,8 +92,8 @@ const $ = id => document.getElementById(id);
 const scene = new THREE.Scene();
 G.scene = scene;
 scene.background = new THREE.Color(0x87ceeb);
-scene.fog = new THREE.Fog(0x87ceeb, 36, 72);
-const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 400);
+scene.fog = new THREE.Fog(0x87ceeb, 14, 32);
+const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 120);
 camera.rotation.order = 'YXZ';
 G.camera = camera;
 scene.add(camera);
@@ -148,10 +148,12 @@ loadEl.innerHTML = '<style>@keyframes bdb{0%,100%{transform:translateY(0) rotate
   '.bdc i:nth-child(3){animation-delay:.36s;background:#c8a050;border-color:#7a5a20;box-shadow:inset 0 -6px #8b6a28}' +
   '.bdc i:nth-child(4){animation-delay:.54s;background:#50e1d7;border-color:#1c8a82;box-shadow:inset 0 -6px #2cb0a8}' +
   '#bdbar{width:min(70vw,300px);height:12px;background:#0008;border:2px solid #fff6;margin-top:6px}#bdbar b{display:block;height:100%;background:#7bd936;animation:bdp 6s ease-out forwards}</style>' +
-  '<div class="bdc"><i></i><i></i><i></i><i></i></div><div style="font:700 20px system-ui;text-shadow:0 2px #000">Dünya oluşturuluyor...</div><div id="bdbar"><b></b></div>';
+  '<div class="bdc"><i></i><i></i><i></i><i></i></div><div id="bdloadtxt" style="font:700 20px system-ui;text-shadow:0 2px #000">Dünya oluşturuluyor...</div><div id="bdbar"><b></b></div>';
 document.body.appendChild(loadEl);
 let loadShown = false, loadSince = 0;
-function setLoading(on) {
+function setLoading(on, label) {
+  const txt = loadEl.querySelector('#bdloadtxt');
+  if (txt && label) txt.textContent = label;
   if (on && !loadShown) {
     loadShown = true; loadSince = performance.now();
     loadEl.style.display = 'flex'; loadEl.style.opacity = '1';
@@ -160,6 +162,15 @@ function setLoading(on) {
     loadShown = false; loadEl.style.opacity = '0';
     setTimeout(() => { if (!loadShown) loadEl.style.display = 'none'; }, 500);
   }
+}
+
+function chunksAroundCount(px, pz, r) {
+  const cx0 = Math.floor(px / CW), cz0 = Math.floor(pz / CW);
+  let readyCount = 0;
+  for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) {
+    if (chunksReady(cx0 * CW + dx * CW + 1, cz0 * CW + dz * CW + 1)) readyCount++;
+  }
+  return readyCount;
 }
 
 function bindBtn(id, fn) {
@@ -227,7 +238,7 @@ drawHearts(20, 20);
 
 let last = performance.now(), lastCoord = '', lx = P.x, lz = P.z, wasWater = false;
 let fpsN = 0, fpsT = 0, fps = 0;
-let firstReady = false, lastRoom = null, enterAt = 0;
+let firstReady = false, lastRoom = null, enterAt = 0, lastViewY = 1e9;
 function loop(now) {
   requestAnimationFrame(loop);
   const raw = (now - last) / 1000;
@@ -237,20 +248,29 @@ function loop(now) {
   if (fpsT >= 0.5) { fps = Math.round(fpsN / fpsT); fpsN = 0; fpsT = 0; }
 
   const room = G.room;
-  if (room !== lastRoom) { lastRoom = room; firstReady = false; enterAt = performance.now(); }
+  if (room !== lastRoom) { lastRoom = room; firstReady = false; enterAt = performance.now(); lastViewY = 1e9; }
   let ready = true;
   let didChunk = 0;
+  let ready3x3 = 0;
   if (room) {
-    const wantFar = Math.max(140, (cfg.n || 32) * 1.5);
-    if (camera.far !== wantFar) { camera.far = wantFar; camera.updateProjectionMatrix(); }
-    const ny0 = cull.los ? Math.floor((P.y - 70) / 16) * 16 : -128;
-    if (ny0 !== view.y0) { view.y0 = ny0; markAllDirty(); }
-    view.y1 = Math.floor(P.y + 24);
+    const wantFar = Math.max(120, (cfg.n || 24) * 1.6);
+    if (Math.abs(camera.far - wantFar) > 1) { camera.far = wantFar; camera.updateProjectionMatrix(); }
+    const ny0 = cull.los ? Math.floor((P.y - 24) / 16) * 16 : -128;
+    const ny1 = Math.floor(P.y + 20);
+    if (ny0 !== view.y0 || Math.abs(ny1 - lastViewY) >= 8) {
+      view.y0 = ny0;
+      view.y1 = ny1;
+      lastViewY = ny1;
+      markAllDirty();
+    } else {
+      view.y1 = ny1;
+    }
     didChunk = updateChunks(P.x, P.z, 4, P.yaw);
-    if (!firstReady) firstReady = chunksReady(P.x, P.z) && chunksAround(P.x, P.z, 1) && performance.now() - enterAt > 2500;
+    ready3x3 = chunksAroundCount(P.x, P.z, 1);
+    if (!firstReady) firstReady = chunksReady(P.x, P.z) && chunksAround(P.x, P.z, 1) && performance.now() - enterAt > 1500;
     ready = firstReady;
   }
-  setLoading(!!room && !firstReady);
+  setLoading(!!room && !firstReady, room && !firstReady ? `Dünya oluşturuluyor... (${ready3x3}/9)` : undefined);
 
   const frozen = isMarketOpen() || isMenuOpen() || isBagOpen() || panelOpen() || isChatOpen() || panelsOpen() || isDead() || (!!room && !ready);
   updatePlayer(dt, frozen);
