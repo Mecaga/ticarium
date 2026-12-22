@@ -87,6 +87,7 @@ export const isWater = (x, y, z) => get(x, y, z) === WATER;
 export const isLava = (x, y, z) => get(x, y, z) === LAVA;
 export const BOXES = {};   // ince bloklar: id -> [x0,y0,z0,x1,y1,z1] (yatak, kapı)
 export const BOXFN = {};   // yöne ya da komşuya bağlı şekiller: id -> (x, y, z, f) => [[x0,y0,z0,x1,y1,z1], ...]
+// f = oyuncuya bakan yön (0 K, 1 D, 2 G, 3 B). Levha arkada, yani f'nin tersindeki kenarda.
 const CV_PLATE = [[0, 0, 0.9, 1, 1, 1], [0, 0, 0, 0.1, 1, 1], [0, 0, 0, 1, 1, 0.1], [0.9, 0, 0, 1, 1, 1]];
 BOXFN[CANVAS] = (x, y, z, f) => [CV_PLATE[f & 3]];
 BOXES[CANVAS] = CV_PLATE[0];
@@ -416,12 +417,12 @@ export function updateChunks(px, pz, budgetMs = 4, yaw = 0) {
     for (let dx = -R; dx <= R; dx++) for (let dz = -R; dz <= R; dz++) {
       if (dx * dx + dz * dz > (R + 0.4) * (R + 0.4)) continue;
       const d2 = dx * dx + dz * dz;
-      wantList.push([cx0 + dx, cz0 + dz, d2 - ((dx * fx + dz * fz) / (Math.sqrt(d2) || 1)) * 1.5]);
+      wantList.push([cx0 + dx, cz0 + dz, d2 * 4 - ((dx * fx + dz * fz) / (Math.sqrt(d2) || 1)) * 0.5, d2]);
     }
     wantList.sort((a, b) => a[2] - b[2]);
   }
-  let did = 0;
-  for (const [cx, cz] of wantList) {
+  let did = 0, skip = 0;
+  for (const [cx, cz, , d2] of wantList) {
     if (did >= 1 || (did && performance.now() - t0 > budgetMs)) break;
     const k = ck(cx, cz);
     let c = chunks.get(k);
@@ -433,7 +434,10 @@ export function updateChunks(px, pz, budgetMs = 4, yaw = 0) {
       if (wh.fn) for (const i of flows) wh.fn(cx * CW + (i % CW), Math.floor(i / (CW * CW)) - YO, cz * CW + (Math.floor(i / CW) % CW));
       did++;
       break;
-    } else if (c.dirty === 1) { buildChunk(c); did++; break; }
+    } else if (c.dirty === 1) {
+      if (d2 > 4 && (++skip + (performance.now() | 0)) % 2) continue;
+      buildChunk(c); did++; break;
+    }
   }
   if (!did) {
     const R2 = cfg.rd + 1;
