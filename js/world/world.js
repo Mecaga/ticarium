@@ -649,7 +649,7 @@ function buildChunk(c) {
   const yHi = Math.min(Math.ceil(c.top / (CW * CW)), view.y1 + YO + 2);
   for (let yi = yLo; yi < yHi; yi++) for (let lz = 0; lz < CW; lz++) for (let lx = 0; lx < CW; lx++) {
     const y = yi - YO;
-    if (!view.deep && c.surf && y < c.surf[lz * CW + lx] - 3) continue;
+    if (!view.deep && c.surf && y < c.surf[lz * CW + lx] - 12) continue;
     const raw = c.b[(yi * CW + lz) * CW + lx];
     if (!raw) continue;
     const x = x0 + lx, z = z0 + lz;
