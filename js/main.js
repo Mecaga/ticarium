@@ -248,13 +248,23 @@ function loop(now) {
   if (fpsT >= 0.5) { fps = Math.round(fpsN / fpsT); fpsN = 0; fpsT = 0; }
 
   const room = G.room;
-  if (room !== lastRoom) { lastRoom = room; firstReady = false; enterAt = performance.now(); lastViewY = 1e9; lastSurfAt = 0; view.deep = false; }
+  if (room !== lastRoom) {
+    lastRoom = room;
+    firstReady = false;
+    enterAt = performance.now();
+    lastViewY = 1e9;
+    lastSurfAt = 0;
+    view.deep = false;
+  }
   let ready = true;
   let didChunk = 0;
   let ready3x3 = 0;
   if (room) {
-    const wantFar = Math.max(120, (cfg.n || 24) * 1.6);
-    if (Math.abs(camera.far - wantFar) > 1) { camera.far = wantFar; camera.updateProjectionMatrix(); }
+    const wantFar = Math.max(60, (cfg.n || 24) * 1.6);
+    if (Math.abs(camera.far - wantFar) > 1) {
+      camera.far = wantFar;
+      camera.updateProjectionMatrix();
+    }
     const ny0 = cull.los ? Math.floor((P.y - 24) / 16) * 16 : -128;
     const ny1 = Math.floor(P.y + 20);
     let dirtyNeeded = false;
@@ -268,8 +278,8 @@ function loop(now) {
     }
     if (now - lastSurfAt >= 250) {
       lastSurfAt = now;
-      const sy = surfaceY(Math.floor(P.x), Math.floor(P.z));
-      const deep = sy >= 0 && P.y < sy - 6;
+      const sy0 = surfaceY(Math.floor(P.x), Math.floor(P.z));
+      const deep = sy0 >= 0 && P.y < sy0 - 6;
       if (deep !== view.deep) {
         view.deep = deep;
         dirtyNeeded = true;
