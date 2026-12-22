@@ -265,7 +265,7 @@ function loop(now) {
       camera.far = wantFar;
       camera.updateProjectionMatrix();
     }
-    const ny0 = cull.los ? Math.floor((P.y - 24) / 16) * 16 : -128;
+    const ny0 = cull.los ? Math.min(-48, Math.floor((P.y - 32) / 16) * 16) : -128;
     const ny1 = Math.floor(P.y + 20);
     let dirtyNeeded = false;
     if (ny0 !== view.y0 || Math.abs(ny1 - lastViewY) >= 8) {
