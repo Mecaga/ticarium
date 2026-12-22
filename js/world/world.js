@@ -728,7 +728,7 @@ function buildChunk(c) {
       const pface = a === 1 ? (s > 0 ? 'top' : 'bottom') : (isFront(t, fcur, a, s) ? 'front' : 'side');
       const pkey = pn ? (pn + '/' + pface) : null;
       const pm = pkey ? pngMat(pn, pface) : null;
-      const S2 = pm && (pngS.has(pkey) || pngS.size < 6)
+      const S2 = pm && (pngS.has(pkey) || pngS.size < 2)
         ? (pngS.get(pkey) || (pngS.set(pkey, sink()), pngS.get(pkey)))
         : null;
 
