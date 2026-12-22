@@ -288,7 +288,14 @@ function loop(now) {
     if (dirtyNeeded) markAllDirty();
     didChunk = updateChunks(P.x, P.z, 4, P.yaw);
     ready3x3 = chunksAroundCount(P.x, P.z, 1);
-    if (!firstReady) firstReady = chunksReady(P.x, P.z) && chunksAround(P.x, P.z, 1) && performance.now() - enterAt > 1500;
+    const elapsed = performance.now() - enterAt;
+    if (!firstReady) {
+      const centerReady = chunksReady(P.x, P.z);
+      const areaReady = centerReady && chunksAround(P.x, P.z, 1) && elapsed > 1500;
+      const fallbackReady = centerReady && ready3x3 >= 5 && elapsed > 3500;
+      const timeoutReady = elapsed > 6000;
+      firstReady = areaReady || fallbackReady || timeoutReady;
+    }
     ready = firstReady;
   }
   setLoading(!!room && !firstReady, room && !firstReady ? `Dünya oluşturuluyor... (${ready3x3}/9)` : undefined);
@@ -318,6 +325,7 @@ function loop(now) {
   if (G.online) G.online.updateOthers(dt);
   updateItems(dt, !frozen);
   if (!didChunk) rebuild(1);
+  else rebuild(1);
   const eyeY = P.y + (P.riding && P.seatH ? P.seatH : (P.sneak ? 1.3 : 1.6));
   const pc = placeCam([P.x, eyeY, P.z], P.yaw, P.pitch);
   camera.position.set(pc[0], pc[1], pc[2]);
