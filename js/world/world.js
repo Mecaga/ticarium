@@ -779,7 +779,7 @@ function buildChunk(c) {
   }
   for (const k of Object.keys(c)) {
     if (k.startsWith('p_') && c[k] && !pngS.has(k.slice(2))) {
-      group.remove(c[k]); c[k].geometry.dispose(); c[f] = null;
+      group.remove(c[k]); c[k].geometry.dispose(); c[k] = null;
     }
   }
 }
