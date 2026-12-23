@@ -22,24 +22,28 @@ export function genNormal(c, X) {
   const I = (x, y, z) => ((y + YO) * CW + z) * CW + x;
   const inb = (lx, y, lz) => lx >= 0 && lz >= 0 && lx < CW && lz < CW && y >= YMIN && y < yMax;
 
-  const SYS = (cx, cz) => {
-    const n = 1 + Math.floor(hash(cx, cz, seed + 115) * 3); // 1-3 kat
+  const SEGW = 192;
+  const SYS = cz => {
+    const n = 1 + Math.floor(hash(0, cz, seed + 115) * 3);
     const a = [];
     for (let k = 0; k < n; k++) a.push(-12 - k * 14);
     return a;
   };
-  const mineCell = (cx, cz) => hash(cx, cz, seed + 110) <= 0.55;
-  const shaftZ = (cx, cz) => cz * 48 + 8 + Math.floor(hash(cx, cz, seed + 112) * 32);
+  const mineSeg = (sx, cz) => hash(sx, cz, seed + 110) <= 0.6;
+  const shaftZ = cz => cz * 48 + 8 + Math.floor(hash(0, cz, seed + 112) * 32);
+  const mod40 = x => ((x % 40) + 40) % 40;
+  const shaftInfo = (x, z) => {
+    const cz = Math.floor(z / 48);
+    if (!mineSeg(Math.floor(x / SEGW), cz)) return null;
+    const dz = z - shaftZ(cz);
+    return Math.abs(dz) > 2 ? null : { cz, dz };
+  };
   const shaft = (x, y, z) => {
-    const cx = Math.floor(x / 48), cz = Math.floor(z / 48);
-    if (!mineCell(cx, cz) || Math.abs(z - shaftZ(cx, cz)) > 1) return false;
-    for (const sy of SYS(cx, cz)) if (y >= sy && y <= sy + 3) return true;
-    // katları bağlayan dikey şaft (x % 40 === 10 sütunu)
-    if (z === shaftZ(cx, cz) && ((x % 40) + 40) % 40 === 10) {
-      const s = SYS(cx, cz);
-      if (y >= s[s.length - 1] && y <= s[0] + 3) return true;
-    }
-    return false;
+    const s = shaftInfo(x, z);
+    if (!s || Math.abs(s.dz) > 1) return false;
+    const L = SYS(s.cz);
+    for (const sy of L) if (y >= sy && y <= sy + 3) return true;
+    return s.dz === 0 && mod40(x) === 10 && y >= L[L.length - 1] && y <= L[0] + 3;
   };
 
   // Biyom önbelleği: chunk + 3 blok kenar payı (ağaç döngüsü x0-2..x0+CW+1 okur)
@@ -124,27 +128,36 @@ export function genNormal(c, X) {
     }
   }
 
-  // Çok katlı mineshaft süsleme ve dikey şaft merdiveni
+  // Mineshaft: zemin, yan duvar, tavan ve destekler her zaman tamamlanır; ray, direk, sandık ve merdiven kesintisizdir
   for (let lz = 0; lz < CW; lz++) for (let lx = 0; lx < CW; lx++) {
-    const x = x0 + lx, z = z0 + lz, h = hs[lz * CW + lx];
-    const cx0 = Math.floor(x / 48), cz0 = Math.floor(z / 48);
-    if (!mineCell(cx0, cz0)) continue;
-    const dz = z - shaftZ(cx0, cz0), a = Math.abs(dz);
-    if (a > 1) continue;
-    const post = ((x % 4) + 4) % 4 === 0;
-    for (const sy of SYS(cx0, cz0)) {
-      if (sy + 4 >= h - 5 || !inb(lx, sy + 4, lz)) continue;
-      const S = (y, t) => { if (inb(lx, y, lz)) b[I(lx, y, lz)] = t; };
-      S(sy - 1, N.TAS);
-      if (dz === 0 && !post) S(sy, N.RAY);
-      if (post && a === 1) { S(sy, N.CIT_MESE); S(sy + 1, N.CIT_MESE); S(sy + 2, N.TAHTA); }
-      if (post) S(sy + 3, N.TAHTA);
-      if (dz === 1 && x % 16 === 6) S(sy, N.SANDIK);
+    const x = x0 + lx, z = z0 + lz;
+    const s = shaftInfo(x, z);
+    if (!s) continue;
+    const a = Math.abs(s.dz), L = SYS(s.cz), lo = L[L.length - 1], top = L[0] + 3;
+    const m = mod40(x), ladder = s.dz === 0 && m === 10, post = ((x % 4) + 4) % 4 === 0;
+    const rd = y => (inb(lx, y, lz) ? b[I(lx, y, lz)] : -1);
+    const soft = y => { const v = rd(y); return v === 0 || v === WATER || v === LAVA; };
+    const S = (y, t) => { if (inb(lx, y, lz)) b[I(lx, y, lz)] = t; };
+    for (const sy of L) {
+      if (a <= 1) {
+        S(sy - 1, N.TAS);                                              // zemin
+        for (let k = 2; k <= 5 && soft(sy - k); k++) S(sy - k, N.TAS); // altı boşsa destek
+        if (soft(sy + 4)) S(sy + 4, N.TAS);                            // tavan
+        if (s.dz === 0) S(sy, 156);                                    // ray (doğu-batı), direkte de devam eder
+        if (post && a === 1) { S(sy, N.CIT_MESE); S(sy + 1, N.CIT_MESE); S(sy + 2, N.TAHTA); }
+        if (post) S(sy + 3, N.TAHTA);                                  // tavan kirişi
+        if (s.dz === -1 && x % 16 === 6) S(sy, N.SANDIK);
+      } else {
+        for (let y = sy - 1; y <= sy + 4; y++) if (soft(y)) S(y, N.TAS); // yan duvar boşluksuz
+      }
     }
-    if (dz === 0 && ((x % 40) + 40) % 40 === 10) {
-      const s = SYS(cx0, cz0);
-      for (let y = s[s.length - 1]; y <= s[0]; y++) if (inb(lx, y, lz)) b[I(lx, y, lz)] = N.TIRMANMA_MERDIVEN;
+    if (a <= 2 && m >= 9 && m <= 11) {                                 // şaftın etrafını kapat
+      for (let y = lo; y <= top; y++) {
+        const inLevel = L.some(sy => y >= sy && y <= sy + 3);
+        if (!ladder && (a === 2 || !inLevel) && soft(y)) S(y, N.TAS);
+      }
     }
+    if (ladder) for (let y = lo; y <= top; y++) S(y, N.TIRMANMA_MERDIVEN);   // katlar arası kesintisiz
   }
 
   // Tapınaklar: 96'lık hücre
