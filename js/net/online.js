@@ -82,13 +82,12 @@ export function startOnline(sc, roomCode, opts = {}) {
     if (cb.onMeta) cb.onMeta({ pvp: pvp.on, max: m.max || 8, keep: !!m.keep });
   }));
 
-  // Herkese açık listeyi, oda sahibi yokken en eski oyuncu canlı tutar
+  // Herkese açık listeyi odadaki üyeler de canlı tutar (sahip arka planda kalsa bile)
   beatT = setInterval(() => {
-    const r = G.room;
-    if (!code || !isPub || !r || !r.sim || r.isOwner) return;
+    if (!code || !isPub) return;
     set(ref(db, `publicRooms/${code}/updated`), Date.now()).catch(() => {});
     set(ref(db, `publicRooms/${code}/count`), cnt).catch(() => {});
-  }, 30000);
+  }, 20000);
 
   // Başkalarının blok kırışı: çatlak animasyonu bu cihazda da görünür
   mineHooks.onProgress = (x, y, z, s) => {
