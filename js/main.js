@@ -260,10 +260,14 @@ function loop(now) {
   let didChunk = 0;
   let ready3x3 = 0;
   if (room) {
-    const wantFar = Math.max(60, (cfg.n || 24) * 1.6);
+    const viewN = cfg.n || 24;
+    const wantFar = Math.max(60, viewN * 1.4);
     if (Math.abs(camera.far - wantFar) > 1) {
       camera.far = wantFar;
       camera.updateProjectionMatrix();
+    }
+    if (scene.fog) {
+      scene.fog.far = Math.max(24, viewN * 1.2);
     }
     const ny0 = cull.los ? Math.min(-48, Math.floor((P.y - 32) / 16) * 16) : -128;
     const ny1 = Math.floor(P.y + 20);
