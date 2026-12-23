@@ -14,7 +14,7 @@ import { isCreative } from './creative.js';
 import { toast, drawHud } from '../ui/ui.js';
 import { recordChange } from './progress.js';
 import { sfx } from '../core/sound.js';
-import { db, ref, set as fbSet, update, onValue } from '../core/firebase.js';
+import { db, ref, set as fbSet, push, remove, update, onValue } from '../core/firebase.js';
 import { uid } from '../core/auth.js';
 import { seesPlayer, seesFrom, aimClear } from './sight.js';
 let uSeq = 0;
@@ -108,12 +108,19 @@ function spawn() {
 }
 
 const arrows = [];
-function shootAt(m) {
+function launch(x, y, z, vx, vy, vz) {
   const a = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.5), new THREE.MeshBasicMaterial({ color: 0xcccccc }));
-  const dx = P.x - m.x, dy = P.y + 1.2 - (m.y + 1.4), dz = P.z - m.z, l = Math.hypot(dx, dy, dz) || 1;
-  a.position.set(m.x, m.y + 1.4, m.z);
+  a.position.set(x, y, z);
+  a.lookAt(new THREE.Vector3(x + vx, y + vy, z + vz));
   grp.add(a);
-  arrows.push({ a, v: new THREE.Vector3(dx / l * 14, dy / l * 14, dz / l * 14), life: 2 });
+  arrows.push({ a, v: new THREE.Vector3(vx, vy, vz), life: 2 });
+}
+function shootAt(m) {
+  const dx = P.x - m.x, dy = P.y + 1.2 - (m.y + 1.4), dz = P.z - m.z, l = Math.hypot(dx, dy, dz) || 1;
+  const v = [dx / l * 14, dy / l * 14, dz / l * 14];
+  launch(m.x, m.y + 1.4, m.z, ...v);
+  const k = roomU();
+  if (k && ownerU()) push(ref(db, 'rooms/' + k + '/arrows'), { x: m.x, y: m.y + 1.4, z: m.z, vx: v[0], vy: v[1], vz: v[2], n: Date.now() }).catch(() => {});
 }
 
 function die(m) {
