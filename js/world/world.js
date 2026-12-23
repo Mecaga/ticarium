@@ -51,11 +51,11 @@ export function cullChunks(camera, py) {
   _pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
   _fr.setFromProjectionMatrix(_pm);
   for (const c of chunks.values()) {
-    const minY = c.minY - YO;
+    const minY = view.deep ? YMIN : c.minY - YO;
     const maxY = Math.max(minY + 16, Math.ceil(c.top / (CW * CW)) - YO);
     const cy = Math.max(minY, Math.min(py, maxY));
     _cullSp.center.set(c.cx * CW + CW / 2, cy, c.cz * CW + CW / 2);
-    _cullSp.radius = CW * 0.85 + 12;
+    _cullSp.radius = CW * 0.85 + (view.deep ? 30 : 12);
     const vis = _fr.intersectsSphere(_cullSp);
     for (const k of Object.keys(c)) if ((meshes.includes(k) || k.startsWith('p_')) && c[k]) c[k].visible = vis;
   }
@@ -649,7 +649,8 @@ function buildChunk(c) {
     }
   };
   const x0 = c.cx * CW, z0 = c.cz * CW;
-  const yLo = cull.los ? Math.max(0, c.minY, view.y0 + YO - 1) : Math.max(0, c.minY);
+  const lowBand = view.deep ? 0 : c.minY;
+  const yLo = Math.max(0, lowBand, cull.los ? view.y0 + YO - 1 : 0);
   const yHi = Math.min(Math.ceil(c.top / (CW * CW)), view.y1 + YO + 2);
   for (let yi = yLo; yi < yHi; yi++) for (let lz = 0; lz < CW; lz++) for (let lx = 0; lx < CW; lx++) {
     const y = yi - YO;
