@@ -302,7 +302,7 @@ export function losBlocked(ex, ey, ez, dx, dy, dz, t) {
 }
 
 function newChunk(cx, cz) {
-  return { cx, cz, b: new Uint8Array(CW * HT * CW), l: new Uint8Array(CW * HT * CW), f: new Uint8Array(CW * HT * CW), surf: null, dirty: 1, top: 0, minY: 0, mt: null, mw: null, ml: null, mg: null };
+  return { cx, cz, b: new Uint8Array(CW * HT * CW), l: new Uint8Array(CW * HT * CW), f: new Uint8Array(CW * HT * CW), surf: null, dirty: 1, lod: 0, top: 0, minY: 0, mt: null, mw: null, ml: null, mg: null };
 }
 
 function genChunk(c) {
@@ -426,6 +426,8 @@ export function updateChunks(px, pz, budgetMs = 4, yaw = 0) {
     if (did >= 1 || (did && performance.now() - t0 > budgetMs)) break;
     const k = ck(cx, cz);
     let c = chunks.get(k);
+    const wantLod = ((cx - cx0) ** 2 + (cz - cz0) ** 2 > 2) ? 1 : 0;
+    if (c && c.dirty === 0 && c.lod !== wantLod && !did) c.dirty = 1;
     if (!c) {
       c = newChunk(cx, cz);
       const flows = genChunk(c);
@@ -436,6 +438,7 @@ export function updateChunks(px, pz, budgetMs = 4, yaw = 0) {
       break;
     } else if (c.dirty === 1) {
       if ((cx - cx0) ** 2 + (cz - cz0) ** 2 > 4 && (++_skip + (performance.now() | 0)) % 2) continue;
+      c.lod = wantLod;
       buildChunk(c); did++; break;
     }
   }
@@ -655,6 +658,7 @@ function buildChunk(c) {
   for (let yi = yLo; yi < yHi; yi++) for (let lz = 0; lz < CW; lz++) for (let lx = 0; lx < CW; lx++) {
     const y = yi - YO;
     if (!view.deep && c.surf && y < c.surf[lz * CW + lx] - 12) continue;
+    if (c.lod && c.surf && y < c.surf[lz * CW + lx] - 1) continue;
     const raw = c.b[(yi * CW + lz) * CW + lx];
     if (!raw) continue;
     const x = x0 + lx, z = z0 + lz;
