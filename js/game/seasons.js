@@ -1,6 +1,7 @@
+// DOSYA: js/game/seasons.js
 import { G } from '../core/state.js';
 import { N } from '../world/idtable.js';
-import { eachBlock, get, set, rebuild, surfaceY, WATER } from '../world/world.js';
+import { eachBlock, get, set, rebuild, surfaceY, SNOW_H, WATER } from '../world/world.js';
 import { recordChange } from './progress.js';
 import { clock } from '../world/sky.js';
 import { P } from '../entities/player.js';
@@ -45,3 +46,59 @@ setInterval(() => {
   P.fast = P.fast && !storm;   // fırtınada hız artışı kapalı
 }, 2000);
 export const sandStorm = () => storm;
+
+// Çığ (tundra ve karlı dağ)
+const rnd = n => Math.floor(Math.random() * n);
+const avalanche = () => {
+  for (let i = 0; i < 20; i++) {
+    const x = Math.floor(P.x) + rnd(41) - 20, z = Math.floor(P.z) + rnd(41) - 20;
+    const y = surfaceY(x, z);
+    if (y < SNOW_H - 2 || get(x, y, z) !== N.KAR) continue;
+    // eğim: komşular arasında en alçak olan
+    let best = null, by = y;
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const ny = surfaceY(x + dx, z + dz);
+      if (ny >= 0 && ny < by - 1) { by = ny; best = [dx, dz]; }
+    }
+    if (!best) continue;
+    toast('⚠️ Çığ!');
+    let k = 0;
+    const iv = setInterval(() => {
+      const cx = x + best[0] * k, cz = z + best[1] * k, cy = surfaceY(cx, cz);
+      if (cy >= 0 && k < 8) { commit(cx, cy, cz, 0); commit(cx + best[0], surfaceY(cx + best[0], cz + best[1]) + 1, cz + best[1], N.KAR_2); rebuild(2); k++; }
+      else clearInterval(iv);
+    }, 250);
+    return;
+  }
+};
+setInterval(() => { if (G.room && own() && Math.random() < 0.05) avalanche(); }, 10000);
+
+// Meteor (gece)
+const meteor = () => {
+  if (!G.scene) return;
+  const hr = ((((Date.now() / 1000 + clock.off) % DAY) / DAY) * 24 + 6) % 24;
+  if (hr < 18 && hr > 6) return;
+  const tx = Math.floor(P.x) + rnd(61) - 30, tz = Math.floor(P.z) + rnd(61) - 30, ty = surfaceY(tx, tz);
+  if (ty < 0) return;
+  const m = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.2, 1.2), new THREE.MeshBasicMaterial({ color: 0xff7a20 }));
+  m.position.set(tx + 40, ty + 80, tz + 20);
+  G.scene.add(m);
+  const t0 = performance.now(), from = m.position.clone(), to = { x: tx + 0.5, y: ty + 1, z: tz + 0.5 };
+  (function fall(now) {
+    const k = Math.min(1, (now - t0) / 3500);
+    m.position.set(from.x + (to.x - from.x) * k, from.y + (to.y - from.y) * k, from.z + (to.z - from.z) * k);
+    m.rotation.x += 0.1; m.rotation.y += 0.07;
+    if (k < 1) return requestAnimationFrame(fall);
+    G.scene.remove(m);
+    if (!own()) return;
+    for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) {
+      if (dx * dx + dz * dz > 5) continue;
+      const y = surfaceY(tx + dx, tz + dz);
+      if (y >= 0) commit(tx + dx, y, tz + dz, 0);
+    }
+    commit(tx, ty - 1, tz, N.DEMIR_CEVHERI);
+    if (Math.random() < 0.5) commit(tx + 1, ty - 1, tz, N.DEMIR_CEVHERI);
+    rebuild(3);
+  })(t0);
+};
+setInterval(() => { if (G.room && Math.random() < 0.04) meteor(); }, 15000);
