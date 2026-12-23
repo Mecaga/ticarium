@@ -18,6 +18,7 @@ import { db, ref, set as fbSet, push, remove, update, onValue } from '../core/fi
 import { uid } from '../core/auth.js';
 import { seesPlayer, seesFrom, aimClear } from './sight.js';
 let uSeq = 0;
+let lastArrowSend = 0;
 
 function reg(id, name, color, base, tile, cat) {
   TYPES[id] = { name, color, base };
@@ -120,7 +121,10 @@ function shootAt(m) {
   const v = [dx / l * 14, dy / l * 14, dz / l * 14];
   launch(m.x, m.y + 1.4, m.z, ...v);
   const k = roomU();
-  if (k && ownerU()) push(ref(db, 'rooms/' + k + '/arrows'), { x: m.x, y: m.y + 1.4, z: m.z, vx: v[0], vy: v[1], vz: v[2], n: Date.now() }).catch(() => {});
+  if (k && ownerU() && Date.now() - lastArrowSend > 400) {
+    lastArrowSend = Date.now();
+    push(ref(db, 'rooms/' + k + '/arrows'), { x: m.x, y: m.y + 1.4, z: m.z, vx: v[0], vy: v[1], vz: v[2], n: Date.now() }).catch(() => {});
+  }
 }
 
 function die(m) {
