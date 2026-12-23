@@ -97,7 +97,10 @@ SHAPE_VAR.forEach(id => { MBOX[id] = MBOX[RAY]; });
 // Komşu bitmaskesi: bit 0 kuzey, 1 doğu, 2 güney, 3 batı
 function mask(x, y, z) {
   let m = 0;
-  for (let d = 0; d < 4; d++) if (isRail(get(x + DX[d], y, z + DZ[d]))) m |= 1 << d;
+  for (let d = 0; d < 4; d++) {
+    const nx = x + DX[d], nz = z + DZ[d];
+    if (isRail(get(nx, y, nz)) || isRail(get(nx, y + 1, nz)) || isRail(get(nx, y - 1, nz))) m |= 1 << d;
+  }
   return m;
 }
 // Şekil komşulardan hesaplanır; komşu yoksa koyulduğu eksen kullanılır
