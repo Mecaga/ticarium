@@ -17,10 +17,30 @@ function vn3(x, y, z, s) {
 
 export function genNormal(c, X) {
   const { b, put, trees, x0, z0, CW, H, YMIN, YO, SEA, SNOW_H, seed, heightAt, oreAt, ruinAt, ruinCells, treeAt, treeCells, flowerAt, grassAt } = X;
+  const yMax = X.YMAX || H;
   const hs = new Int16Array(CW * CW);
   const I = (x, y, z) => ((y + YO) * CW + z) * CW + x;
-  const inb = (lx, y, lz) => lx >= 0 && lz >= 0 && lx < CW && lz < CW && y >= YMIN && y < H;
-  const SY = (cx, cz) => -12 + Math.floor(hash(cx, cz, seed + 111) * 10);
+  const inb = (lx, y, lz) => lx >= 0 && lz >= 0 && lx < CW && lz < CW && y >= YMIN && y < yMax;
+
+  const SYS = (cx, cz) => {
+    const n = 1 + Math.floor(hash(cx, cz, seed + 115) * 3); // 1-3 kat
+    const a = [];
+    for (let k = 0; k < n; k++) a.push(-12 - k * 14);
+    return a;
+  };
+  const mineCell = (cx, cz) => hash(cx, cz, seed + 110) <= 0.55;
+  const shaftZ = (cx, cz) => cz * 48 + 8 + Math.floor(hash(cx, cz, seed + 112) * 32);
+  const shaft = (x, y, z) => {
+    const cx = Math.floor(x / 48), cz = Math.floor(z / 48);
+    if (!mineCell(cx, cz) || Math.abs(z - shaftZ(cx, cz)) > 1) return false;
+    for (const sy of SYS(cx, cz)) if (y >= sy && y <= sy + 3) return true;
+    // katları bağlayan dikey şaft (x % 40 === 10 sütunu)
+    if (z === shaftZ(cx, cz) && ((x % 40) + 40) % 40 === 10) {
+      const s = SYS(cx, cz);
+      if (y >= s[s.length - 1] && y <= s[0] + 3) return true;
+    }
+    return false;
+  };
 
   // Biyom önbelleği: chunk + 3 blok kenar payı (ağaç döngüsü x0-2..x0+CW+1 okur)
   const PAD = 3, BW = CW + PAD * 2, bcache = new Uint8Array(BW * BW);
@@ -38,29 +58,16 @@ export function genNormal(c, X) {
 
   // Mağara: kıvrımlı solucan tünelleri + geniş odalar + duvar pürüzü + küçük cepler
   const cave = (x, y, z) => {
-    // tünel: iki gürültünün orta çizgisi kesişir, kalınlık yavaşça değişir
     const a = vn3(x / 14, y / 9, z / 14, seed + 101);
     const b2 = vn3(x / 12 + 7, y / 8, z / 12 - 5, seed + 102);
     const thick = 0.035 + 0.06 * vn3(x / 30, y / 18, z / 30, seed + 106);
-    const rough = (hash(x * 3 + y, z * 5 - y, seed + 107) - 0.5) * 0.02;   // duvar çıkıntısı
+    const rough = (hash(x * 3 + y, z * 5 - y, seed + 107) - 0.5) * 0.02;
     const tube = Math.abs(a - 0.5) + Math.abs(b2 - 0.5) < thick * 2.2 + rough;
-    // oda: yavaş gürültü yüksekse, tavanı düzensiz
     const r = vn3(x / 22, y / 12, z / 22, seed + 103);
     const rr = (hash(x + y * 7, z - y * 3, seed + 108) - 0.5) * 0.06;
     const room = r + rr > 0.74 && vn3(x / 9, y / 6, z / 9, seed + 109) > 0.35;
-    // küçük cep mağaralar
     const pocket = vn3(x / 6, y / 5, z / 6, seed + 113) > 0.8 && vn3(x / 17, y / 11, z / 17, seed + 114) > 0.5;
     return tube || room || pocket;
-  };
-
-  // Mineshaft (x ekseninde tünel, 48'lik hücre başına, -12..-3 zemin arası)
-  const shaft = (x, y, z) => {
-    const cx = Math.floor(x / 48), cz = Math.floor(z / 48);
-    if (hash(cx, cz, seed + 110) > 0.55) return null;
-    const sy = SY(cx, cz);
-    const sz = cz * 48 + 8 + Math.floor(hash(cx, cz, seed + 112) * 32);
-    if (Math.abs(z - sz) > 1 || y < sy || y > sy + 2) return null;
-    return { sy, sz };
   };
 
   for (let lz = 0; lz < CW; lz++) for (let lx = 0; lx < CW; lx++) {
@@ -93,22 +100,21 @@ export function genNormal(c, X) {
           else if (y === YMIN + 4 && hash(x >> 1, z >> 1, seed + 5) < 0.012) t = LAVA;
         }
       }
-      // mağara ve mineshaft oyması (yüzeyden 5 blok aşağıda, tabandan 4 yukarıda)
       if (t !== BEDROCK && y > YMIN + 4 && y < h - 5) {
         if (shaft(x, y, z)) t = 0;
-        else if (cave(x, y, z)) t = y <= YMIN + 12 ? LAVA : 0;   // derinde lav gölü, yukarıda boşluk
+        else if (cave(x, y, z)) t = y <= YMIN + 12 ? LAVA : 0;
       }
       b[I(lx, y, lz)] = t;
     }
     for (let y = h + 1; y <= SEA; y++) b[I(lx, y, lz)] = WATER;
   }
 
-  // Şelale kaynakları: boş hücre + üstü katı + yan duvar katı + altı boş, tek kaynak
+  // Şelale kaynakları
   for (let lz = 1; lz < CW - 1; lz++) for (let lx = 1; lx < CW - 1; lx++) {
     const h = hs[lz * CW + lx], x = x0 + lx, z = z0 + lz;
     for (let y = YMIN + 20; y < Math.min(h - 8, SEA - 2); y++) {
       if (b[I(lx, y, lz)] !== 0) continue;
-      if (b[I(lx, y - 1, lz)] !== 0 && y - 1 >= YMIN) continue;   // altı açıksa şelale akar
+      if (b[I(lx, y - 1, lz)] !== 0 && y - 1 >= YMIN) continue;
       const roof = b[I(lx, y + 1, lz)];
       if (!roof || roof === WATER || roof === LAVA) continue;
       const wall = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => {
@@ -118,35 +124,36 @@ export function genNormal(c, X) {
     }
   }
 
-  // Mineshaft: tünel z ekseninde 3 geniş, 4 yüksek; direk çiftleri her 4 blokta, kiriş, ray, sandık
+  // Çok katlı mineshaft süsleme ve dikey şaft merdiveni
   for (let lz = 0; lz < CW; lz++) for (let lx = 0; lx < CW; lx++) {
     const x = x0 + lx, z = z0 + lz, h = hs[lz * CW + lx];
     const cx0 = Math.floor(x / 48), cz0 = Math.floor(z / 48);
-    if (hash(cx0, cz0, seed + 110) > 0.55) continue;
-    const sy = SY(cx0, cz0), sz = cz0 * 48 + 8 + Math.floor(hash(cx0, cz0, seed + 112) * 32);
-    const dz = z - sz, a = Math.abs(dz);
-    if (a > 2 || sy + 5 >= h || !inb(lx, sy + 4, lz)) continue;
-    const put1 = (y, t) => { if (inb(lx, y, lz)) b[I(lx, y, lz)] = t; };
-    const post = x % 4 === 0;
-    if (a <= 1) {
-      for (let k = 0; k < 4; k++) put1(sy + k, 0);          // tünel boşluğu (3 geniş, 4 yüksek)
-      put1(sy - 1, N.TAS);                                   // taş zemin (boşlukta köprü gibi taşır)
+    if (!mineCell(cx0, cz0)) continue;
+    const dz = z - shaftZ(cx0, cz0), a = Math.abs(dz);
+    if (a > 1) continue;
+    const post = ((x % 4) + 4) % 4 === 0;
+    for (const sy of SYS(cx0, cz0)) {
+      if (sy + 4 >= h - 5 || !inb(lx, sy + 4, lz)) continue;
+      const S = (y, t) => { if (inb(lx, y, lz)) b[I(lx, y, lz)] = t; };
+      S(sy - 1, N.TAS);
+      if (dz === 0 && !post) S(sy, N.RAY);
+      if (post && a === 1) { S(sy, N.CIT_MESE); S(sy + 1, N.CIT_MESE); S(sy + 2, N.TAHTA); }
+      if (post) S(sy + 3, N.TAHTA);
+      if (dz === 1 && x % 16 === 6) S(sy, N.SANDIK);
     }
-    if (dz === 0 && !post) put1(sy, N.RAY);                  // orta ray
-    if (post && a === 1) { put1(sy, N.CIT_MESE); put1(sy + 1, N.CIT_MESE); put1(sy + 2, N.TAHTA); }   // dikey direk (alt çit, üst tahta)
-    if (post && a <= 1) put1(sy + 3, N.TAHTA);               // tavan kirişi
-    if (a === 2) { put1(sy, N.TAS); put1(sy + 1, N.TAS); put1(sy + 2, N.TAS); }                        // yan duvar sürekliliği
-    if (dz === 1 && x % 16 === 6) put1(sy, N.SANDIK);        // ray yanında sandık
-    if (dz === 0 && x % 8 === 4) put1(sy + 3, N.TAHTA);      // ara tavan tahtası
+    if (dz === 0 && ((x % 40) + 40) % 40 === 10) {
+      const s = SYS(cx0, cz0);
+      for (let y = s[s.length - 1]; y <= s[0]; y++) if (inb(lx, y, lz)) b[I(lx, y, lz)] = N.TIRMANMA_MERDIVEN;
+    }
   }
 
-  // Tapınaklar: 96'lık hücre, tek seferde hesap; yalnız bu chunk'a değen hücreler
+  // Tapınaklar: 96'lık hücre
   const T0x = Math.floor((x0 - 4) / 96), T1x = Math.floor((x0 + CW + 3) / 96);
   const T0z = Math.floor((z0 - 4) / 96), T1z = Math.floor((z0 + CW + 3) / 96);
   for (let tx = T0x; tx <= T1x; tx++) for (let tz = T0z; tz <= T1z; tz++) {
     if (hash(tx, tz, seed + 130) > 0.5) continue;
     const px = tx * 96 + 10 + Math.floor(hash(tx, tz, seed + 131) * 70), pz = tz * 96 + 10 + Math.floor(hash(tx, tz, seed + 132) * 70);
-    if (px + 3 < x0 - 1 || px - 3 > x0 + CW || pz + 3 < z0 - 1 || pz - 3 > z0 + CW) continue;   // bu chunk'a değmiyor
+    if (px + 3 < x0 - 1 || px - 3 > x0 + CW || pz + 3 < z0 - 1 || pz - 3 > z0 + CW) continue;
     const bm = bio(px, pz); if (bm !== 1 && bm !== 7) continue;
     const ph = heightAt(px, pz); if (ph <= SEA + 1 || ph >= SNOW_H) continue;
     const wall = bm === 1 ? N.KUM : N.TAS, roof = bm === 1 ? N.TUGLA : N.SPRUCE_TAHTA;
@@ -177,7 +184,7 @@ export function genNormal(c, X) {
   for (let x = x0 - 2; x <= x0 + CW + 1; x++) for (let z = z0 - 2; z <= z0 + CW + 1; z++) {
     const bmt = biome(x, z);
     let tr = (bmt === 1 || bmt === 6 || bmt === 5 || bmt === 2) ? 0 : treeAt(x, z);
-    if (bmt === 4 && tr && hash(x, z, seed + 97) < 0.7) tr = 0;   // savana: seyrek
+    if (bmt === 4 && tr && hash(x, z, seed + 97) < 0.7) tr = 0;
     if (tr) {
       const tc = treeCells(x, heightAt(x, z) + 1, z, tr === 2);
       if (bmt === 7) {
@@ -188,20 +195,72 @@ export function genNormal(c, X) {
     }
   }
   trees(list);
+
+  // Biyom yapıları: 64'lük hücre başına seyrek yerleşim
+  const waterId = N.SU || WATER;
+  const sput = (x, y, z, t) => {
+    const lx = x - x0, lz = z - z0;
+    if (lx >= 0 && lz >= 0 && lx < CW && lz < CW && inb(lx, y, lz)) b[I(lx, y, lz)] = t;
+  };
+  for (let gx = Math.floor((x0 - 8) / 64); gx <= Math.floor((x0 + CW + 8) / 64); gx++)
+  for (let gz = Math.floor((z0 - 8) / 64); gz <= Math.floor((z0 + CW + 8) / 64); gz++) {
+    if (hash(gx, gz, seed + 140) > 0.35) continue;
+    const px = gx * 64 + 8 + Math.floor(hash(gx, gz, seed + 141) * 48);
+    const pz = gz * 64 + 8 + Math.floor(hash(gx, gz, seed + 142) * 48);
+    if (px < x0 - 8 || px > x0 + CW + 8 || pz < z0 - 8 || pz > z0 + CW + 8) continue;
+    const bm = biome(px, pz), ph = heightAt(px, pz);
+    if (ph <= SEA + 1 || ph >= SNOW_H) continue;
+    if (bm === 1) {
+      for (let dx = -3; dx <= 3; dx++) for (let dz = -3; dz <= 3; dz++) {
+        const r = Math.max(Math.abs(dx), Math.abs(dz));
+        if (r <= 2) { sput(px + dx, ph, pz + dz, waterId); sput(px + dx, ph + 1, pz + dz, 0); }
+        else sput(px + dx, ph, pz + dz, N.CIM);
+      }
+      sput(px + 3, ph + 1, pz + 3, N.YAPRAK); sput(px + 3, ph + 2, pz + 3, N.YAPRAK);
+    } else if (bm === 2) {
+      for (let i = 0; i < 4; i++) {
+        const sx = px + (i * 3 - 4), sz = pz + ((i * 5) % 7 - 3);
+        const hh = 3 + Math.floor(hash(sx, sz, seed + 143) * 3);
+        for (let k = 1; k <= hh; k++) sput(sx, heightAt(sx, sz) + k, sz, N.BUZ);
+      }
+    } else if (bm === 3) {
+      for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++)
+        if (dx * dx + dz * dz <= 5) { sput(px + dx, ph, pz + dz, N.CAMUR); sput(px + dx, ph + 1, pz + dz, 0); }
+    } else if (bm === 6) {
+      for (let i = 0; i < 3; i++) {
+        const sx = px + i * 3, sz = pz + (i % 2) * 3;
+        const hh = 4 + Math.floor(hash(sx, sz, seed + 144) * 5);
+        for (let k = 1; k <= hh; k++) sput(sx, heightAt(sx, sz) + k, sz, k === hh ? N.TUGLA : N.KIL_BLOK);
+      }
+    } else if (bm === 7) {
+      for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) {
+        sput(px + dx, ph, pz + dz, N.SPRUCE_TAHTA);
+        if (Math.max(Math.abs(dx), Math.abs(dz)) === 2 && !(dx === 0 && dz === 2))
+          for (let k = 1; k <= 3; k++) if (hash(px + dx + k, pz + dz, seed + 145) > 0.2) sput(px + dx, ph + k, pz + dz, N.SPRUCE_ODUN);
+      }
+      sput(px, ph + 1, pz, N.SANDIK);
+    } else if (bm === 4) {
+      for (let k = 1; k <= 7; k++) sput(px, ph + k, pz, N.ODUN);
+      for (let dx = -3; dx <= 3; dx++) for (let dz = -3; dz <= 3; dz++) for (let dy = 5; dy <= 9; dy++)
+        if (Math.abs(dx) + Math.abs(dz) + Math.abs(dy - 7) <= 4 && !(dx === 0 && dz === 0 && dy < 8))
+          sput(px + dx, ph + dy, pz + dz, N.YAPRAK);
+    }
+  }
+
   for (let lz = 0; lz < CW; lz++) for (let lx = 0; lx < CW; lx++) {
     const h = hs[lz * CW + lx];
-    if (h <= SEA || h >= SNOW_H || h + 1 >= H) continue;
+    if (h <= SEA || h >= SNOW_H || h + 1 >= yMax) continue;
     const bm = biome(x0 + lx, z0 + lz);
     if (bm === 1) {
       if (b[I(lx, h, lz)] === N.KUM && hash(x0 + lx, z0 + lz, seed + 91) < 0.012) {
-        for (let k = 0; k < 2 + (hash(lx, lz, seed + 92) < 0.4 ? 1 : 0); k++) if (h + 1 + k < H) b[I(lx, h + 1 + k, lz)] = N.KAKTUS;
+        for (let k = 0; k < 2 + (hash(lx, lz, seed + 92) < 0.4 ? 1 : 0); k++) if (h + 1 + k < yMax) b[I(lx, h + 1 + k, lz)] = N.KAKTUS;
       }
       continue;
     }
     if (bm === 2) continue;
     if (bm === 6) continue;
-    if (bm === 5) {   // mantar adası: dev mantar
-      if (b[I(lx, h, lz)] === N.CAMUR && hash(x0 + lx, z0 + lz, seed + 98) < 0.01 && h + 7 < H && lx > 2 && lx < CW - 3 && lz > 2 && lz < CW - 3) {
+    if (bm === 5) {
+      if (b[I(lx, h, lz)] === N.CAMUR && hash(x0 + lx, z0 + lz, seed + 98) < 0.01 && h + 7 < yMax && lx > 2 && lx < CW - 3 && lz > 2 && lz < CW - 3) {
         for (let k = 1; k <= 4; k++) b[I(lx, h + k, lz)] = N.HUS_ODUN;
         for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) if (Math.abs(dx) + Math.abs(dz) < 4) b[I(lx + dx, h + 5, lz + dz)] = N.KIRMIZI_YUN;
       }
@@ -214,7 +273,7 @@ export function genNormal(c, X) {
   }
   for (let lz = 0; lz < CW; lz++) for (let lx = 0; lx < CW; lx++) {
     const h = hs[lz * CW + lx], d = h - SNOW_H;
-    if (d < 0 || d > 2 || h + 1 >= H) continue;
+    if (d < 0 || d > 2 || h + 1 >= yMax) continue;
     const ix = I(lx, h + 1, lz);
     if (b[ix] === 0 && b[I(lx, h, lz)] === N.KAR) b[ix] = N.KAR_1 + d;
   }
