@@ -405,7 +405,7 @@ export function eachFlow(fn) {
   }
 }
 
-let wantKey = '', wantList = [];
+let wantKey = '', wantList = [], _skip = 0;
 export function updateChunks(px, pz, budgetMs = 4, yaw = 0) {
   if (!group) return 0;
   const cx0 = Math.floor(px / CW), cz0 = Math.floor(pz / CW), t0 = performance.now();
@@ -417,12 +417,12 @@ export function updateChunks(px, pz, budgetMs = 4, yaw = 0) {
     for (let dx = -R; dx <= R; dx++) for (let dz = -R; dz <= R; dz++) {
       if (dx * dx + dz * dz > (R + 0.4) * (R + 0.4)) continue;
       const d2 = dx * dx + dz * dz;
-      wantList.push([cx0 + dx, cz0 + dz, d2 * 4 - ((dx * fx + dz * fz) / (Math.sqrt(d2) || 1)) * 0.5, d2]);
+      wantList.push([cx0 + dx, cz0 + dz, d2 * 4 - ((dx * fx + dz * fz) / (Math.sqrt(d2) || 1)) * 0.5]);
     }
     wantList.sort((a, b) => a[2] - b[2]);
   }
-  let did = 0, skip = 0;
-  for (const [cx, cz, , d2] of wantList) {
+  let did = 0;
+  for (const [cx, cz] of wantList) {
     if (did >= 1 || (did && performance.now() - t0 > budgetMs)) break;
     const k = ck(cx, cz);
     let c = chunks.get(k);
@@ -435,7 +435,7 @@ export function updateChunks(px, pz, budgetMs = 4, yaw = 0) {
       did++;
       break;
     } else if (c.dirty === 1) {
-      if (d2 > 4 && (++skip + (performance.now() | 0)) % 2) continue;
+      if ((cx - cx0) ** 2 + (cz - cz0) ** 2 > 4 && (++_skip + (performance.now() | 0)) % 2) continue;
       buildChunk(c); did++; break;
     }
   }
