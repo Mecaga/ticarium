@@ -1,3 +1,4 @@
+// DOSYA: js/net/rooms.js
 import { db, ref, set, get, update, remove, onValue, onDisconnect } from '../core/firebase.js';
 import { login } from '../core/auth.js';
 
@@ -8,7 +9,7 @@ let current = null;
 const bgs = new Map();   // host menüye dönünce açık kalan odalar (arka plan yenilemesi)
 const CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const genCode = () => Array.from({ length: 6 }, () => CH[Math.floor(Math.random() * CH.length)]).join('');
-const STALE = 5 * 60 * 1000;
+const STALE = 30 * 60 * 1000;
 const cloudMod = () => import('./cloud.js');
 
 // Herkese açık listedeki kaydı canlı tutar
@@ -20,8 +21,9 @@ function startBeat(cur) {
     owner: myUid, name: cur.meta.name, ownerName: cur.ownerName, created: cur.meta.created,
     updated: Date.now(), max: cur.max, count: cur.cnt, kind: cur.meta.kind || 'normal'
   });
+  cur.obj = obj;
   set(cur.pubRef, obj()).catch(() => {});
-  cur.beat = setInterval(() => { set(cur.pubRef, obj()).catch(() => {}); }, 30000);
+  cur.beat = setInterval(() => { set(cur.pubRef, obj()).catch(() => {}); }, 20000);
   cur.offCount = onValue(ref(db, `rooms/${cur.code}/players`), s => {
     cur.cnt = s.size;
     update(cur.pubRef, { count: cur.cnt, updated: Date.now() }).catch(() => {});
@@ -195,9 +197,19 @@ export async function watchPublicRooms(cb) {
     const now = Date.now();
     snap.forEach(ch => {
       const v = ch.val() || {};
-      if (now - (v.updated || v.created || 0) < STALE) arr.push({ code: ch.key, ...v });
+      if (now - (v.updated || v.created || 0) < STALE) {
+        arr.push({ code: ch.key, ...v, idle: now - (v.updated || 0) > 3 * 60 * 1000 });
+      }
     });
     arr.sort((a, b) => b.created - a.created);
     cb(arr, null);
   }, e => cb(null, e));
-      }
+}
+
+function kickBeat() {
+  const all = [current, ...bgs.values()];
+  for (const x of all) if (x && x.pubRef && x.obj) set(x.pubRef, x.obj()).catch(() => {});
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) kickBeat(); });
+addEventListener('online', kickBeat);
+addEventListener('focus', kickBeat);
