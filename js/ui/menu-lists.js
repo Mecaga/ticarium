@@ -1,3 +1,4 @@
+// DOSYA: js/ui/menu-lists.js
 import { KINDS } from './menu-worlds.js';
 
 const $ = id => document.getElementById(id);
@@ -39,7 +40,7 @@ export function makeLists(ctx) {
           const b = document.createElement('button');
           b.textContent = kd[0] + ' ' + room.name;
           const s = document.createElement('small');
-          s.textContent = `${room.ownerName || '?'} · Kod: ${room.code} · 👥 ${room.count || 0}/${room.max || 8}`;
+          s.textContent = `${room.ownerName || '?'} · Kod: ${room.code} · 👥 ${room.count || 0}/${room.max || 8}${room.idle ? ' · 💤 sahip uzakta' : ''}`;
           b.appendChild(s);
           b.onclick = () => run(b, async () => enter(await r.joinRoom(room.code, pname())));
           box.appendChild(b);
