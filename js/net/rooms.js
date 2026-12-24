@@ -159,7 +159,8 @@ export async function closeRoom(code, wid) {
   }
   await remove(ref(db, `publicRooms/${code}`)).catch(() => {});
   if (w) await C.setWorldRoom(w, null).catch(() => {});
-  setTimeout(() => { remove(ref(db, `rooms/${code}`)).catch(() => {}); }, 8000);
+  await new Promise(r => setTimeout(r, 2500));   // oyuncular closed bayrağıyla atılsın
+  await remove(ref(db, `rooms/${code}`)).catch(() => {});
 }
 
 export async function updateSettings(patch) {
