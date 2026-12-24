@@ -74,6 +74,7 @@ import './game/canvaslock.js'; // 🔒 Büyük tuval kilit çerçevesi
 
 // Admin Paneli ve Oda Sahibi GM Modülü
 import './ui/admin.js';
+import './ui/adminpanel.js';
 import './game/gmgrant.js';
 
 // Paket 21: Ek doku yükleyici
