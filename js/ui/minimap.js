@@ -15,6 +15,24 @@ const info = document.createElement('div');
 info.style.cssText = 'color:#fff;font:12px monospace;text-align:center;text-shadow:0 0 3px #000;margin-top:2px';
 wrap.append(cv, info);
 document.body.appendChild(wrap);
+
+const tg = document.createElement('div');
+tg.style.cssText = 'position:absolute;top:2px;right:2px;width:28px;height:28px;border-radius:6px;background:#000b;color:#fff;font:700 16px/28px system-ui;text-align:center;pointer-events:auto;z-index:9';
+wrap.appendChild(tg);
+let folded = false;
+try { folded = localStorage.getItem('bd_mm') === '1'; } catch (e) {}
+function applyFold() {
+  tg.textContent = folded ? '▶' : '◀';
+  cv.style.display = info.style.display = folded ? 'none' : 'block';
+  wrap.style.width = folded ? '30px' : SIZE + 'px';
+  wrap.style.height = folded ? '30px' : '';
+  try { localStorage.setItem('bd_mm', folded ? '1' : '0'); } catch (e) {}
+}
+const flip = e => { e.preventDefault(); e.stopPropagation(); folded = !folded; applyFold(); };
+tg.addEventListener('touchstart', flip, { passive: false });
+tg.addEventListener('mousedown', flip);
+applyFold();
+
 const g = cv.getContext('2d');
 
 const trail = [];   // gidilen yol
@@ -36,6 +54,7 @@ function draw() {
   const r = G.room;
   wrap.style.display = r ? 'block' : 'none';
   if (!r) { trail.length = 0; return; }
+  if (folded) return;
   if (Math.hypot(P.x - lastTx, P.z - lastTz) > 2) {
     lastTx = P.x; lastTz = P.z;
     trail.push([P.x, P.z]);
