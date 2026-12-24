@@ -13,6 +13,7 @@ const genCode = () => Array.from({ length: 6 }, () => CH[Math.floor(Math.random(
 
 const btn = document.createElement('div');
 btn.className = 'btn';
+btn.id = 'bAdminPanel';
 btn.textContent = '🛠';
 btn.style.cssText = 'left:8px;top:250px;width:44px;height:44px;font-size:22px;display:none;z-index:45';
 document.body.appendChild(btn);
@@ -22,11 +23,15 @@ el.style.cssText = 'position:fixed;inset:0;background:#000d;z-index:70;display:n
 document.body.appendChild(el);
 let open = false;
 
-setInterval(() => { btn.style.display = uid === ADMIN ? 'flex' : 'none'; }, 1000);
+const syncBtn = () => { btn.style.display = uid === ADMIN ? 'flex' : 'none'; };
+syncBtn();
+setInterval(syncBtn, 1000);
 
 // Kullanıcı listesi: users düğümünü tamamen indirmemek için yalnız anahtarları (shallow) alır
 async function userIds() {
-  const tok = await getAuth().currentUser.getIdToken();
+  const cur = getAuth().currentUser;
+  if (!cur) throw new Error('Oturum açılmadı');
+  const tok = await cur.getIdToken();
   const r = await fetch(DB_URL + '/users.json?shallow=true&auth=' + tok);
   if (!r.ok) throw new Error('Okunamadı (' + r.status + '): Firebase kurallarına admin yetkisi ekle');
   return Object.keys((await r.json()) || {});
@@ -76,26 +81,31 @@ function draw(list) {
   let h = '<div style="background:#1d2330;color:#fff;border-radius:14px;padding:12px;width:min(96vw,520px);max-height:92vh;overflow:auto;touch-action:pan-y;font-size:13px">' +
     '<h3 style="margin:0 0 6px">🛠 Admin · ' + list.length + ' hesap</h3>';
   for (const a of list) {
-    h += '<div style="background:#0004;border-radius:8px;padding:8px;margin:8px 0"><b>' + esc(a.name) + '</b> <small>' + esc(a.username) + ' · ' + a.u.slice(0, 6) + ' · ' + a.worlds.length + ' dünya</small>' +
-      '<div style="margin:4px 0"><button data-a="ru" data-u="' + a.u + '">✏️ Ad</button> <button data-a="du" data-u="' + a.u + '" style="background:#b3261e">🗑 Hesabı sil</button></div>';
+    h += '<div style="background:#0004;border-radius:8px;padding:8px;margin:8px 0"><b>' + esc(a.name) + '</b> <small>' + esc(a.username) + ' · ' + esc(a.u.slice(0, 6)) + ' · ' + a.worlds.length + ' dünya</small>' +
+      '<div style="margin:4px 0"><button data-a="ru" data-u="' + esc(a.u) + '">✏️ Ad</button> <button data-a="du" data-u="' + esc(a.u) + '" style="background:#b3261e">🗑 Hesabı sil</button></div>';
     for (const w of a.worlds) {
-      h += '<div style="border-top:1px solid #fff2;padding:6px 0">🌍 <b>' + esc(w.name) + '</b> <small>' + esc(w.kind) + ' · seed ' + esc(w.seed) + (w.room ? ' · 🟢 ' + w.room : ' · ⚫ kapalı') + '</small><br>' +
-        '<button data-a="rw" data-u="' + a.u + '" data-w="' + w.id + '">✏️ Ad</button> ' +
-        (w.room ? '<button data-a="cw" data-u="' + a.u + '" data-w="' + w.id + '" data-r="' + w.room + '">⛔ Kapat</button> '
-                : '<button data-a="ow" data-u="' + a.u + '" data-w="' + w.id + '">🟢 Çevrim içi aç</button> ') +
-        '<button data-a="dw" data-u="' + a.u + '" data-w="' + w.id + '" data-r="' + (w.room || '') + '" style="background:#b3261e">🗑 Sil</button></div>';
+      h += '<div style="border-top:1px solid #fff2;padding:6px 0">🌍 <b>' + esc(w.name) + '</b> <small>' + esc(w.kind) + ' · seed ' + esc(w.seed) + (w.room ? ' · 🟢 ' + esc(w.room) : ' · ⚫ kapalı') + '</small><br>' +
+        '<button data-a="rw" data-u="' + esc(a.u) + '" data-w="' + esc(w.id) + '">✏️ Ad</button> ' +
+        (w.room ? '<button data-a="cw" data-u="' + esc(a.u) + '" data-w="' + esc(w.id) + '" data-r="' + esc(w.room) + '">⛔ Kapat</button> '
+                : '<button data-a="ow" data-u="' + esc(a.u) + '" data-w="' + esc(w.id) + '">🟢 Çevrim içi aç</button> ') +
+        '<button data-a="dw" data-u="' + esc(a.u) + '" data-w="' + esc(w.id) + '" data-r="' + esc(w.room || '') + '" style="background:#b3261e">🗑 Sil</button></div>';
     }
     h += '</div>';
   }
   h += '<button data-a="x" style="width:100%;padding:11px;border:0;border-radius:8px;background:#444;color:#fff;font-weight:700">Kapat</button></div>';
   el.innerHTML = h;
-  el.querySelectorAll('button').forEach(b => { if (!b.style.background) b.style.cssText += ';padding:6px 9px;border:0;border-radius:7px;background:#1565c0;color:#fff;font-weight:700;margin:2px'; else b.style.cssText += ';padding:6px 9px;border:0;border-radius:7px;color:#fff;font-weight:700;margin:2px'; });
+  el.querySelectorAll('button').forEach(b => {
+    const base = ';padding:6px 9px;border:0;border-radius:7px;color:#fff;font-weight:700;margin:2px';
+    b.style.cssText += b.style.background ? base : ';background:#1565c0' + base;
+  });
 }
 
 let data = [];
 async function refresh() {
   el.innerHTML = '<div style="color:#fff;font-weight:700">Yükleniyor...</div>';
-  try { data = await load(); draw(data); } catch (e) { el.innerHTML = '<div style="background:#1d2330;color:#fff;padding:14px;border-radius:12px;max-width:90vw">❌ ' + esc(e.message || e.code) + '<br><br><button data-a="x" style="padding:9px;border:0;border-radius:8px">Kapat</button></div>'; }
+  try { data = await load(); draw(data); } catch (e) {
+    el.innerHTML = '<div style="background:#1d2330;color:#fff;padding:14px;border-radius:12px;max-width:90vw">❌ ' + esc(e.message || e.code) + '<br><br><button data-a="x" style="padding:9px;border:0;border-radius:8px">Kapat</button></div>';
+  }
 }
 
 el.addEventListener('click', async e => {
