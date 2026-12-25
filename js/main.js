@@ -352,3 +352,13 @@ document.addEventListener('touchmove', e => {
 }, { passive: false });
 
 window.P = P; window.eco = eco; window.G = G;
+
+window.__perf = () => {
+  const k = {}; let tri = 0, mesh = 0, vis = 0;
+  G.scene.traverse(o => {
+    if (!o.isMesh || !o.geometry.index) return;
+    mesh++; const t = o.geometry.index.count / 3; tri += t;
+    if (o.visible) { vis++; k.gorunur = (k.gorunur || 0) + t; }
+  });
+  return { fps, view: cfg.n, rd: cfg.rd, mesh, gorunurMesh: vis, ucgen: Math.round(tri), gorunurUcgen: Math.round(k.gorunur || 0), pixelRatio: renderer.getPixelRatio() };
+};
