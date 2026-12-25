@@ -181,7 +181,9 @@ export async function leaveRoom(opts = {}) {
   try { await remove(c.pref); } catch (e) {}
   if (!c.isOwner) return;
   await new Promise(r => setTimeout(r, 500));   // son blok yazımlarının gitmesini bekle
-  try { await syncBack(c.code, c.wid); } catch (e) {}
+  let saved = false;
+  try { await syncBack(c.code, c.wid); saved = true; } catch (e) {}
+  if (saved && !opts.keepOpen) await remove(ref(db, `rooms/${c.code}/blocks`)).catch(() => {});
   if (opts.keepOpen) {
     c.cnt = Math.max(0, c.cnt - 1);
     bgs.set(c.code, c);   // arka planda listede canlı kalır
