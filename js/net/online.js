@@ -20,7 +20,7 @@ import { shieldCode } from '../game/shield.js';
 const DMG = 4;
 const pvp = { on: false };
 
-let code = null, scene = null, timer = null, beatT = null, dirty = false;
+let code = null, scene = null, timer = null, beatT = null, tmpT = null, dirty = false;
 let unsubs = [];
 let others = {};
 let lastFast = '', lastSlow = '';
@@ -28,7 +28,7 @@ let cb = {};
 let ownerId = null, myName = '?', saveKey = '', plist = [], cnt = 0, isPub = false, closedFired = false;
 let primed = false, lastHit = {}, lastDied = {}, lastSw = {};
 let chatLive = false, chatTimer = null;
-let outB = {}, outT = 0;
+let outB = {}, outT = 0, blockSent = 0, warned = false;
 const group = new THREE.Group();
 
 function scheduleRebuild() {
@@ -41,7 +41,13 @@ function flushBlocks() {
   outT = 0;
   const o = outB;
   outB = {};
-  if (!code || !Object.keys(o).length) return;
+  const keys = Object.keys(o);
+  if (!code || !keys.length) return;
+  blockSent += keys.length;
+  if (blockSent > 60000 && !warned) {
+    warned = true;
+    cb.onChat && cb.onChat({ name: 'ⓘ', text: 'Oda çok büyüdü: kaydedip odayı yeniden aç', mine: false, live: true, sys: true });
+  }
   update(ref(db, `rooms/${code}/blocks`), o).catch(() => {});
 }
 
@@ -65,6 +71,7 @@ export function startOnline(sc, roomCode, opts = {}) {
   saveKey = opts.saveKey || ('room_' + roomCode);
   pvp.on = !!opts.pvp;
   primed = false; lastHit = {}; lastDied = {}; lastSw = {}; ownerId = null; plist = []; closedFired = false;
+  blockSent = 0; warned = false;
   chatLive = false;
   scene.add(group);
 
@@ -88,6 +95,14 @@ export function startOnline(sc, roomCode, opts = {}) {
     set(ref(db, `publicRooms/${code}/updated`), Date.now()).catch(() => {});
     set(ref(db, `publicRooms/${code}/count`), cnt).catch(() => {});
   }, 20000);
+
+  // Geçici düğümler: yalnızca oda yönetimi olan cihaz 2 dakikada bir temizler
+  tmpT = setInterval(() => {
+    if (!code || !(G.room && G.room.sim)) return;
+    const nul = {};
+    ['arrows', 'mhits', 'mobhits', 'phits', 'feeds', 'cmd'].forEach(k => { nul[k] = null; });
+    update(ref(db, `rooms/${code}`), nul).catch(() => {});
+  }, 120000);
 
   // Başkalarının blok kırışı: çatlak animasyonu bu cihazda da görünür
   mineHooks.onProgress = (x, y, z, s) => {
@@ -415,8 +430,9 @@ export function stopOnline() {
   if (outT) { clearTimeout(outT); flushBlocks(); }
   if (timer) clearInterval(timer);
   if (beatT) clearInterval(beatT);
+  if (tmpT) clearInterval(tmpT);
   if (chatTimer) clearTimeout(chatTimer);
-  timer = beatT = chatTimer = null;
+  timer = beatT = tmpT = chatTimer = null;
   unsubs.forEach(u => { try { u(); } catch (e) {} });
   unsubs = [];
   for (const k in others) {
