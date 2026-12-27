@@ -16,7 +16,7 @@ export function onBlockLoad(fn) { listeners.push(fn); }
 export const PNG_NAME = {
   [N.ODUN]: 'oak_log', [N.YAPRAK]: 'oak_leaves', [N.TAHTA]: 'oak_planks',
   [N.HUS_ODUN]: 'birch_log', [N.HUS_YAPRAK]: 'birch_leaves',
-  [N.CIM]: 'grass_block', [N.TOPRAK]: 'dirt', [N.TAS]: 'stone', [N.KATMAN_KAYASI]: 'bedrock',
+  [N.KATMAN_KAYASI]: 'bedrock',
   [N.OBSIDIYEN]: 'obsidian', [N.SAMANLIK]: 'hay_bale', [N.REDSTONE_CEVHERI]: 'redstone_ore',
   [N.AKASYA_ODUN]: 'acacia_log', [N.AKASYA_YAPRAK]: 'acacia_leaves',
   [N.BUYUK_ORMAN_ODUN]: 'dark_oak_log', [N.BUYUK_ORMAN_YAPRAK]: 'dark_oak_leaves', [N.SEMA_BLOGU]: 'blueprint_block',
@@ -53,7 +53,7 @@ export const PNG_NAME = {
 export const BLOCK_FACES = {
   oak_log: ['top', 'side'], oak_planks: ['side'], oak_slab: ['side'], oak_leaves: ['side'],
   birch_log: ['top', 'side'], birch_planks: ['side'], birch_slab: ['side'], birch_leaves: ['side'],
-  grass_block: ['top', 'bottom', 'side'], dirt: ['side'], stone: ['side'], bedrock: ['side'],
+  bedrock: ['side'],
   obsidian: ['side'], hay_bale: ['top', 'side'], redstone_ore: ['side'],
   acacia_log: ['top', 'side'], acacia_leaves: ['side'],
   dark_oak_log: ['top', 'side'], dark_oak_leaves: ['side'], blueprint_block: ['side'],
