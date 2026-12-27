@@ -78,7 +78,7 @@ export function initSky(sc) {
 
   clouds = new THREE.Group();
   cloudMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.88, fog: false });
-  for (let i = 0; i < 12; i++) {
+  for (let i = 0; i < 6; i++) {
     const cl = new THREE.Group();
     const parts = 3 + Math.floor(Math.random() * 3);
     for (let p = 0; p < parts; p++) {
