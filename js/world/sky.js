@@ -5,12 +5,18 @@ const CYCLE = 480;
 const sm = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 const DAY = new THREE.Color(0x87ceeb), NIGHT = new THREE.Color(0x060a1e);
 const DUSK = new THREE.Color(0xff8a50), DEEP = new THREE.Color(0x0f3b7a);
-const tmp = new THREE.Color();
+const tmp = new THREE.Color(), tintCol = new THREE.Color(0xffffff);
 const sunDir = new THREE.Vector3();
 let scene, sun, moon, stars, clouds, cloudMat, ambient, dirL, uwEl;
+let tintStrength = 0;
 
 export const clock = { off: 0 };
 export const gamePhase = () => ((Date.now() / 1000 + clock.off) % CYCLE) / CYCLE;
+
+export function setSkyTint(hex, strength = 0.14) {
+  tintCol.set(hex);
+  tintStrength = Math.max(0, Math.min(0.4, strength));
+}
 
 export function gameClock() {
   const hr = (gamePhase() * 24 + 6) % 24;
@@ -97,15 +103,17 @@ export function updateSky(dt, camera, uw) {
 
   tmp.copy(NIGHT).lerp(DAY, k);
   tmp.lerp(DUSK, Math.max(0, 1 - Math.abs(sy) * 3.5) * 0.55);
+  if (!uw && tintStrength > 0) tmp.lerp(tintCol, tintStrength * (0.35 + 0.65 * k));
   if (uw) tmp.copy(DEEP).multiplyScalar(0.3 + 0.7 * k);
   scene.background.copy(tmp);
   scene.fog.color.copy(tmp);
+
   const n = cfg.n || 24;
   scene.fog.near = uw ? 0.5 : 14;
   scene.fog.far = uw ? 24 : Math.max(32, n * 1.3);
   if (camera && camera.far !== undefined) {
     const targetFar = Math.max(120, n * 1.6);
-    if (Math.abs(camera.far - targetFar) > 1) {
+    if (Math.abs(camera.far - targetFar) > 2) {
       camera.far = targetFar;
       camera.updateProjectionMatrix();
     }
