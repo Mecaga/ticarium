@@ -2,7 +2,7 @@
 import { G } from '../core/state.js';
 import { P } from '../entities/player.js';
 import { gameClock } from '../world/sky.js';
-import { get, surfaceY, isLoaded, TYPES } from '../world/world.js';
+import { get, surfAt, isLoaded, TYPES } from '../world/world.js';
 
 const SIZE = 140, N = 70, RANGE = 35;   // piksel, hücre sayısı, yarıçap (blok)
 const wrap = document.createElement('div');
@@ -65,10 +65,10 @@ function draw() {
     const x = Math.floor(P.x - RANGE + i * cs), z = Math.floor(P.z - RANGE + j * cs), k = (j * N + i) * 4;
     let c = [20, 20, 28], sh = 1;
     if (isLoaded(x, z)) {
-      const y = surfaceY(x, z);
-      if (y >= -128) {
+      const y = surfAt(x, z);
+      if (y > -900) {
         c = colOf(get(x, y, z));
-        const yn = surfaceY(x - 1, z - 1);
+        const yn = surfAt(x - 1, z - 1);
         sh = yn > y ? 0.78 : yn < y ? 1.15 : 1;
       }
     }
@@ -93,4 +93,4 @@ function draw() {
   g.fillStyle = '#ff5555'; g.font = 'bold 12px sans-serif'; g.fillText('K', SIZE / 2 - 4, 12);
   info.textContent = compass() + '  ' + Math.floor(P.x) + ' ' + Math.floor(P.z);
 }
-setInterval(draw, 400);
+setInterval(draw, 700);
