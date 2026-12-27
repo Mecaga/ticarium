@@ -1,7 +1,7 @@
 // DOSYA: js/game/seasons.js
 import { G } from '../core/state.js';
 import { N } from '../world/idtable.js';
-import { eachBlock, get, set, rebuild, surfaceY, SNOW_H, WATER } from '../world/world.js';
+import { get, set, rebuild, surfaceY, isLoaded, SNOW_H, WATER, SEA } from '../world/world.js';
 import { recordChange } from './progress.js';
 import { clock, setSkyTint } from '../world/sky.js';
 import { P } from '../entities/player.js';
@@ -41,17 +41,19 @@ setInterval(() => {
   }
 }, 5000);
 
-// Kışın göl yüzeyi donar, diğer mevsimlerde erir (yalnız yönetici; her turda en fazla 40 hücre)
+// Kışın göl yüzeyi donar, diğer mevsimlerde erir (yalnız yönetici; rastgele örnekleme, her turda en fazla 40 hücre)
 const commit = (x, y, z, t) => { set(x, y, z, t); recordChange(x, y, z, t); if (G.online) G.online.sendBlock(x, y, z, t); };
+const rn = n => Math.floor(Math.random() * n);
 setInterval(() => {
   if (!G.room || !own()) return;
-  const winter = season().includes('Kış'), a = [];
-  eachBlock([winter ? WATER : N.BUZ], (x, y, z) => { if (a.length < 400) a.push([x, y, z]); });
+  const winter = season().includes('Kış');
   let n = 0;
-  for (const [x, y, z] of a) {
-    if (n >= 40 || Math.hypot(x - P.x, z - P.z) > 60) continue;
-    if (winter) { if (get(x, y + 1, z) === 0 && y <= 11) { commit(x, y, z, N.BUZ); n++; } }
-    else if (y <= 11 && get(x, y - 1, z) !== 0) { commit(x, y, z, WATER); n++; }
+  for (let i = 0; i < 150 && n < 40; i++) {
+    const x = Math.floor(P.x) + rn(121) - 60, z = Math.floor(P.z) + rn(121) - 60;
+    if (!isLoaded(x, z)) continue;
+    const t = get(x, SEA, z);
+    if (winter && t === WATER && get(x, SEA + 1, z) === 0) { commit(x, SEA, z, N.BUZ); n++; }
+    else if (!winter && t === N.BUZ) { commit(x, SEA, z, WATER); n++; }
   }
   if (n) rebuild(2);
 }, 4000);
