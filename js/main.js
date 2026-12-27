@@ -238,7 +238,7 @@ drawHud();
 drawHearts(20, 20);
 
 let last = performance.now(), lastCoord = '', lx = P.x, lz = P.z, wasWater = false;
-let fpsN = 0, fpsT = 0, fps = 0;
+let fpsN = 0, fpsT = 0, fps = 0, cf = 0;
 let firstReady = false, lastRoom = null, enterAt = 0, lastViewY = 1e9, lastSurfAt = 0;
 function loop(now) {
   requestAnimationFrame(loop);
@@ -292,9 +292,9 @@ function loop(now) {
     }
     if (dirtyNeeded) markAllDirty();
     didChunk = updateChunks(P.x, P.z, 4, P.yaw);
-    ready3x3 = chunksAroundCount(P.x, P.z, 1);
-    const elapsed = performance.now() - enterAt;
     if (!firstReady) {
+      ready3x3 = chunksAroundCount(P.x, P.z, 1);
+      const elapsed = performance.now() - enterAt;
       const centerReady = chunksReady(P.x, P.z);
       const areaReady = centerReady && chunksAround(P.x, P.z, 1) && elapsed > 1500;
       const fallbackReady = centerReady && ready3x3 >= 5 && elapsed > 3500;
@@ -337,7 +337,7 @@ function loop(now) {
   camera.rotation.set(pc[4], pc[3], 0);
   const uw = isWater(Math.floor(camera.position.x), Math.floor(camera.position.y), Math.floor(camera.position.z));
   updateSky(dt, camera, uw);
-  cullChunks(camera, P.y);
+  if (++cf % 3 === 0) cullChunks(camera, P.y);
   const keepP = camera.position.clone(), keepR = camera.rotation.clone();
   camera.position.set(P.x, eyeY, P.z); camera.rotation.set(P.pitch, P.yaw, 0);
   updateTarget(camera);
