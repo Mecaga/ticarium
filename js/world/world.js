@@ -19,7 +19,7 @@ export const CW = 25, H = 128, YMIN = -128, YMAX = 128, YO = 128, HT = 256, SEA 
 export const cfg = { rd: 1, n: 24 };   // görüş mesafesi (blok): 16, 24, 32, 64, 128
 export function setChunkSize(blocks) {
   cfg.n = blocks;
-  cfg.rd = Math.max(1, Math.floor(blocks / CW));
+  cfg.rd = Math.min(4, Math.max(1, Math.floor(blocks / CW)));
   try { localStorage.setItem('bd_view', String(blocks)); } catch (e) {}
 }
 try { setChunkSize(+localStorage.getItem('bd_view') || 24); } catch (e) {}
@@ -158,6 +158,7 @@ export const set = (x, y, z, t) => {
   if (c.b[i] === tt && c.l[i] === lv && c.f[i] === fc) return;
   const old = c.b[i];
   c.b[i] = tt; c.l[i] = lv; c.f[i] = fc;
+  if (c.cnt) { if (old) c.cnt[old]--; if (tt) c.cnt[tt]++; }
   if (tt && i >= c.top) c.top = i + 1;
   if (c.surf && tt && tt !== WATER && tt !== LAVA && y > c.surf[lz * CW + lx]) c.surf[lz * CW + lx] = y;
   markDirty(c, lx, lz);
@@ -166,9 +167,11 @@ export const set = (x, y, z, t) => {
 };
 
 export function eachBlock(ids, fn) {
-  const m = new Uint8Array(256);
-  for (const i of ids) m[i] = 1;
+  const m = new Uint8Array(256), idl = [];
+  for (const i of ids) { m[i] = 1; idl.push(i); }
   for (const c of chunks.values()) {
+    const cnt = c.cnt;
+    if (cnt) { let any = false; for (const i of idl) if (cnt[i] > 0) { any = true; break; } if (!any) continue; }
     const b = c.b;
     for (let i = 0; i < c.top; i++) {
       if (m[b[i]]) fn(c.cx * CW + (i % CW), Math.floor(i / (CW * CW)) - YO, c.cz * CW + (Math.floor(i / CW) % CW), b[i]);
@@ -302,7 +305,7 @@ export function losBlocked(ex, ey, ez, dx, dy, dz, t) {
 }
 
 function newChunk(cx, cz) {
-  return { cx, cz, b: new Uint8Array(CW * HT * CW), l: new Uint8Array(CW * HT * CW), f: new Uint8Array(CW * HT * CW), surf: null, dirty: 1, lod: 0, top: 0, minY: 0, mt: null, mw: null, ml: null, mg: null };
+  return { cx, cz, b: new Uint8Array(CW * HT * CW), l: new Uint8Array(CW * HT * CW), f: new Uint8Array(CW * HT * CW), surf: null, dirty: 1, lod: 0, cnt: null, top: 0, minY: 0, mt: null, mw: null, ml: null, mg: null };
 }
 
 function genChunk(c) {
@@ -349,6 +352,10 @@ function genChunk(c) {
   }
   let top = b.length; while (top > 0 && !b[top - 1]) top--;
   c.top = top;
+
+  const cnt = new Uint32Array(256);
+  for (let i = 0; i < top; i++) if (b[i]) cnt[b[i]]++;
+  c.cnt = cnt;
 
   const surf = new Int16Array(CW * CW);
   let minY = HT, caveMin = HT;
@@ -608,6 +615,7 @@ function buildChunk(c) {
   const wS = sink(), lS = sink(), gS = sink();
   const pngS = new Map();
   const sinkFor = key => pngS.get(key) || (pngS.set(key, sink()), pngS.get(key));
+  const maxPng = c.lod ? 0 : 6;   // yakın chunk'ta en fazla 6 PNG mesh, uzakta 0
   let vc = 0;
   const WT = FACE_TILES[WATER] ? FACE_TILES[WATER][0] : 0;
   const LT = FACE_TILES[LAVA] ? FACE_TILES[LAVA][0] : 0;
@@ -658,11 +666,12 @@ function buildChunk(c) {
   for (let yi = yLo; yi < yHi; yi++) for (let lz = 0; lz < CW; lz++) for (let lx = 0; lx < CW; lx++) {
     const y = yi - YO;
     if (!view.deep && c.surf && y < c.surf[lz * CW + lx] - 12) continue;
-    if (c.lod && c.surf && y < c.surf[lz * CW + lx] - 1) continue;
+    if (c.lod && c.surf && y < c.surf[lz * CW + lx] - 1) continue; // uzakta yüzeyin altı çizilmez
     const raw = c.b[(yi * CW + lz) * CW + lx];
     if (!raw) continue;
     const x = x0 + lx, z = z0 + lz;
     const t = variantHook.fn ? variantHook.fn(raw, x, y, z) : raw;
+    if (c.lod && isPlant(t)) continue;                            // uzakta çimen ve çiçek çizilmez
 
     if (t === WATER || t === LAVA) {
       const S = t === WATER ? wS : lS, tile = t === WATER ? WT : LT;
@@ -737,7 +746,7 @@ function buildChunk(c) {
       const pface = a === 1 ? (s > 0 ? 'top' : 'bottom') : (isFront(t, fcur, a, s) ? 'front' : 'side');
       const pkey = pn ? (pn + '/' + pface) : null;
       const pm = pkey ? pngMat(pn, pface) : null;
-      const S2 = pm && (pngS.has(pkey) || pngS.size < 2)
+      const S2 = pm && (pngS.has(pkey) || pngS.size < maxPng)
         ? (pngS.get(pkey) || (pngS.set(pkey, sink()), pngS.get(pkey)))
         : null;
 
