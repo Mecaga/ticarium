@@ -42,9 +42,8 @@ export function markAllDirty() {
 
 const _fr = new THREE.Frustum(), _pm = new THREE.Matrix4(), _cullSp = new THREE.Sphere();
 export function cullChunks(camera, py) {
-  const meshes = ['mt', 'mw', 'ml', 'mg'];
   if (!cull.on) {
-    for (const c of chunks.values()) for (const k of Object.keys(c)) if ((meshes.includes(k) || k.startsWith('p_')) && c[k]) c[k].visible = true;
+    for (const c of chunks.values()) for (const m of (c.ms || [])) m.visible = true;
     return;
   }
   camera.updateMatrixWorld();
@@ -57,7 +56,7 @@ export function cullChunks(camera, py) {
     _cullSp.center.set(c.cx * CW + CW / 2, cy, c.cz * CW + CW / 2);
     _cullSp.radius = CW * 0.85 + (view.deep ? 30 : 12);
     const vis = _fr.intersectsSphere(_cullSp);
-    for (const k of Object.keys(c)) if ((meshes.includes(k) || k.startsWith('p_')) && c[k]) c[k].visible = vis;
+    for (const m of (c.ms || [])) m.visible = vis;
   }
 }
 
@@ -65,6 +64,10 @@ function chunkAt(x, z) {
   const cx = Math.floor(x / CW), cz = Math.floor(z / CW), k = ck(cx, cz);
   if (k !== lcK) { lcK = k; lc = chunks.get(k) || null; }
   return lc;
+}
+export function surfAt(x, z) {
+  const c = chunkAt(x, z);
+  return c && c.surf ? c.surf[(z - c.cz * CW) * CW + (x - c.cx * CW)] : -999;
 }
 export const worldKind = () => _kind;
 export const inBounds = (x, y, z) => y >= YMIN && y < YMAX;
@@ -305,7 +308,7 @@ export function losBlocked(ex, ey, ez, dx, dy, dz, t) {
 }
 
 function newChunk(cx, cz) {
-  return { cx, cz, b: new Uint8Array(CW * HT * CW), l: new Uint8Array(CW * HT * CW), f: new Uint8Array(CW * HT * CW), surf: null, dirty: 1, lod: 0, cnt: null, top: 0, minY: 0, mt: null, mw: null, ml: null, mg: null };
+  return { cx, cz, b: new Uint8Array(CW * HT * CW), l: new Uint8Array(CW * HT * CW), f: new Uint8Array(CW * HT * CW), surf: null, dirty: 1, lod: 0, cnt: null, ms: null, top: 0, minY: 0, mt: null, mw: null, ml: null, mg: null };
 }
 
 function genChunk(c) {
@@ -391,6 +394,7 @@ function disposeChunk(c) {
       c[k] = null;
     }
   }
+  c.ms = null;
 }
 
 export function generate(seed = 1, kind = 'normal') {
@@ -615,7 +619,7 @@ function buildChunk(c) {
   const wS = sink(), lS = sink(), gS = sink();
   const pngS = new Map();
   const sinkFor = key => pngS.get(key) || (pngS.set(key, sink()), pngS.get(key));
-  const maxPng = c.lod ? 0 : 6;   // yakın chunk'ta en fazla 6 PNG mesh, uzakta 0
+  const maxPng = c.lod ? 0 : 3;   // yakın chunk'ta en fazla 3 PNG mesh, uzakta 0
   let vc = 0;
   const WT = FACE_TILES[WATER] ? FACE_TILES[WATER][0] : 0;
   const LT = FACE_TILES[LAVA] ? FACE_TILES[LAVA][0] : 0;
@@ -786,7 +790,6 @@ function buildChunk(c) {
       }
     }
   }
-  c.dirty = 0;
   putMesh(c, 'mt', pos, uv, col, ind, material, 0);
   putMesh(c, 'ml', lS.pos, lS.uv, lS.col, lS.ind, lavaMat, 1);
   putMesh(c, 'mw', wS.pos, wS.uv, wS.col, wS.ind, waterMat, 2);
@@ -800,6 +803,12 @@ function buildChunk(c) {
       group.remove(c[k]); c[k].geometry.dispose(); c[k] = null;
     }
   }
+  const ms = [];
+  for (const k of Object.keys(c)) {
+    if ((k === 'mt' || k === 'ml' || k === 'mw' || k === 'mg' || k.startsWith('p_')) && c[k]) ms.push(c[k]);
+  }
+  c.ms = ms;
+  c.dirty = 0;
 }
 
 export function rebuild(max = 2) {
