@@ -3,19 +3,43 @@ import { G } from '../core/state.js';
 import { N } from '../world/idtable.js';
 import { eachBlock, get, set, rebuild, surfaceY, SNOW_H, WATER } from '../world/world.js';
 import { recordChange } from './progress.js';
-import { clock } from '../world/sky.js';
+import { clock, setSkyTint } from '../world/sky.js';
 import { P } from '../entities/player.js';
 import { toast } from '../ui/ui.js';
 
 const own = () => !!(G.room && (G.room.solo || G.room.sim));
 const DAY = 480;                                   // bir oyun günü (sn)
+const SEASON_DAYS = 7;
+const SEASONS = [
+  { label: '🌸 İlkbahar', tint: 0xd8f3dc, strength: 0.10 },
+  { label: '☀️ Yaz',      tint: 0xfff3b0, strength: 0.08 },
+  { label: '🍂 Sonbahar', tint: 0xffb77a, strength: 0.16 },
+  { label: '❄️ Kış',      tint: 0xcfe8ff, strength: 0.16 }
+];
 export const dayNo = () => Math.floor((Date.now() / 1000 + clock.off) / DAY);
-export const season = () => ['🌸 İlkbahar', '☀️ Yaz', '🍂 Sonbahar', '❄️ Kış'][Math.floor(dayNo() / 7) % 4];   // 7 günde bir
+const seasonIdx = () => Math.floor(dayNo() / SEASON_DAYS) % 4;
+export const season = () => SEASONS[seasonIdx()].label;   // 7 günde bir
+export const seasonRemainingSec = () => {
+  const secInCycle = (((Date.now() / 1000 + clock.off) % (DAY * SEASON_DAYS)) + DAY * SEASON_DAYS) % (DAY * SEASON_DAYS);
+  return Math.max(0, Math.ceil(DAY * SEASON_DAYS - secInCycle));
+};
 export const moonPhase = () => dayNo() % 8;       // 0 dolunay .. 4 yeni ay
 export const fullMoon = () => moonPhase() === 0;
 
 let lastS = '';
-setInterval(() => { if (G.room && season() !== lastS) { if (lastS) toast(season() + ' başladı'); lastS = season(); } }, 5000);
+const applySeasonTint = () => {
+  const s = SEASONS[seasonIdx()];
+  setSkyTint(s.tint, s.strength);
+};
+setInterval(() => {
+  if (!G.room) { lastS = ''; setSkyTint(0xffffff, 0); return; }
+  const cur = season();
+  if (cur !== lastS) {
+    if (lastS) toast(cur + ' başladı');
+    lastS = cur;
+    applySeasonTint();
+  }
+}, 5000);
 
 // Kışın göl yüzeyi donar, diğer mevsimlerde erir (yalnız yönetici; her turda en fazla 40 hücre)
 const commit = (x, y, z, t) => { set(x, y, z, t); recordChange(x, y, z, t); if (G.online) G.online.sendBlock(x, y, z, t); };
