@@ -146,12 +146,12 @@ export function updateFluids(dt) {
   tick++;
   const cur = [...q];
   q.clear();
-  let n = 0;
+  const t0 = performance.now();
   for (const k of cur) {
     const y = (k % 256) - YB, r = Math.floor(k / 256);
     const z = r % SPAN - OFF, x = Math.floor(r / SPAN) - OFF;
     if (get(x, y, z) === LAVA && tick % 4 !== 0) { q.add(k); continue; }   // lav 4 kat yavaş (su 0,25 sn, lav 1 sn)
-    if (n++ > 700) { q.add(k); continue; }
+    if (performance.now() - t0 > 3) { q.add(k); continue; }
     step(x, y, z);
   }
 }
