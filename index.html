@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>BlokDiyar</title>
-<link rel="stylesheet" href="css/style.css?v=160">
+<link rel="stylesheet" href="css/style.css?v=161">
 <style>
 html, body { overscroll-behavior: none; overscroll-behavior-y: none; touch-action: none; position: fixed; width: 100%; height: 100%; }
 
@@ -74,7 +74,25 @@ body.panelOpen #joyBase { display: none !important; }
 #setChunk { display: flex; flex-wrap: wrap; gap: 4px; }
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" crossorigin="anonymous"></script>
-<script src="js/dbg.js?v=160"></script>
+<script>
+(function () {
+  var si = window.setInterval, T = window.__ivt = {};
+  window.setInterval = function (fn, ms) {
+    var st = (new Error().stack || '').split('\n')[2] || '', m = st.match(/\/(js\/[^:)?]+)/);
+    var key = (m ? m[1] : '?') + ' @' + ms;
+    return si.call(window, function () {
+      var s = performance.now();
+      try { return fn.apply(this, arguments); }
+      finally { var d = performance.now() - s, r = T[key] || (T[key] = { n: 0, ms: 0, max: 0 }); r.n++; r.ms += d; if (d > r.max) r.max = d; }
+    }, ms);
+  };
+  window.__ivReport = function () {
+    return Object.keys(T).map(function (k) { var r = T[k]; return { k: k, calls: r.n, avg: +(r.ms / r.n).toFixed(1), max: +r.max.toFixed(0), toplam: Math.round(r.ms) }; })
+      .sort(function (a, b) { return b.toplam - a.toplam; }).slice(0, 12);
+  };
+})();
+</script>
+<script src="js/dbg.js?v=161"></script>
 </head>
 <body>
 <div id="flash"></div>
@@ -169,7 +187,7 @@ body.panelOpen #joyBase { display: none !important; }
     </div>
     <div id="mErr"></div>
     <div id="mAuth"></div>
-    <div id="mVer" style="font-size:11px;opacity:.55;text-align:center;margin-top:4px">Sürüm 160</div>
+    <div id="mVer" style="font-size:11px;opacity:.55;text-align:center;margin-top:4px">Sürüm 161</div>
   </div>
 </div>
 
@@ -200,6 +218,6 @@ if (missing.length) {
   showErr('Eksik elemanlar: ' + missing.join(', '));
 }
 </script>
-<script type="module" src="js/main.js?v=160"></script>
+<script type="module" src="js/main.js?v=161"></script>
 </body>
 </html>
