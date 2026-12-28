@@ -77,7 +77,7 @@ setInterval(() => {
     recordChange(x, y, z, t + 1);
     if (G.online) G.online.sendBlock(x, y, z, t + 1);
   }
-  if (hit.length) rebuild(4);
+  if (hit.length) rebuild(1);
 }, 4000);
 
 // Yağmur çizgileri: oyuncunun etrafında, oyuncuyla birlikte hareket eder
@@ -219,6 +219,6 @@ function snowTick() {
       changed++;
     }
   }
-  if (changed) rebuild(4);
+  if (changed) rebuild(1);
 }
 setInterval(snowTick, 3000);
