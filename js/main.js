@@ -2,7 +2,7 @@
 import { eco, startPriceTicker } from './game/economy.js';
 import {
   generate, initRender, rebuild, updateTarget, isWater, updateChunks, chunksReady, chunksAround,
-  get, target, surfaceY, view, cfg, cullChunks, cull, markAllDirty, CW
+  get, target, surfaceY, view, cfg, cullChunks, cull, markAllDirty, chunkStats, CW
 } from './world/world.js';
 import { P, updatePlayer, jump } from './entities/player.js';
 import { initInput } from './ui/input.js';
@@ -268,18 +268,16 @@ function loop(now) {
       camera.updateProjectionMatrix();
     }
     if (scene.fog) {
-      scene.fog.far = Math.max(24, viewN * 1.2);
+      scene.fog.far = Math.max(24, viewN * 1.0);
     }
     const ny0 = cull.los ? Math.min(-48, Math.floor((P.y - 32) / 16) * 16) : -128;
-    const ny1 = Math.floor(P.y + 20);
+    const ny1 = Math.ceil((P.y + 24) / 16) * 16;
     let dirtyNeeded = false;
-    if (ny0 !== view.y0 || Math.abs(ny1 - lastViewY) >= 8) {
+    if (ny0 !== view.y0 || ny1 !== view.y1) {
       view.y0 = ny0;
       view.y1 = ny1;
       lastViewY = ny1;
       dirtyNeeded = true;
-    } else {
-      view.y1 = ny1;
     }
     if (now - lastSurfAt >= 250) {
       lastSurfAt = now;
@@ -360,5 +358,12 @@ window.__perf = () => {
     mesh++; const t = o.geometry.index.count / 3; tri += t;
     if (o.visible) { vis++; k.gorunur = (k.gorunur || 0) + t; }
   });
-  return { fps, view: cfg.n, rd: cfg.rd, mesh, gorunurMesh: vis, ucgen: Math.round(tri), gorunurUcgen: Math.round(k.gorunur || 0), pixelRatio: renderer.getPixelRatio() };
+  return {
+    fps, view: cfg.n, rd: cfg.rd, mesh, gorunurMesh: vis,
+    ucgen: Math.round(tri), gorunurUcgen: Math.round(k.gorunur || 0),
+    pixelRatio: renderer.getPixelRatio(),
+    calls: renderer.info.render.calls,
+    cizilenUcgen: renderer.info.render.triangles,
+    ...chunkStats()
+  };
 };
