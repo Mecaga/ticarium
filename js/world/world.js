@@ -40,6 +40,12 @@ export function markAllDirty() {
   for (const c of chunks.values()) if (c.dirty === 0) c.dirty = 1;
 }
 
+export function chunkStats() {
+  let dirty = 0, lod2 = 0;
+  for (const c of chunks.values()) { if (c.dirty) dirty++; if (c.lod === 2) lod2++; }
+  return { chunk: chunks.size, bekleyen: dirty, lod2, hedef: wantList.length };
+}
+
 const _fr = new THREE.Frustum(), _pm = new THREE.Matrix4(), _cullSp = new THREE.Sphere();
 export function cullChunks(camera, py) {
   if (!cull.on) {
@@ -437,7 +443,8 @@ export function updateChunks(px, pz, budgetMs = 4, yaw = 0) {
     if (did >= 1 || (did && performance.now() - t0 > budgetMs)) break;
     const k = ck(cx, cz);
     let c = chunks.get(k);
-    const wantLod = ((cx - cx0) ** 2 + (cz - cz0) ** 2 > 2) ? 1 : 0;
+    const d2c = (cx - cx0) ** 2 + (cz - cz0) ** 2;
+    const wantLod = d2c > 8 ? 2 : d2c > 2 ? 1 : 0;
     if (c && c.dirty === 0 && c.lod !== wantLod && !did) c.dirty = 1;
     if (!c) {
       c = newChunk(cx, cz);
@@ -614,7 +621,48 @@ function boxMesh(mq, ft, b, x, y, z) {
   mq(ft[1], [[X1, Y0, Z0], [X1, Y0, Z1], [X1, Y1, Z1], [X1, Y1, Z0]], 0.82);
 }
 
+function buildFar(c) {
+  const mt = sink(), mw = sink(), ST = 2, NC = Math.ceil(CW / ST);
+  const x0 = c.cx * CW, z0 = c.cz * CW;
+  const idx = (y, lx, lz) => ((y + YO) * CW + lz) * CW + lx;
+  const WT = FACE_TILES[WATER] ? FACE_TILES[WATER][0] : 0;
+  const H2 = new Int16Array(NC * NC), T2 = new Uint8Array(NC * NC), W2 = new Int16Array(NC * NC).fill(-999);
+  for (let j = 0; j < NC; j++) for (let i = 0; i < NC; i++) {
+    const lx = Math.min(CW - 1, i * ST), lz = Math.min(CW - 1, j * ST);
+    let y = c.surf[lz * CW + lx], t = y > YMIN ? c.b[idx(y, lx, lz)] : 0;
+    if (t && isPlant(t) && y > YMIN) { y--; t = c.b[idx(y, lx, lz)]; }
+    H2[j * NC + i] = y; T2[j * NC + i] = t;
+    for (let yy = y + 1; yy <= SEA + 1 && yy < YMAX; yy++) if (c.b[idx(yy, lx, lz)] === WATER) W2[j * NC + i] = yy;
+  }
+  for (let j = 0; j < NC; j++) for (let i = 0; i < NC; i++) {
+    const k = j * NC + i, y = H2[k], t = T2[k], ft = t ? FACE_TILES[t] : null;
+    if (!ft) continue;
+    const xa = x0 + i * ST, xb = Math.min(x0 + CW, xa + ST), za = z0 + j * ST, zb = Math.min(z0 + CW, za + ST);
+    pushQ(mt, ft[0], [[xa, y + 1, za], [xb, y + 1, za], [xb, y + 1, zb], [xa, y + 1, zb]], 1);
+    const E = i + 1 < NC ? k + 1 : -1, S = j + 1 < NC ? k + NC : -1;
+    const hE = E >= 0 ? H2[E] : y - 6, hS = S >= 0 ? H2[S] : y - 6;
+    const ftE = E >= 0 && T2[E] ? FACE_TILES[T2[E]] : null;
+    const ftS = S >= 0 && T2[S] ? FACE_TILES[T2[S]] : null;
+    if (hE < y) pushQ(mt, ft[1], [[xb, hE + 1, za], [xb, hE + 1, zb], [xb, y + 1, zb], [xb, y + 1, za]], 0.8);
+    else if (hE > y && ftE) pushQ(mt, ftE[1], [[xb, y + 1, za], [xb, y + 1, zb], [xb, hE + 1, zb], [xb, hE + 1, za]], 0.8);
+    if (hS < y) pushQ(mt, ft[1], [[xa, hS + 1, zb], [xb, hS + 1, zb], [xb, y + 1, zb], [xa, y + 1, zb]], 0.7);
+    else if (hS > y && ftS) pushQ(mt, ftS[1], [[xa, y + 1, zb], [xb, y + 1, zb], [xb, hS + 1, zb], [xa, hS + 1, zb]], 0.7);
+    if (i === 0) pushQ(mt, ft[1], [[xa, y - 5, za], [xa, y - 5, zb], [xa, y + 1, zb], [xa, y + 1, za]], 0.8);   // chunk kenarı: çatlak kapatma
+    if (j === 0) pushQ(mt, ft[1], [[xa, y - 5, za], [xb, y - 5, za], [xb, y + 1, za], [xa, y + 1, za]], 0.7);
+    if (W2[k] > -999) pushQ(mw, WT, [[xa, W2[k] + 0.88, za], [xb, W2[k] + 0.88, za], [xb, W2[k] + 0.88, zb], [xa, W2[k] + 0.88, zb]], 1);
+  }
+  c.dirty = 0;
+  putMesh(c, 'mt', mt.pos, mt.uv, mt.col, mt.ind, material, 0);
+  putMesh(c, 'mw', mw.pos, mw.uv, mw.col, mw.ind, waterMat, 2);
+  putMesh(c, 'ml', [], [], [], [], lavaMat, 1);
+  putMesh(c, 'mg', [], [], [], [], glassMat, 3);
+  for (const k of Object.keys(c)) if (k.startsWith('p_') && c[k]) { group.remove(c[k]); c[k].geometry.dispose(); c[k] = null; }
+  c.ms = [];
+  for (const k of ['mt', 'mw']) if (c[k]) c.ms.push(c[k]);
+}
+
 function buildChunk(c) {
+  if (c.lod === 2 && c.surf) return buildFar(c);
   const pos = [], uv = [], col = [], ind = [];
   const wS = sink(), lS = sink(), gS = sink();
   const pngS = new Map();
