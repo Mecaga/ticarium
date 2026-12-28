@@ -348,7 +348,7 @@ export function updateMobs(dt, simulate) {
       m.yaw += angDiff(m.tyaw, m.yaw) * k;
       m.speed = Math.hypot(m.x - ox, m.z - oz) / Math.max(dt, 0.001);
     }
-    m.mesh.visible = isLoaded(Math.floor(m.x), Math.floor(m.z));
+    m.mesh.visible = isLoaded(Math.floor(m.x), Math.floor(m.z)) && Math.hypot(m.x - P.x, m.z - P.z) < 45;
     m.mesh.position.set(m.x, m.y, m.z);
     m.mesh.rotation.y = m.yaw;
     m.mesh.scale.setScalar(m.scale || 1);
