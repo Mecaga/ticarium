@@ -3,12 +3,13 @@ import { N } from '../world/idtable.js';
 
 export const LOG = 'log';
 export const WOOLANY = 'wool';
-const P = N.TAHTA, S = N.CUBUK, C = N.TAS, IRON = N.DEMIR_KULCE, GOLD = N.ALTIN_KULCE, GEM = N.ELMAS;
+export const PLANK = 'plank';
+const P = N.TAHTA, PL = PLANK, S = N.CUBUK, C = N.TAS, IRON = N.DEMIR_KULCE, GOLD = N.ALTIN_KULCE, GEM = N.ELMAS;
 
 export const RECIPES = [
   { out: [P, 4], shapeless: [LOG] },
-  { out: [S, 4], pat: [[P], [P]] },
-  { out: [N.CALISMA_MASASI, 1], pat: [[P, P], [P, P]] },
+  { out: [S, 4], pat: [[PL], [PL]] },
+  { out: [N.CALISMA_MASASI, 1], pat: [[PL, PL], [PL, PL]] },
   { out: [N.EKMEK, 1], pat: [[N.BUGDAY, N.BUGDAY, N.BUGDAY]] },
   { out: [N.KOVA, 1], pat: [[C, 0, C], [0, C, 0]] },
   { out: [N.TUVAL, 1], pat: [[S, S, S], [S, N.YUN, S], [S, S, S]] },
@@ -48,7 +49,8 @@ for (const [m, h, c, l, b] of [
 const ok = (tok, t) => {
   if (tok === undefined) return false;
   if (tok === 0) return t === 0;
-  if (tok === LOG) return t === N.ODUN || t === N.HUS_ODUN;
+  if (tok === LOG) return t === N.ODUN || t === N.HUS_ODUN || t === N.AKASYA_ODUN || t === N.BUYUK_ORMAN_ODUN;
+  if (tok === PLANK) return t === N.TAHTA || t === N.SPRUCE_TAHTA;
   if (tok === WOOLANY) return t === N.YUN || (t >= N.MOR_YUN && t <= N.SIYAH_YUN);
   return tok === t;
 };
