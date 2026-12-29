@@ -87,6 +87,7 @@ import './ui/minimap.js';
 import './game/breeding.js';
 import './game/piston.js';
 import './game/seasons.js';
+import './game/recipes2.js';
 
 const $ = id => document.getElementById(id);
 
