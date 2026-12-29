@@ -3,7 +3,7 @@ import { N, EMEKLI } from '../world/idtable.js';
 import { TYPES, CATS } from '../world/world.js';
 import { FACE_TILES, tileOf, addFlat, isFlat } from '../world/textures.js';
 import { eco } from './economy.js';
-import { RECIPES, LOG, WOOLANY } from './recipes.js';
+import { RECIPES, LOG, WOOLANY, PLANK } from './recipes.js';
 import { iconHTML } from '../ui/ui.js';
 import * as FURN from '../ui/furnace.js';
 import * as CONTENT from './content.js';
@@ -159,7 +159,9 @@ function buckets() {
 
 /* ===== 4) Tarif ve kart çizimi ===== */
 const recipesOf = id => RECIPES.filter(r => r.out && r.out[0] === id);
-const tokHit = (t, id) => t === id || (t === LOG && (id === N.ODUN || id === N.HUS_ODUN)) ||
+const tokHit = (t, id) => t === id ||
+  (t === LOG && (id === N.ODUN || id === N.HUS_ODUN || id === N.AKASYA_ODUN || id === N.BUYUK_ORMAN_ODUN)) ||
+  (t === PLANK && (id === N.TAHTA || id === N.SPRUCE_TAHTA)) ||
   (t === WOOLANY && (id === N.YUN || (id >= N.MOR_YUN && id <= N.SIYAH_YUN)));
 const usesOf = id => {
   const out = new Set();
@@ -169,7 +171,7 @@ const usesOf = id => {
   }
   return [...out].filter(o => TYPES[o] && !HIDE.has(o));
 };
-const cell = t => (t ? iconHTML(t === LOG ? N.ODUN : t === WOOLANY ? N.YUN : t) : '<span class="an-e0"></span>');
+const cell = t => (t ? iconHTML(t === LOG ? N.ODUN : t === PLANK ? N.TAHTA : t === WOOLANY ? N.YUN : t) : '<span class="an-e0"></span>');
 
 function rowHTML(r) {
   const shaped = !!r.pat;
@@ -187,6 +189,7 @@ function rowHTML(r) {
   }
   const tags = [shaped ? 'Şekilli' : 'Sırasız', size + ' ızgara'];
   if (cells.includes(LOG)) tags.push('herhangi odun');
+  if (cells.includes(PLANK)) tags.push('herhangi tahta');
   if (cells.includes(WOOLANY)) tags.push('herhangi yün');
   if (r.out[2]) tags.push(nm(r.out[2]) + ' geri gelir');
   return '<div class="an-r"><div class="an-g" style="grid-template-columns:repeat(' + cols + ',24px)">' +
