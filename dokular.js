@@ -964,7 +964,6 @@ $('modalDone').addEventListener('click', e => {
   if (e.target.id === 'modalDone') $('modalDone').classList.remove('open');
 });
 
-/* Köşe Butonu ve Yön / Doku / 3D Panel Olayları */
 $('cornerFaceBtn').addEventListener('click', () => {
   $('cornerFaceDrawer').classList.toggle('open');
   renderFaceQuickResult();
