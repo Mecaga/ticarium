@@ -1,192 +1,108 @@
-// DOSYA: js/world/textures/blockmap.js
-import { N } from '../idtable.js';
+// DOSYA: js/world/idtable.js
+// MERKEZİ NUMARA TABLOSU (sürüm 2: eşya numaraları yeniden düzenlendi)
+// Blok numaraları (1-255) değişmedi: dünya kayıtları ve sabit sayılar bunlara bağlı.
+// Eşya numaraları (256+) kategori aralıklarında. Yerde durmayan her şey 256 ve üstünde.
 
-// Blok yüz ve ikon PNG'lerini yükler. Her dosya ayrı THREE.Texture olarak önbelleğe alınır.
-// Dosya yoksa null döner; çağıran taraf atlas dokusunu kullanır.
+export const N = {
+  // ---- Blok: doğa (1-35) ----
+  CIM: 1, TOPRAK: 2, TAS: 3, ODUN: 4, YAPRAK: 5, KUM: 6, TUGLA: 7, KAR: 8, CAM: 9, ALTIN_BLOK: 10,
+  KATMAN_KAYASI: 11, FIDAN: 12, HUS_ODUN: 13, HUS_YAPRAK: 14, YUN: 16, SU: 17, LAV: 25,
+  TUVAL: 32, OBSIDIYEN: 34, SAMANLIK: 35,
 
-const BASE = 'js/world/textures/blocks/';
-const cache = new Map();   // "ad/yuz" -> THREE.Texture | null (404 ise null)
-const loading = new Set();
-const listeners = [];
+  // ---- Blok: cevher ve çiçek (36-48) ----
+  KOMUR_CEVHERI: 36, DEMIR_CEVHERI: 37, ALTIN_CEVHERI: 38, ELMAS_CEVHERI: 39, REDSTONE_CEVHERI: 40,
+  LAVANTA: 41, PAPATYA: 42, GELINCIK: 43, MAVI_GELINCIK: 44, TURUNCU_LALE: 45, PEMBE_LALE: 46,
+  BEYAZ_LALE: 47, AMBER: 48,
 
-// Bir dosya yüklendiğinde (ya da yüklenemediğinde) fn(anahtar) çağrılır
-export function onBlockLoad(fn) { listeners.push(fn); }
+  // ---- Blok: ağaç ve ahşap (50-62) ----
+  AKASYA_ODUN: 50, AKASYA_YAPRAK: 51, BUYUK_ORMAN_ODUN: 52, BUYUK_ORMAN_YAPRAK: 53, CAKIL: 54,
+  REDSTONE_BLOK: 55, KOMUR_BLOK: 56, SPRUCE_ODUN: 57, SPRUCE_TAHTA: 58, SPRUCE_YAPRAK: 59,
+  TAHTA: 60, CALISMA_MASASI: 62,
 
-// Oyun blok numarası -> PNG klasör adı
-export const PNG_NAME = {
-  [N.CIM]: 'grass',
-  [N.TOPRAK]: 'dirt',
-  [N.TAS]: 'stone',
-  [N.ODUN]: 'oak_log', [N.YAPRAK]: 'oak_leaves', [N.TAHTA]: 'oak_planks',
-  [N.HUS_ODUN]: 'birch_log', [N.HUS_YAPRAK]: 'birch_leaves',
-  [N.KATMAN_KAYASI]: 'bedrock',
-  [N.OBSIDIYEN]: 'obsidian', [N.SAMANLIK]: 'hay_bale', [N.REDSTONE_CEVHERI]: 'redstone_ore',
-  [N.AKASYA_ODUN]: 'acacia_log', [N.AKASYA_YAPRAK]: 'acacia_leaves',
-  [N.BUYUK_ORMAN_ODUN]: 'dark_oak_log', [N.BUYUK_ORMAN_YAPRAK]: 'dark_oak_leaves', [N.SEMA_BLOGU]: 'blueprint_block',
-  [N.KUM]: 'sand', [N.CAKIL]: 'gravel', [N.TUGLA]: 'brick', [N.KAR]: 'snow',
-  [N.KOMUR_CEVHERI]: 'coal_ore', [N.DEMIR_CEVHERI]: 'iron_ore', [N.ALTIN_CEVHERI]: 'gold_ore', [N.ELMAS_CEVHERI]: 'diamond_ore',
-  [N.ALTIN_BLOK]: 'gold_block', [N.DEMIR_BLOK]: 'iron_block', [N.ELMAS_BLOK]: 'diamond_block', [N.REDSTONE_BLOK]: 'redstone_block',
-  [N.SANDIK]: 'chest', [N.OCAK]: 'furnace', [N.MUZIK_KUTUSU]: 'jukebox',
-  // Yün eşlemeleri
-  [N.YUN]: 'wool_white', [N.SIYAH_YUN]: 'wool_black', [N.MOR_YUN]: 'wool_purple', [N.SARI_YUN]: 'wool_yellow',
-  [N.KIRMIZI_YUN]: 'wool_red', [N.MAVI_YUN]: 'wool_blue', [N.TURUNCU_YUN]: 'wool_orange',
-  [N.PEMBE_YUN]: 'wool_pink', [N.YESIL_YUN]: 'wool_green',
-  // Yarım blok, çit, kapı, tuzak kapı ve merdiven eşlemeleri
-  [N.KAR_1]: 'snow', [N.KAR_2]: 'snow', [N.KAR_3]: 'snow',
-  [N.KOMUR_BLOK]: 'coal_block', [N.SPRUCE_ODUN]: 'spruce_log', [N.SPRUCE_TAHTA]: 'spruce_planks',
-  [N.SPRUCE_YAPRAK]: 'spruce_leaves',
-  [N.CIT_MESE]: 'oak_planks', [N.KAPI_CIT_MESE]: 'oak_planks', [N.TUZAK_MESE]: 'oak_planks', [N.KOSELI_MESE]: 'oak_planks', [N.BASAMAK_MESE]: 'oak_planks',
-  [N.CIT_HUS]: 'birch_planks', [N.KAPI_CIT_HUS]: 'birch_planks', [N.TUZAK_HUS]: 'birch_planks', [N.KOSELI_HUS]: 'birch_planks', [N.BASAMAK_HUS]: 'birch_planks',
-  [N.CIT_SPRUCE]: 'spruce_planks', [N.KAPI_CIT_SPRUCE]: 'spruce_planks', [N.TUZAK_SPRUCE]: 'spruce_planks', [N.KOSELI_SPRUCE]: 'spruce_planks', [N.SPRUCE_BASAMAK]: 'spruce_planks',
-  [N.KOSELI_TAS]: 'stone', [N.BASAMAK_TAS]: 'stone',
-  [N.TIRMANMA_MERDIVEN]: 'ladder',
-  // Yapı blokları
-  [N.KALE_BLOK]: 'struct_castle', [N.KOYLU_TARLA_BLOK]: 'struct_field', [N.VILLA_BLOK]: 'struct_villa',
-  [N.DEV_EV_BLOK]: 'struct_bighouse', [N.DAG_KARAKOL_BLOK]: 'struct_lodge', [N.MADEN_GIRIS_BLOK]: 'struct_mine',
-  [N.MALIKANE_BLOK]: 'struct_manor',
-  // Redstone ve ek bloklar
-  [N.PISTON]: 'piston', [N.YAPISKAN_PISTON]: 'sticky_piston', [N.PISTON_KAFA]: 'piston_head',
-  [N.GOZLEMCI]: 'observer', [N.FIRLATICI]: 'dispenser', [N.BIRAKICI]: 'dropper',
-  [N.SALTER]: 'lever', [N.YENILEYICI]: 'repeater',
-  [N.TNT]: 'tnt', [N.HUNI]: 'hopper', [N.TABELA]: 'sign', [N.MESALE]: 'torch',
-  [N.KAKTUS]: 'cactus', [N.BUZ]: 'ice', [N.CAMUR]: 'mud', [N.KIL_BLOK]: 'clay_block', [N.CALISMA_MASASI]: 'crafting_table'
+  // ---- Blok: kil, ocak ve biyom (72-89) ----
+  KIL_BLOK: 72, OCAK: 80, KAKTUS: 81, BUZ: 82, CAMUR: 83, MESALE: 126,
+  PISTON: 84, YAPISKAN_PISTON: 85, PISTON_KAFA: 86, GOZLEMCI: 87, FIRLATICI: 88, BIRAKICI: 89,
+
+  // ---- Blok: çit, tabela, tuzak kapı, köşeli merdiven (117-139) ----
+  CIT_MESE: 117, CIT_HUS: 118, CIT_SPRUCE: 119,
+  KAPI_CIT_MESE: 120, KAPI_CIT_HUS: 121, KAPI_CIT_SPRUCE: 122,
+  TABELA: 123,
+  TUZAK_MESE: 133, TUZAK_HUS: 134, TUZAK_SPRUCE: 135,
+  KOSELI_MESE: 136, KOSELI_HUS: 137, KOSELI_SPRUCE: 138, KOSELI_TAS: 139,
+
+  // ---- Blok: mekanizma ve yapılar (140-188) ----
+  SANDIK: 140, MUZIK_KUTUSU: 142, SEMA_BLOGU: 146, DEMIR_BLOK: 147, ELMAS_BLOK: 148,
+  YENILEYICI: 149, HUNI: 150, RAY: 151, SALTER: 153, TNT: 154,
+  YATAK_BASI: 160, YATAK_SONU: 161, SPRUCE_BASAMAK: 166,
+  KAR_1: 170, KAR_2: 171, KAR_3: 172, KAYIK_BLOK: 173,
+  KALE_BLOK: 174, KOYLU_TARLA_BLOK: 175, VILLA_BLOK: 176, DEV_EV_BLOK: 177,
+  DAG_KARAKOL_BLOK: 178, MADEN_GIRIS_BLOK: 179, MALIKANE_BLOK: 188,
+
+  // ---- Blok: renkli yün, ekin, basamak (190-239) ----
+  MOR_YUN: 190, SARI_YUN: 191, KIRMIZI_YUN: 192, MAVI_YUN: 193,
+  TURUNCU_YUN: 194, PEMBE_YUN: 195, YESIL_YUN: 196, SIYAH_YUN: 197,
+  BUGDAY_0: 200, BUGDAY_1: 201, BUGDAY_2: 202, BUGDAY_3: 203,
+  BASAMAK_MESE: 236, BASAMAK_HUS: 237, BASAMAK_TAS: 238, TIRMANMA_MERDIVEN: 239,
+
+  // ---- Eşya: alet, silah, kap (256-286) ----
+  AHSAP_KAZMA: 256, TAS_KAZMA: 257, DEMIR_KAZMA: 258, ELMAS_KAZMA: 259,
+  AHSAP_BALTA: 260, TAS_BALTA: 261, DEMIR_BALTA: 262, ELMAS_BALTA: 263,
+  AHSAP_KUREK: 264, TAS_KUREK: 265, DEMIR_KUREK: 266, ELMAS_KUREK: 267,
+  AHSAP_CAPA: 268, TAS_CAPA: 269, DEMIR_CAPA: 270, ELMAS_CAPA: 271,
+  AHSAP_KILIC: 272, TAS_KILIC: 273, DEMIR_KILIC: 274, ELMAS_KILIC: 275,
+  YAY: 276, OK: 277, OLTA: 278, MAKAS: 279,
+  KOVA: 280, SU_KOVASI: 281, LAV_KOVASI: 282, SUT_KOVASI: 283, CAKMAK_TASI: 284, KALKAN: 285,
+  XP_SISESI: 286,
+
+  // ---- Eşya: zırh (300-315) ----
+  DERI_MIGFER: 300, DERI_ZIRH: 301, DERI_PANTOLON: 302, DERI_BOT: 303,
+  DEMIR_MIGFER: 304, DEMIR_ZIRH: 305, DEMIR_PANTOLON: 306, DEMIR_BOT: 307,
+  ALTIN_MIGFER: 308, ALTIN_ZIRH: 309, ALTIN_PANTOLON: 310, ALTIN_BOT: 311,
+  ELMAS_MIGFER: 312, ELMAS_ZIRH: 313, ELMAS_PANTOLON: 314, ELMAS_BOT: 315,
+
+  // ---- Eşya: yiyecek ve yemek (340-360) ----
+  ET: 340, PISMIS_ET: 341, EKMEK: 342, ELMA: 343, CIGKOFTE: 344, KOFTE_PATATES: 345,
+  HAMUR: 346, KEK: 347, SALATALIK_SALATASI: 348, MARUL_SALATASI: 349, PANCAR_CORBASI: 350,
+  DOMATES_CORBASI: 351, SEBZE_CORBASI: 352, PATATES_KIZARTMASI: 353, SOMON: 354, HAMSI: 355,
+  KIRPI_BALIGI: 356, BALON_BALIGI: 357, PISMIS_SOMON: 358, PISMIS_HAMSI: 359, PISMIS_BALON_BALIGI: 360,
+
+  // ---- Eşya: tarım (380-390) ----
+  BUGDAY_TOHUMU: 380, BUGDAY: 381, PATATES: 382, HAVUC: 383, DOMATES: 384, BIBER: 385,
+  SOGAN: 386, MARUL: 387, PANCAR: 388, SALATALIK: 389, SEKER_KAMISI: 390,
+
+  // ---- Eşya: fırın ürünleri ve madde (420-425) ----
+  KOMUR: 420, DEMIR_KULCE: 421, ALTIN_KULCE: 422, ELMAS: 423, PISMIS_TUGLA: 424, KIL: 425,
+
+  // ---- Eşya: ulaşım ve yapı (460-464) ----
+  VAGON: 460, KAYIK: 461, KAPI_BASI: 462, CANTA_BOGCA: 463, TABELA_EYA: 464,
+
+  // ---- Eşya: boya ve disk (500-512) ----
+  MOR_BOYA: 500, SARI_BOYA: 501, KIRMIZI_BOYA: 502, MAVI_BOYA: 503,
+  TURUNCU_BOYA: 504, PEMBE_BOYA: 505, YESIL_BOYA: 506, SIYAH_BOYA: 507,
+  DISK_1: 510, DISK_2: 511, DISK_3: 512,
+
+  // ---- Eşya: malzeme (540-551) ----
+  CUBUK: 540, IP: 541, DERI: 542, KAGIT: 543, SEKER: 544,
+  YUMURTA: 546, KAR_TOPU: 547, DEFTER: 548,
+  SAAT: 549, PUSULA: 550, HARITA: 551,
+
+  // ---- Eşya: mob ürünleri (580-590) ----
+  INEK_YUMURTASI: 580, KOYUN_YUMURTASI: 581, TAVUK_YUMURTASI: 582, ORUMCEK_YUMURTASI: 583,
+  KEMIK: 584, KEMIK_TOZU: 585, ZOMBI_ETI: 586,
+  KURT_YUMURTASI: 587, KEDI_YUMURTASI: 588, ZOMBI_YUMURTASI: 589, ISKELET_YUMURTASI: 590,
+
+  // ---- Eşya: yapı şemaları (620-626) ----
+  KALE_EYA: 620, KOYLU_TARLA_EYA: 621, VILLA_EYA: 622, DEV_EV_EYA: 623,
+  DAG_KARAKOL_EYA: 624, MADEN_GIRIS_EYA: 625, MALIKANE_EYA: 626,
+
+  // ---- Eşya: özel ----
+  ANSIKLOPEDI: 660
 };
 
-// Blok adı -> dosyası olabilecek yüzler (ön yükleme için)
-export const BLOCK_FACES = {
-  grass: ['top', 'bottom', 'side'],
-  dirt: ['side'],
-  stone: ['side'],
-  oak_log: ['top', 'side'], oak_planks: ['side'], oak_slab: ['side'], oak_leaves: ['side'],
-  birch_log: ['top', 'side'], birch_planks: ['side'], birch_slab: ['side'], birch_leaves: ['side'],
-  bedrock: ['side'],
-  obsidian: ['side'], hay_bale: ['top', 'side'], redstone_ore: ['side'],
-  acacia_log: ['top', 'side'], acacia_leaves: ['side'],
-  dark_oak_log: ['top', 'side'], dark_oak_leaves: ['side'], blueprint_block: ['side'],
-  spruce_log: ['top', 'side'], spruce_planks: ['side'], spruce_slab: ['side'], spruce_leaves: ['side'],
-  stone_slab: ['side'],
-  fence_oak: ['side'], fence_birch: ['side'], fence_spruce: ['side'],
-  fence_gate_oak: ['side'], fence_gate_birch: ['side'], fence_gate_spruce: ['side'],
-  trapdoor_oak: ['side'], trapdoor_birch: ['side'], trapdoor_spruce: ['side'],
-  stairs_oak: ['side'], stairs_birch: ['side'], stairs_spruce: ['side'], stairs_stone: ['side'],
-  ladder: ['side'],
-  struct_castle: ['top', 'side', 'front'], struct_field: ['top', 'side', 'front'], struct_villa: ['top', 'side', 'front'],
-  struct_bighouse: ['top', 'side', 'front'], struct_lodge: ['top', 'side', 'front'], struct_mine: ['top', 'side', 'front'],
-  struct_manor: ['top', 'side', 'front'],
-  sand: ['side'], gravel: ['side'], brick: ['side'], snow: ['side'],
-  coal_block: ['side'], iron_block: ['side'], gold_block: ['side'], diamond_block: ['side'], redstone_block: ['side'],
-  coal_ore: ['side'], iron_ore: ['side'], gold_ore: ['side'], diamond_ore: ['side'],
-  chest: ['top', 'bottom', 'side', 'front'],
-  furnace: ['top', 'bottom', 'side', 'front'],
-  jukebox: ['top', 'bottom', 'side'],
-  wool_white: ['side'], wool_orange: ['side'], wool_magenta: ['side'], wool_light_blue: ['side'],
-  wool_yellow: ['side'], wool_lime: ['side'], wool_pink: ['side'], wool_gray: ['side'],
-  wool_light_gray: ['side'], wool_cyan: ['side'], wool_purple: ['side'], wool_blue: ['side'],
-  wool_brown: ['side'], wool_green: ['side'], wool_red: ['side'], wool_black: ['side'],
-  // Redstone ve ek blok yüzleri
-  piston: ['top', 'bottom', 'side', 'front'],
-  sticky_piston: ['top', 'bottom', 'side', 'front'],
-  piston_head: ['side'],
-  observer: ['top', 'bottom', 'side', 'front'],
-  dispenser: ['top', 'bottom', 'side', 'front'],
-  dropper: ['top', 'bottom', 'side', 'front'],
-  lever: ['side'],
-  repeater: ['top', 'side'],
-  tnt: ['top', 'bottom', 'side'],
-  hopper: ['top', 'side'],
-  sign: ['side'],
-  torch: ['side'],
-  cactus: ['top', 'side'],
-  ice: ['side'],
-  mud: ['side'],
-  clay_block: ['side'],
-  crafting_table: ['top', 'bottom', 'side', 'front']
-};
-
-function load(key, path) {
-  if (cache.has(key)) return cache.get(key);
-  if (!loading.has(key)) {
-    loading.add(key);
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.onload = () => {
-      loading.delete(key);
-      const tex = new THREE.Texture(img);
-      tex.magFilter = THREE.NearestFilter;
-      tex.minFilter = THREE.NearestFilter;
-      tex.generateMipmaps = false;
-      if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
-      tex.needsUpdate = true;
-      cache.set(key, tex);
-      listeners.forEach(f => f(key));
-    };
-    img.onerror = () => {
-      loading.delete(key);
-      cache.set(key, null);
-      listeners.forEach(f => f(key));
-    };
-    img.src = path;
-  }
-  return null;
-}
-
-export function faceTexture(block, face) {
-  const have = BLOCK_FACES[block] || ['side'];
-  const f = have.includes(face) ? face : 'side';
-  const get = k => {
-    const key = block + '/' + k;
-    const v = cache.get(key);
-    if (v !== undefined) return v;
-    load(key, BASE + key + '.png');
-    return undefined;
-  };
-  const v = get(f);
-  if (v) return v;
-  if (v === undefined) return null;                               // yükleniyor
-  if (f !== 'side') { const s = get('side'); if (s) return s; }   // dosya yok: yan yüze düş
-  return null;
-}
-
-// Blok ikonu (envanter). İkon dosyası yoksa yan yüze DÜŞMEZ, null döner.
-export function iconTexture(block) {
-  const key = block + '/icon';
-  const v = cache.get(key);
-  if (v !== undefined) return v;
-  load(key, BASE + key + '.png');
-  return null;
-}
-
-export function preloadBlocks() {
-  for (const b in BLOCK_FACES) {
-    for (const f of BLOCK_FACES[b]) faceTexture(b, f);
-    iconTexture(b);
-  }
-}
-
-// Blok olmayan eşyaların 2.5D ikon klasörleri: eşya numarası -> klasör adı
-export const ICON_ITEM = {
-  [N.KOMUR]: 'coal', [N.DEMIR_KULCE]: 'iron_ingot', [N.ALTIN_KULCE]: 'gold_ingot', [N.ELMAS]: 'diamond',
-  [N.PISMIS_TUGLA]: 'brick_item', [N.KIL]: 'clay_ball',
-  [N.CUBUK]: 'stick', [N.IP]: 'string', [N.DERI]: 'leather', [N.KEMIK]: 'bone', [N.KEMIK_TOZU]: 'bone_meal',
-  [N.KAGIT]: 'paper', [N.SEKER_KAMISI]: 'sugar_cane', [N.SAAT]: 'clock', [N.PUSULA]: 'compass',
-  [N.HARITA]: 'map', [N.KALKAN]: 'shield', [N.XP_SISESI]: 'xp_bottle', [N.KAYIK]: 'boat',
-  [N.VAGON]: 'minecart', [N.OLTA]: 'fishing_rod', [N.YAY]: 'bow', [N.OK]: 'arrow',
-  [N.MAKAS]: 'shears', [N.KOVA]: 'bucket', [N.CAKMAK_TASI]: 'flint', [N.KAR_TOPU]: 'snowball'
-};
-
-// Tanı: hangi PNG yüklü, hangisi eksik, hangisi hâlâ yükleniyor
-export function blockStatus() {
-  const s = { yuklu: [], yok: [], bekliyor: [] };
-  const look = key => {
-    const v = cache.get(key);
-    if (v === undefined) { load(key, BASE + key + '.png'); s.bekliyor.push(key); }
-    else if (v) s.yuklu.push(key);
-    else s.yok.push(key);
-  };
-  for (const b in BLOCK_FACES) {
-    for (const f of BLOCK_FACES[b]) look(b + '/' + f);
-    look(b + '/icon');
-  }
-  for (const k in ICON_ITEM) look(ICON_ITEM[k] + '/icon');
-  return s;
-}
+// Sabit yapılar (değişmedi)
+export const SEBZE_ILK = 204;   // 204-235: sebze ekin aşamaları (blok)
+export const SEBZE_SIRA = ['PATATES', 'HAVUC', 'DOMATES', 'BIBER', 'SOGAN', 'MARUL', 'PANCAR', 'SALATALIK'];
+export const KAPI_ILK = 240;    // 240-255: kapı blokları (blok)
+export const BLOK = { ISLENMIS_TOPRAK: 75, UZUN_OT: 76, SALINCAK: 77 };
+export const EMEKLI = [];       // eski kitap numaraları kalktı, göç kodu boş çalışır
+export const ESKI = {};
