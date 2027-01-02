@@ -64,6 +64,7 @@ js/world/textures/blocks/dirt/side.png
 js/world/textures/blocks/grass/icon.png
 js/world/textures/blocks/grass/side.png
 js/world/textures/blocks/grass/top.png
+js/world/textures/blocks/grass/bottom.png
 js/world/textures/blocks/stone/icon.png
 js/world/textures/blocks/stone/side.png
 js/world/textures/blocks/sand/icon.png
@@ -747,6 +748,33 @@ function renderFaceQuickResult() {
   `;
 }
 
+function resolveFaceSources(faces) {
+  const sideSrc = faces['side.png'] ? 'side.png'
+    : faces['front.png'] ? 'front.png'
+    : faces['top.png'] ? 'top.png'
+    : faces['bottom.png'] ? 'bottom.png'
+    : faces['button.png'] ? 'button.png' : null;
+
+  const topSrc = faces['top.png'] ? 'top.png' : sideSrc;
+  const frontSrc = faces['front.png'] ? 'front.png' : (faces['button.png'] ? 'button.png' : sideSrc);
+  const bottomSrc = faces['bottom.png'] ? 'bottom.png' : sideSrc;
+
+  return {
+    top: { file: topSrc, fallback: !faces['top.png'] && Boolean(topSrc) },
+    front: { file: frontSrc, fallback: !faces['front.png'] && Boolean(frontSrc) },
+    side: { file: sideSrc, fallback: !faces['side.png'] && Boolean(sideSrc) },
+    bottom: { file: bottomSrc, fallback: !faces['bottom.png'] && Boolean(bottomSrc) }
+  };
+}
+
+function formatFaceMappingSummary(faces) {
+  const m = resolveFaceSources(faces);
+  const fmt = (label, info) => info.file
+    ? `${label}: ${info.file}${info.fallback ? ' (yedek)' : ''}`
+    : `${label}: yok`;
+  return [fmt('Üst', m.top), fmt('Ön', m.front), fmt('Yan', m.side), fmt('Alt', m.bottom)].join(' • ');
+}
+
 function buildBlock3dData(folder) {
   const faces = {};
   const requiredFaces = [];
@@ -760,16 +788,10 @@ function buildBlock3dData(folder) {
       }
     }
   }
-  const sideCustom = customUploadedImgs.get(`js/world/textures/blocks/${folder}/side.png`);
-  const topCustom = customUploadedImgs.get(`js/world/textures/blocks/${folder}/top.png`);
-  const bottomCustom = customUploadedImgs.get(`js/world/textures/blocks/${folder}/bottom.png`);
-  const frontCustom = customUploadedImgs.get(`js/world/textures/blocks/${folder}/front.png`);
-  const btnCustom = customUploadedImgs.get(`js/world/textures/blocks/${folder}/button.png`);
-  if (sideCustom) faces['side.png'] = sideCustom;
-  if (topCustom) faces['top.png'] = topCustom;
-  if (bottomCustom) faces['bottom.png'] = bottomCustom;
-  if (frontCustom) faces['front.png'] = frontCustom;
-  if (btnCustom) faces['button.png'] = btnCustom;
+  for (const fname of ['side.png', 'top.png', 'bottom.png', 'front.png', 'button.png']) {
+    const custom = customUploadedImgs.get(`js/world/textures/blocks/${folder}/${fname}`);
+    if (custom) faces[fname] = custom;
+  }
 
   if (!requiredFaces.length) {
     requiredFaces.push('side.png');
@@ -1117,10 +1139,11 @@ function makeFaceMat(imgEl) {
 }
 
 function buildCubeMaterials(faces) {
-  const sideImg = faces['side.png'] || faces['front.png'] || faces['top.png'] || faces['bottom.png'] || faces['button.png'];
-  const topImg = faces['top.png'] || sideImg;
-  const botImg = faces['bottom.png'] || sideImg;
-  const frontImg = faces['front.png'] || faces['button.png'] || sideImg;
+  const m = resolveFaceSources(faces);
+  const sideImg = m.side.file ? faces[m.side.file] : null;
+  const topImg = m.top.file ? faces[m.top.file] : sideImg;
+  const botImg = m.bottom.file ? faces[m.bottom.file] : sideImg;
+  const frontImg = m.front.file ? faces[m.front.file] : sideImg;
   return [
     makeFaceMat(sideImg), makeFaceMat(sideImg),
     makeFaceMat(topImg), makeFaceMat(botImg),
@@ -1162,10 +1185,9 @@ function renderStatic3dOnce() {
 
 function openBigModal(blockObj) {
   $('modalTitle').textContent = `${blockObj.name} — 3D Görünüm`;
-  const reqList = blockObj.requiredFaces || ['side.png'];
-  const loadedList = Object.keys(blockObj.faces);
-  $('modalFaces').textContent = `Sabit Yönler: ${reqList.join(', ')} • Ekli: ${loadedList.length ? loadedList.join(', ') : 'yok'}`;
-  renderFixedBlockArrows(reqList);
+  const summary = formatFaceMappingSummary(blockObj.faces);
+  $('modalFaces').textContent = summary;
+  renderFixedBlockArrows(blockObj.requiredFaces || ['side.png']);
   $('modal3d').classList.add('open');
 
   const canvas = $('bigCanvas3d');
@@ -1240,7 +1262,7 @@ function render3dBlockTextures() {
 
     const cfaces = document.createElement('div');
     cfaces.className = 'cube-faces';
-    cfaces.textContent = Object.keys(b.faces).join(', ');
+    cfaces.textContent = formatFaceMappingSummary(b.faces);
 
     card.append(canvas, cname, cfaces);
     card.addEventListener('click', () => openBigModal(buildBlock3dData(b.folder)));
