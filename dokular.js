@@ -1,3 +1,4 @@
+// DOSYA: dokular.js
 const DEFAULT_TEXTURE_PATHS = `Aletler (25 dosya) | 5 alet türü ve 5 malzeme için 2D eşya / elde model görselleri
 js/world/textures/pick/wood.png
 js/world/textures/pick/stone.png
@@ -57,6 +58,23 @@ js/world/textures/blocks/spruce_slab/icon.png
 js/world/textures/blocks/spruce_slab/side.png
 js/world/textures/blocks/spruce_leaves/icon.png
 js/world/textures/blocks/spruce_leaves/side.png
+
+Akasya & Büyük Orman | Yeni plan ağaç ve saman/redstone blokları
+js/world/textures/blocks/acacia_log/icon.png
+js/world/textures/blocks/acacia_log/top.png
+js/world/textures/blocks/acacia_log/side.png
+js/world/textures/blocks/acacia_leaves/icon.png
+js/world/textures/blocks/acacia_leaves/side.png
+js/world/textures/blocks/dark_oak_log/icon.png
+js/world/textures/blocks/dark_oak_log/top.png
+js/world/textures/blocks/dark_oak_log/side.png
+js/world/textures/blocks/dark_oak_leaves/icon.png
+js/world/textures/blocks/dark_oak_leaves/side.png
+js/world/textures/blocks/hay_bale/icon.png
+js/world/textures/blocks/hay_bale/top.png
+js/world/textures/blocks/hay_bale/side.png
+js/world/textures/blocks/redstone_ore/icon.png
+js/world/textures/blocks/redstone_ore/side.png
 
 Arazi & Doğal Bloklar | Toprak, çimen, taş, kum, çakıl, tuğla, kar, buz, çamur, kaktüs ve kil blokları
 js/world/textures/blocks/dirt/icon.png
@@ -214,7 +232,7 @@ js/world/textures/blocks/tnt/top.png
 js/world/textures/blocks/tnt/bottom.png
 js/world/textures/blocks/tnt/side.png
 
-Çit, Çit Kapısı, Tuzak Kapı & Merdiven | Ahşap ve taş mimari geçiş blokları
+Çit, Çit Kapısı, Tuzak Kapı & Merdiven | Ahşap ve taş mimari geçiş blokları (ortak PNG destekli)
 js/world/textures/blocks/fence_oak/icon.png
 js/world/textures/blocks/fence_oak/side.png
 js/world/textures/blocks/fence_birch/icon.png
@@ -367,6 +385,25 @@ js/world/textures/armor/gold_chestplate.png
 js/world/textures/armor/gold_leggings.png
 js/world/textures/armor/gold_boots.png`;
 
+const SHARED_FOLDER_MAP = {
+  fence_oak: 'oak_planks',
+  fence_gate_oak: 'oak_planks',
+  trapdoor_oak: 'oak_planks',
+  stairs_oak: 'oak_planks',
+  oak_slab: 'oak_planks',
+  fence_birch: 'birch_planks',
+  fence_gate_birch: 'birch_planks',
+  trapdoor_birch: 'birch_planks',
+  stairs_birch: 'birch_planks',
+  birch_slab: 'birch_planks',
+  fence_spruce: 'spruce_planks',
+  fence_gate_spruce: 'spruce_planks',
+  trapdoor_spruce: 'spruce_planks',
+  stairs_spruce: 'spruce_planks',
+  spruce_slab: 'spruce_planks',
+  stairs_stone: 'stone'
+};
+
 const $ = id => document.getElementById(id);
 let entries = [];
 let groupMetaMap = {};
@@ -385,6 +422,9 @@ const TR_NAMES = {
   oak_log: 'Meşe Odun', oak_planks: 'Meşe Tahta', oak_slab: 'Meşe Basamak', oak_leaves: 'Meşe Yaprak',
   birch_log: 'Huş Odun', birch_planks: 'Huş Tahta', birch_slab: 'Huş Basamak', birch_leaves: 'Huş Yaprak',
   spruce_log: 'Çam Odun', spruce_planks: 'Çam Tahta', spruce_slab: 'Çam Basamak', spruce_leaves: 'Çam Yaprak',
+  acacia_log: 'Akasya Odun', acacia_leaves: 'Akasya Yaprak',
+  dark_oak_log: 'Büyük Orman Odun', dark_oak_leaves: 'Büyük Orman Yaprak',
+  hay_bale: 'Saman Balyası', redstone_ore: 'Redstone Cevheri',
   dirt: 'Toprak', grass: 'Çimen', sand: 'Kum', gravel: 'Çakıl', brick: 'Tuğla', snow: 'Kar',
   coal_block: 'Kömür Bloğu', iron_block: 'Demir Blok', gold_block: 'Altın Blok',
   diamond_block: 'Elmas Blok', redstone_block: 'Kızıltaş Blok',
@@ -454,9 +494,22 @@ const SPECIFIC_COLORS = {
   blowfish: '#fb923c', water_bucket: '#3b82f6', lava_bucket: '#f97316',
   milk_bucket: '#f8fafc', tnt: '#ef4444', cactus: '#22c55e',
   ice: '#7dd3fc', mud: '#57534e', grass: '#4ade80',
-  dirt: '#92400e', sand: '#fde047',
+  dirt: '#92400e', sand: '#fde047', hay_bale: '#eab308',
   fence_gate_oak: '#c88a4b', fence_gate_birch: '#e2c992', fence_gate_spruce: '#7c5332'
 };
+
+function getVersionSuffix() {
+  const fn = window.BLOKDIYAR_PANEL_CONFIG && window.BLOKDIYAR_PANEL_CONFIG.getVersionQuery;
+  const q = typeof fn === 'function' ? fn() : '?v=162';
+  return q || '';
+}
+
+function getSharedFallbackPath(itemPath, folderName, fileName) {
+  const targetFolder = SHARED_FOLDER_MAP[folderName];
+  if (!targetFolder || fileName === 'icon.png') return null;
+  const candidateFace = fileName === 'front.png' ? 'side.png' : fileName;
+  return `js/world/textures/blocks/${targetFolder}/${candidateFace}`;
+}
 
 function resolveCanvasColor(key, itemPath) {
   if (SPECIFIC_COLORS[key]) return SPECIFIC_COLORS[key];
@@ -473,90 +526,20 @@ function buildOldCanvasDataUrl(item) {
   const gridSize = (item.imgEl && item.imgEl.naturalWidth > 0 && item.imgEl.naturalWidth === item.imgEl.naturalHeight)
     ? Math.min(64, Math.max(16, item.imgEl.naturalWidth))
     : 64;
-
   const c = document.createElement('canvas');
-  c.width = gridSize;
-  c.height = gridSize;
+  c.width = gridSize; c.height = gridSize;
   const ctx = c.getContext('2d');
   ctx.imageSmoothingEnabled = false;
-
   ctx.fillStyle = '#0f1622';
   ctx.fillRect(0, 0, gridSize, gridSize);
-
   const scale = gridSize / 16;
   const px = (gx, gy, gw, gh, color) => {
     ctx.fillStyle = color;
-    ctx.fillRect(
-      Math.floor(gx * scale),
-      Math.floor(gy * scale),
-      Math.max(1, Math.round(gw * scale)),
-      Math.max(1, Math.round(gh * scale))
-    );
+    ctx.fillRect(Math.floor(gx * scale), Math.floor(gy * scale), Math.max(1, Math.round(gw * scale)), Math.max(1, Math.round(gh * scale)));
   };
-
   const key = (item.folderName || item.fileName.replace(/\.png$/i, '')).toLowerCase();
   const mainCol = resolveCanvasColor(key, item.path);
-  const stickCol = '#8d5b32';
-
-  if (key.includes('pick') || item.path.includes('/pick/')) {
-    px(7, 5, 2, 10, stickCol);
-    px(3, 3, 10, 2, mainCol);
-    px(2, 4, 2, 3, mainCol);
-    px(12, 4, 2, 3, mainCol);
-  } else if (key.includes('sword') || item.path.includes('/sword/')) {
-    px(3, 12, 2, 2, stickCol);
-    px(5, 10, 2, 2, stickCol);
-    px(4, 9, 4, 2, '#f59e0b');
-    px(7, 3, 6, 6, mainCol);
-    px(9, 2, 5, 4, mainCol);
-  } else if (key.includes('shovel') || item.path.includes('/shovel/')) {
-    px(4, 11, 2, 3, stickCol);
-    px(6, 9, 2, 2, stickCol);
-    px(8, 7, 2, 2, stickCol);
-    px(10, 2, 4, 5, mainCol);
-  } else if (key.includes('axe') || item.path.includes('/axe/')) {
-    px(7, 4, 2, 11, stickCol);
-    px(9, 3, 4, 5, mainCol);
-    px(12, 4, 2, 3, mainCol);
-  } else if (key.includes('hoe') || item.path.includes('/hoe/')) {
-    px(7, 5, 2, 10, stickCol);
-    px(5, 3, 8, 2, mainCol);
-    px(11, 5, 2, 2, mainCol);
-  } else if (key.includes('egg')) {
-    const eggCol = key.includes('cow') ? '#e5d3b3' : key.includes('sheep') ? '#f8fafc' : key.includes('spider') ? '#a855f7' : '#fbbf24';
-    px(5, 3, 6, 10, eggCol);
-    px(4, 5, 8, 7, eggCol);
-    px(6, 6, 3, 3, '#ffffff');
-  } else if (key.includes('helmet')) {
-    px(4, 4, 8, 7, mainCol);
-    px(6, 8, 4, 3, '#0b0f17');
-  } else if (key.includes('chestplate')) {
-    px(3, 4, 10, 8, mainCol);
-    px(6, 6, 4, 5, '#1e293b');
-  } else if (key.includes('leggings')) {
-    px(4, 4, 8, 4, mainCol);
-    px(4, 8, 3, 5, mainCol);
-    px(9, 8, 3, 5, mainCol);
-  } else if (key.includes('boots')) {
-    px(4, 4, 3, 9, mainCol);
-    px(9, 4, 3, 9, mainCol);
-    px(3, 11, 4, 2, mainCol);
-    px(9, 11, 4, 2, mainCol);
-  } else if (key.includes('ingot')) {
-    px(3, 6, 10, 5, mainCol);
-    px(4, 5, 8, 2, '#ffffff');
-  } else if (key.includes('stick')) {
-    px(4, 11, 8, 2, stickCol);
-    px(6, 9, 6, 2, stickCol);
-    px(9, 5, 3, 4, stickCol);
-  } else {
-    px(3, 3, 10, 10, mainCol);
-    px(3, 3, 10, 2, '#ffffff');
-    px(4, 5, 8, 7, mainCol);
-    px(5, 6, 2, 2, '#1e293b');
-    px(9, 9, 2, 2, '#1e293b');
-  }
-
+  px(3, 3, 10, 10, mainCol);
   return { url: c.toDataURL('image/png'), size: gridSize };
 }
 
@@ -567,24 +550,22 @@ function describeFile(cleanPath, folderName, fileName) {
     const parts = cleanPath.split('/');
     const toolKey = parts[parts.length - 2];
     const matKey = fileName.replace(/\.png$/i, '');
-    return {
-      title: `${TR_NAMES[matKey] || matKey} ${TR_NAMES[toolKey] || toolKey}`,
-      role: '2D Alet & Kalınlıklı Model'
-    };
+    return { title: `${TR_NAMES[matKey] || matKey} ${TR_NAMES[toolKey] || toolKey}`, role: '2D Alet & Kalınlıklı Model' };
   }
   if (cleanPath.includes('/textures/armor/')) {
     const key = fileName.replace(/\.png$/i, '');
     return { title: TR_NAMES[key] || key, role: 'Zırh Görseli (armor)' };
   }
   const trObj = TR_NAMES[folderName] || folderName;
-  let role = 'Doku Görseli';
-  if (fileName === 'icon.png') role = '2.5D Envanter İkonu';
-  else if (fileName === 'side.png') role = '3D Yan / Çevre Yüzey';
-  else if (fileName === 'top.png') role = '3D Üst Yüzey';
-  else if (fileName === 'bottom.png') role = '3D Alt Yüzey';
-  else if (fileName === 'front.png') role = '3D Ön Yüzey';
-  else if (fileName === 'button.png') role = 'Buton / Şalter Yüzeyi';
-  return { title: `${trObj} — ${fileName}`, role };
+  const roleMap = {
+    'icon.png': '2.5D Envanter İkonu',
+    'side.png': '3D Yan / Çevre Yüzey',
+    'top.png': '3D Üst Yüzey',
+    'bottom.png': '3D Alt Yüzey',
+    'front.png': '3D Ön Yüzey',
+    'button.png': 'Buton / Şalter Yüzeyi'
+  };
+  return { title: `${trObj} — ${fileName}`, role: roleMap[fileName] || 'Doku Görseli' };
 }
 
 function groupThemeClass(groupName) {
@@ -593,14 +574,11 @@ function groupThemeClass(groupName) {
   if (g.includes('meşe')) return 'g-oak';
   if (g.includes('huş')) return 'g-birch';
   if (g.includes('çam')) return 'g-spruce';
-  if (g.includes('arazi') || g.includes('doğal')) return 'g-ore';
-  if (g.includes('maden') || g.includes('cevher')) return 'g-ore';
+  if (g.includes('akasya') || g.includes('arazi') || g.includes('maden')) return 'g-ore';
   if (g.includes('özel yüzlü')) return 'g-util';
   if (g.includes('yün')) return 'g-wool';
-  if (g.includes('redstone') || g.includes('mekanik')) return 'g-redstone';
+  if (g.includes('redstone')) return 'g-redstone';
   if (g.includes('çit') || g.includes('merdiven')) return 'g-newblk';
-  if (g.includes('yapı & özel') || g.includes('yapı eşya')) return 'g-newitm';
-  if (g.includes('yiyecek') || g.includes('eşya')) return 'g-newitm';
   if (g.includes('zırh')) return 'g-armor';
   return 'g-other';
 }
@@ -610,7 +588,6 @@ function parseLines(raw) {
   let currentGroup = 'Diğer Dokular';
   const out = [];
   groupMetaMap = {};
-
   for (const line of lines) {
     const s = line.trim();
     if (!s) continue;
@@ -626,16 +603,11 @@ function parseLines(raw) {
     const folderName = parts[parts.length - 1] || '';
     const info = describeFile(cleanPath, folderName, fileName);
     if (!groupMetaMap[currentGroup]) groupMetaMap[currentGroup] = 'Özel doku grubu';
-
     out.push({
-      group: currentGroup,
-      folderName,
-      title: info.title,
-      role: info.role,
-      fileName,
-      path: cleanPath,
-      exists: false,
-      imgEl: null
+      group: currentGroup, folderName, title: info.title, role: info.role,
+      fileName, path: cleanPath,
+      sharedPath: getSharedFallbackPath(cleanPath, folderName, fileName),
+      exists: false, shared: false, imgEl: null
     });
   }
   return out;
@@ -643,7 +615,7 @@ function parseLines(raw) {
 
 function getGroupCounts(groupName) {
   const items = entries.filter(e => e.group === groupName);
-  const ok = items.filter(e => e.exists).length;
+  const ok = items.filter(e => e.exists || e.shared).length;
   return { ok, total: items.length };
 }
 
@@ -651,7 +623,7 @@ function populateCategorySelect() {
   const sel = $('catSelect');
   const prev = sel.value;
   const groups = [...new Set(entries.map(e => e.group))];
-  const totalOk = entries.filter(e => e.exists).length;
+  const totalOk = entries.filter(e => e.exists || e.shared).length;
   sel.innerHTML = `<option value="ALL">Tüm Kategoriler (${totalOk}/${entries.length})</option>`;
   for (const g of groups) {
     const { ok, total } = getGroupCounts(g);
@@ -667,11 +639,7 @@ function populateFaceBlockSelect() {
   const sel = $('faceBlockSelect');
   if (!sel) return;
   const prev = sel.value;
-  const blockFolders = [...new Set(
-    entries
-      .filter(e => e.path.includes('/textures/blocks/') && e.folderName)
-      .map(e => e.folderName)
-  )];
+  const blockFolders = [...new Set(entries.filter(e => e.path.includes('/textures/blocks/') && e.folderName).map(e => e.folderName))];
   sel.innerHTML = '';
   for (const folder of blockFolders) {
     const opt = document.createElement('option');
@@ -679,11 +647,8 @@ function populateFaceBlockSelect() {
     opt.textContent = `${TR_NAMES[folder] || folder} (${folder})`;
     sel.appendChild(opt);
   }
-  if (prev && blockFolders.includes(prev)) {
-    sel.value = prev;
-  } else if (blockFolders.includes('piston')) {
-    sel.value = 'piston';
-  }
+  if (prev && blockFolders.includes(prev)) sel.value = prev;
+  else if (blockFolders.includes('piston')) sel.value = 'piston';
 }
 
 function getSelectedFaceTarget() {
@@ -692,7 +657,7 @@ function getSelectedFaceTarget() {
   const path = `js/world/textures/blocks/${folder}/${fileName}`;
   const customImg = customUploadedImgs.get(path) || null;
   const matched = entries.find(e => e.path === path);
-  const activeImg = customImg || (matched && matched.exists ? matched.imgEl : null);
+  const activeImg = customImg || (matched && (matched.exists || matched.shared) ? matched.imgEl : null);
   const exists = Boolean(activeImg);
   return { folder, face: selectedFace, fileName, path, activeImg, exists, isCustom: Boolean(customImg) };
 }
@@ -701,15 +666,8 @@ function renderFaceQuickResult() {
   const strip = $('faceResultStrip');
   if (!strip) return;
   const info = getSelectedFaceTarget();
-
-  const thumbHtml = info.exists && info.activeImg
-    ? `<img src="${info.activeImg.src}" alt="${info.folder} ${info.fileName}" />`
-    : `<span>✕</span>`;
-
-  const statusText = info.isCustom
-    ? 'EKLİ (Özel Yüklendi)'
-    : (info.exists ? 'EKLİ (Dosya Var)' : 'EKSİK (Dosya Yok)');
-
+  const thumbHtml = info.exists && info.activeImg ? `<img src="${info.activeImg.src}" alt="${info.folder} ${info.fileName}" />` : `<span>✕</span>`;
+  const statusText = info.isCustom ? 'EKLİ (Özel)' : (info.exists ? 'EKLİ' : 'EKSİK');
   strip.innerHTML = `
     <div class="drawer-preview">
       <div class="drawer-thumb">${thumbHtml}</div>
@@ -722,526 +680,36 @@ function renderFaceQuickResult() {
   `;
 }
 
-function buildBlock3dData(folder) {
-  const faces = {};
-  const requiredFaces = [];
-  for (const e of entries) {
-    if (e.path.includes('/textures/blocks/') && e.folderName === folder) {
-      if (['side.png', 'top.png', 'bottom.png', 'front.png', 'button.png'].includes(e.fileName)) {
-        if (!requiredFaces.includes(e.fileName)) requiredFaces.push(e.fileName);
-        const custom = customUploadedImgs.get(e.path);
-        if (custom) faces[e.fileName] = custom;
-        else if (e.exists && e.imgEl) faces[e.fileName] = e.imgEl;
-      }
-    }
-  }
-  const sideCustom = customUploadedImgs.get(`js/world/textures/blocks/${folder}/side.png`);
-  const topCustom = customUploadedImgs.get(`js/world/textures/blocks/${folder}/top.png`);
-  const bottomCustom = customUploadedImgs.get(`js/world/textures/blocks/${folder}/bottom.png`);
-  const frontCustom = customUploadedImgs.get(`js/world/textures/blocks/${folder}/front.png`);
-  const btnCustom = customUploadedImgs.get(`js/world/textures/blocks/${folder}/button.png`);
-  if (sideCustom) faces['side.png'] = sideCustom;
-  if (topCustom) faces['top.png'] = topCustom;
-  if (bottomCustom) faces['bottom.png'] = bottomCustom;
-  if (frontCustom) faces['front.png'] = frontCustom;
-  if (btnCustom) faces['button.png'] = btnCustom;
-
-  if (!requiredFaces.length) {
-    requiredFaces.push('side.png');
-  }
-
-  return {
-    folder,
-    name: TR_NAMES[folder] || folder,
-    faces,
-    requiredFaces
-  };
-}
-
-function updateDoneCounterButton() {
-  const doneCount = entries.filter(e => e.exists).length;
-  $('doneBtnCount').textContent = doneCount;
-}
-
-function renderListModal(newlyAddedPaths = new Set()) {
-  const body = $('listModalBody');
-  body.innerHTML = '';
-
-  const allGroups = [...new Set(entries.map(e => e.group))];
-  const totalPages = Math.max(1, allGroups.length);
-  if (listPage >= totalPages) listPage = totalPages - 1;
-  if (listPage < 0) listPage = 0;
-
-  const activeGroup = allGroups[listPage] || '';
-  $('listPageInfo').textContent = `Sayfa ${listPage + 1} / ${totalPages}${activeGroup ? ' — ' + activeGroup : ''}`;
-  $('listPrevBtn').disabled = listPage <= 0;
-  $('listNextBtn').disabled = listPage >= totalPages - 1;
-
-  if (!activeGroup) {
-    body.innerHTML = '<div class="sub">Gösterilecek kategori bulunamadı.</div>';
-    return;
-  }
-
-  const itemsInGroup = entries.filter(e => e.group === activeGroup);
-  const remainingItems = itemsInGroup.filter(e => !e.exists || newlyAddedPaths.has(e.path));
-  const { ok, total } = getGroupCounts(activeGroup);
-
-  const block = document.createElement('div');
-  block.className = 'list-cat-block';
-
-  const head = document.createElement('div');
-  head.className = 'list-cat-head';
-
-  const titleEl = document.createElement('div');
-  titleEl.className = 'list-cat-title';
-  titleEl.textContent = `${activeGroup} (${ok}/${total})`;
-
-  const right = document.createElement('div');
-  right.style.display = 'flex';
-  right.style.alignItems = 'center';
-  right.style.gap = '8px';
-
-  const badge = document.createElement('span');
-  badge.className = `badge ${total > 0 && ok === total ? 'ok' : 'miss'}`;
-  badge.textContent = `Kalan: ${remainingItems.length} • (${ok}/${total})`;
-
-  const goBtn = document.createElement('button');
-  goBtn.type = 'button';
-  goBtn.textContent = 'Panele Git';
-  goBtn.style.padding = '4px 9px';
-  goBtn.style.fontSize = '11px';
-  goBtn.addEventListener('click', () => {
-    $('catSelect').value = activeGroup;
-    currentPage = 0;
-    render();
-    $('modalList').classList.remove('open');
-  });
-
-  right.append(badge, goBtn);
-  head.append(titleEl, right);
-
-  const listEl = document.createElement('div');
-  listEl.className = 'list-paths';
-
-  if (!remainingItems.length) {
-    const doneMsg = document.createElement('div');
-    doneMsg.className = 'sub';
-    doneMsg.style.margin = '0';
-    doneMsg.textContent = 'Bu kategorideki tüm dosyalar eklenmiş! Yaptıklarımız penceresinden görebilirsin.';
-    listEl.appendChild(doneMsg);
-  } else {
-    for (const it of remainingItems) {
-      const row = document.createElement('div');
-      row.className = 'list-path-row';
-
-      const left = document.createElement('div');
-      const code = document.createElement('span');
-      code.className = 'list-path-code';
-      code.textContent = it.path;
-      const desc = document.createElement('span');
-      desc.className = 'list-path-name';
-      desc.textContent = `— ${it.title}`;
-      left.append(code, desc);
-
-      const st = document.createElement('span');
-      st.className = `badge ${it.exists ? 'ok' : 'miss'}`;
-      st.textContent = it.exists ? 'EKLİ' : 'EKSİK';
-
-      row.append(left, st);
-      listEl.appendChild(row);
-
-      if (newlyAddedPaths.has(it.path)) {
-        requestAnimationFrame(() => {
-          requestAnimationFrame(() => {
-            row.classList.add('fading-out');
-          });
-        });
-        setTimeout(() => {
-          if (row.parentNode) row.remove();
-          if (!listEl.querySelector('.list-path-row')) {
-            listEl.innerHTML = '<div class="sub" style="margin:0;">Bu kategorideki tüm dosyalar eklenmiş! Yaptıklarımız penceresinden görebilirsin.</div>';
-          }
-        }, 900);
-      }
-    }
-  }
-
-  block.append(head, listEl);
-  body.appendChild(block);
-}
-
-function renderDoneModal() {
-  const body = $('doneModalBody');
-  body.innerHTML = '';
-  const addedItems = entries.filter(e => e.exists);
-
-  if (!addedItems.length) {
-    body.innerHTML = '<div class="sub">Henüz sitede ekli (EKLİ) görünen dosya yok.</div>';
-    return;
-  }
-
-  for (const it of addedItems) {
-    const row = document.createElement('div');
-    row.className = 'done-item-row';
-
-    const left = document.createElement('div');
-    left.className = 'done-item-left';
-
-    const thumb = document.createElement('div');
-    thumb.className = 'done-item-thumb';
-    if (it.imgEl) {
-      const clone = it.imgEl.cloneNode();
-      thumb.appendChild(clone);
-    }
-
-    const meta = document.createElement('div');
-    meta.className = 'done-item-meta';
-
-    const t = document.createElement('div');
-    t.className = 'done-item-title';
-    t.textContent = `${it.title} (${it.group})`;
-
-    const p = document.createElement('div');
-    p.className = 'done-item-path';
-    p.textContent = it.path;
-
-    meta.append(t, p);
-    left.append(thumb, meta);
-
-    const b = document.createElement('span');
-    b.className = 'badge ok';
-    b.textContent = 'EKLİ';
-
-    row.append(left, b);
-    body.appendChild(row);
-  }
-}
-
-$('listBtn').addEventListener('click', () => {
-  renderListModal();
-  $('modalList').classList.add('open');
-});
-$('closeListModal').addEventListener('click', () => $('modalList').classList.remove('open'));
-$('modalList').addEventListener('click', e => {
-  if (e.target.id === 'modalList') $('modalList').classList.remove('open');
-});
-$('listPrevBtn').addEventListener('click', () => {
-  if (listPage > 0) { listPage--; renderListModal(); }
-});
-$('listNextBtn').addEventListener('click', () => {
-  const totalPages = Math.max(1, [...new Set(entries.map(e => e.group))].length);
-  if (listPage < totalPages - 1) { listPage++; renderListModal(); }
-});
-
-$('doneListBtn').addEventListener('click', () => {
-  renderDoneModal();
-  $('modalDone').classList.add('open');
-});
-$('closeDoneModal').addEventListener('click', () => $('modalDone').classList.remove('open'));
-$('modalDone').addEventListener('click', e => {
-  if (e.target.id === 'modalDone') $('modalDone').classList.remove('open');
-});
-
-/* Köşe Butonu ve Yön / Doku / 3D Panel Olayları */
-$('cornerFaceBtn').addEventListener('click', () => {
-  $('cornerFaceDrawer').classList.toggle('open');
-  renderFaceQuickResult();
-});
-$('closeCornerDrawer').addEventListener('click', () => {
-  $('cornerFaceDrawer').classList.remove('open');
-});
-$('facePills').addEventListener('click', e => {
-  const pill = e.target.closest('.face-pill');
-  if (!pill) return;
-  selectedFace = pill.dataset.face || 'side';
-  $('facePills').querySelectorAll('.face-pill').forEach(btn => {
-    btn.classList.toggle('active', btn === pill);
-  });
-  renderFaceQuickResult();
-});
-$('faceBlockSelect').addEventListener('change', renderFaceQuickResult);
-
-$('customTexFile').addEventListener('change', e => {
-  const file = e.target.files && e.target.files[0];
-  if (!file) return;
-  const info = getSelectedFaceTarget();
-  const reader = new FileReader();
-  reader.onload = ev => {
-    const img = new Image();
-    img.onload = () => {
-      customUploadedImgs.set(info.path, img);
-      const matched = entries.find(item => item.path === info.path);
-      if (matched) {
-        matched.exists = true;
-        matched.imgEl = img;
-      }
-      updateDoneCounterButton();
-      render();
-      renderEnvBag();
-      if (tex3dOpen) render3dBlockTextures();
-      renderFaceQuickResult();
-    };
-    img.src = String(ev.target && ev.target.result || '');
-  };
-  reader.readAsDataURL(file);
-  e.target.value = '';
-});
-
-$('showSelected3dBtn').addEventListener('click', () => {
-  const info = getSelectedFaceTarget();
-  const blockObj = buildBlock3dData(info.folder);
-  openBigModal(blockObj);
-});
-
-function checkPath(path) {
+function checkSinglePath(path) {
   return new Promise(resolve => {
     if (customUploadedImgs.has(path)) {
-      const cImg = customUploadedImgs.get(path);
-      resolve({ ok: true, img: cImg });
+      resolve({ ok: true, img: customUploadedImgs.get(path) });
       return;
     }
     const img = new Image();
     img.onload = () => resolve({ ok: img.naturalWidth > 0, img });
     img.onerror = () => resolve({ ok: false, img: null });
-    img.src = path + '?v=' + Date.now();
+    img.src = path + getVersionSuffix();
   });
 }
 
-function drawIsoCubeOnCanvas(canvas, faces) {
-  const ctx = canvas.getContext('2d');
-  const w = canvas.width, h = canvas.height;
-  ctx.clearRect(0, 0, w, h);
-  ctx.imageSmoothingEnabled = false;
-
-  const sideImg = faces['side.png'] || faces['front.png'] || faces['top.png'] || faces['bottom.png'] || faces['button.png'];
-  const topImg = faces['top.png'] || sideImg;
-  const frontImg = faces['front.png'] || faces['button.png'] || sideImg;
-
-  const cx = w * 0.5, cy = h * 0.54;
-  const size = Math.min(w, h) * 0.28;
-  const cos30 = 0.8660254, sin30 = 0.5;
-
-  const pTop = { x: cx, y: cy - size * 1.15 };
-  const pLeftTop = { x: cx - size * cos30, y: cy - size * sin30 };
-  const pRightTop = { x: cx + size * cos30, y: cy - size * sin30 };
-  const pMid = { x: cx, y: cy };
-  const pLeftBot = { x: cx - size * cos30, y: cy + size * (1 - sin30) };
-  const pRightBot = { x: cx + size * cos30, y: cy + size * (1 - sin30) };
-  const pBot = { x: cx, y: cy + size * (1.15 - sin30) };
-
-  function drawMappedQuad(img, p0, p1, p2, p3, shadeAlpha) {
-    if (!img || !img.complete || !img.naturalWidth) return;
-    const steps = 8;
-    const sw = img.naturalWidth / steps, sh = img.naturalHeight / steps;
-    for (let u = 0; u < steps; u++) {
-      const u0 = u / steps, u1 = (u + 1) / steps;
-      for (let v = 0; v < steps; v++) {
-        const v0 = v / steps, v1 = (v + 1) / steps;
-        const bilerp = (uu, vv) => ({
-          x: (1 - uu) * (1 - vv) * p0.x + uu * (1 - vv) * p1.x + uu * vv * p2.x + (1 - uu) * vv * p3.x,
-          y: (1 - uu) * (1 - vv) * p0.y + uu * (1 - vv) * p1.y + uu * vv * p2.y + (1 - uu) * vv * p3.y
-        });
-        const q0 = bilerp(u0, v0), q1 = bilerp(u1, v0), q2 = bilerp(u1, v1), q3 = bilerp(u0, v1);
-        ctx.save();
-        ctx.beginPath();
-        ctx.moveTo(q0.x, q0.y); ctx.lineTo(q1.x, q1.y); ctx.lineTo(q2.x, q2.y); ctx.lineTo(q3.x, q3.y);
-        ctx.closePath(); ctx.clip();
-        const dx = q1.x - q0.x, dy = q1.y - q0.y;
-        const len = Math.hypot(dx, dy) || 1;
-        ctx.translate(q0.x, q0.y);
-        ctx.rotate(Math.atan2(dy, dx));
-        ctx.drawImage(img, u * sw, v * sh, sw, sh, -0.4, -0.4, (len / steps) * steps + 1.2, (len / steps) * steps + 1.2);
-        ctx.restore();
-      }
-    }
-    if (shadeAlpha > 0) {
-      ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y);
-      ctx.closePath();
-      ctx.fillStyle = `rgba(0, 0, 0, ${shadeAlpha})`;
-      ctx.fill();
-      ctx.restore();
-    }
+async function checkItem(item) {
+  const direct = await checkSinglePath(item.path);
+  if (direct.ok) return { exists: true, shared: false, img: direct.img };
+  if (item.sharedPath) {
+    const fallback = await checkSinglePath(item.sharedPath);
+    if (fallback.ok) return { exists: false, shared: true, img: fallback.img };
   }
-
-  drawMappedQuad(topImg, pLeftTop, pTop, pRightTop, pMid, 0);
-  drawMappedQuad(frontImg, pLeftTop, pMid, pBot, pLeftBot, 0.14);
-  drawMappedQuad(sideImg, pMid, pRightTop, pRightBot, pBot, 0.28);
+  return { exists: false, shared: false, img: null };
 }
 
-function makeFaceMat(imgEl) {
-  if (!imgEl || !imgEl.complete || !imgEl.naturalWidth) {
-    return new THREE.MeshBasicMaterial({ color: 0x30363d });
-  }
-  const c = document.createElement('canvas');
-  c.width = imgEl.naturalWidth || 64;
-  c.height = imgEl.naturalHeight || 64;
-  const ctx = c.getContext('2d');
-  ctx.imageSmoothingEnabled = false;
-  ctx.drawImage(imgEl, 0, 0, c.width, c.height);
-
-  const tex = new THREE.CanvasTexture(c);
-  tex.magFilter = THREE.NearestFilter;
-  tex.minFilter = THREE.NearestFilter;
-  if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
-  tex.needsUpdate = true;
-  return new THREE.MeshBasicMaterial({ map: tex });
-}
-
-function buildCubeMaterials(faces) {
-  const sideImg = faces['side.png'] || faces['front.png'] || faces['top.png'] || faces['bottom.png'] || faces['button.png'];
-  const topImg = faces['top.png'] || sideImg;
-  const botImg = faces['bottom.png'] || sideImg;
-  const frontImg = faces['front.png'] || faces['button.png'] || sideImg;
-  return [
-    makeFaceMat(sideImg), makeFaceMat(sideImg),
-    makeFaceMat(topImg), makeFaceMat(botImg),
-    makeFaceMat(frontImg), makeFaceMat(sideImg)
-  ];
-}
-
-const FACE_ARROW_LABELS = {
-  'top.png':    { text: '↑ Üst (top)',    cls: 'pos-top-left' },
-  'side.png':   { text: '→ Yan (side)',   cls: 'pos-top-right' },
-  'front.png':  { text: '↙ Ön (front)',   cls: 'pos-bottom-left' },
-  'bottom.png': { text: '↓ Alt (bottom)', cls: 'pos-bottom-right' },
-  'button.png': { text: '🔘 Buton',       cls: 'pos-mid-right' }
-};
-
-function renderFixedBlockArrows(requiredFaces) {
-  const stage = $('cube3dStage');
-  if (!stage) return;
-  stage.querySelectorAll('.corner-dir-arrow').forEach(el => el.remove());
-
-  const list = (requiredFaces && requiredFaces.length) ? requiredFaces : ['side.png'];
-  for (const fname of list) {
-    const meta = FACE_ARROW_LABELS[fname] || { text: `↗ ${fname}`, cls: 'pos-mid-left' };
-    const span = document.createElement('span');
-    span.className = `corner-dir-arrow ${meta.cls}`;
-    span.textContent = meta.text;
-    stage.appendChild(span);
-  }
-}
-
-let bigRenderer = null, bigScene = null, bigCamera = null, bigCube = null;
-let rotX = 0.25, rotY = -0.55, dragging = false, lastX = 0, lastY = 0;
-
-function renderStatic3dOnce() {
-  if (bigRenderer && bigScene && bigCamera) {
-    bigRenderer.render(bigScene, bigCamera);
-  }
-}
-
-function openBigModal(blockObj) {
-  $('modalTitle').textContent = `${blockObj.name} — 3D Görünüm`;
-  const reqList = blockObj.requiredFaces || ['side.png'];
-  const loadedList = Object.keys(blockObj.faces);
-  $('modalFaces').textContent = `Sabit Yönler: ${reqList.join(', ')} • Ekli: ${loadedList.length ? loadedList.join(', ') : 'yok'}`;
-  renderFixedBlockArrows(reqList);
-  $('modal3d').classList.add('open');
-
-  const canvas = $('bigCanvas3d');
-  if (!bigRenderer) {
-    bigRenderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false, preserveDrawingBuffer: true });
-    bigRenderer.setSize(210, 210, false);
-    bigScene = new THREE.Scene();
-    bigCamera = new THREE.PerspectiveCamera(42, 1, 0.1, 20);
-    bigCamera.position.set(0, 0, 2.7);
-  }
-  if (bigCube) bigScene.remove(bigCube);
-  rotX = 0.25; rotY = -0.55;
-  bigCube = new THREE.Mesh(new THREE.BoxGeometry(1.25, 1.25, 1.25), buildCubeMaterials(blockObj.faces));
-  bigCube.rotation.set(rotX, rotY, 0);
-  bigScene.add(bigCube);
-  renderStatic3dOnce();
-}
-
-function closeBigModal() {
-  $('modal3d').classList.remove('open');
-}
-
-$('closeModal3d').addEventListener('click', closeBigModal);
-$('modal3d').addEventListener('click', e => { if (e.target.id === 'modal3d') closeBigModal(); });
-
-const bigCv = $('bigCanvas3d');
-bigCv.addEventListener('pointerdown', e => { dragging = true; lastX = e.clientX; lastY = e.clientY; });
-addEventListener('pointerup', () => { dragging = false; });
-addEventListener('pointermove', e => {
-  if (!dragging || !bigCube) return;
-  rotY += (e.clientX - lastX) * 0.015;
-  rotX += (e.clientY - lastY) * 0.015;
-  lastX = e.clientX; lastY = e.clientY;
-  bigCube.rotation.set(rotX, rotY, 0);
-  renderStatic3dOnce();
-});
-
-function render3dBlockTextures() {
-  const grid = $('tex3dGrid');
-  grid.innerHTML = '';
-
-  const blockMap = new Map();
-  for (const e of entries) {
-    if (!e.exists || !e.path.includes('/textures/blocks/')) continue;
-    if (!['side.png', 'top.png', 'bottom.png', 'front.png', 'button.png'].includes(e.fileName)) continue;
-    if (!blockMap.has(e.folderName)) {
-      blockMap.set(e.folderName, { folder: e.folderName, name: TR_NAMES[e.folderName] || e.folderName, faces: {} });
-    }
-    blockMap.get(e.folderName).faces[e.fileName] = e.imgEl;
-  }
-
-  const blocks = [...blockMap.values()];
-  $('tex3dCount').textContent = `${blocks.length} blok`;
-
-  if (!blocks.length) {
-    grid.innerHTML = '<div class="sub">Henüz sitede yüklü 3D yüzey dokusu bulunamadı.</div>';
-    return;
-  }
-
-  for (const b of blocks) {
-    const card = document.createElement('div');
-    card.className = 'cube-card';
-    card.title = '3D görünümü açmak için tıkla';
-
-    const canvas = document.createElement('canvas');
-    canvas.width = 128; canvas.height = 128;
-    drawIsoCubeOnCanvas(canvas, b.faces);
-
-    const cname = document.createElement('div');
-    cname.className = 'cube-name';
-    cname.textContent = b.name;
-
-    const cfaces = document.createElement('div');
-    cfaces.className = 'cube-faces';
-    cfaces.textContent = Object.keys(b.faces).join(', ');
-
-    card.append(canvas, cname, cfaces);
-    card.addEventListener('click', () => openBigModal(buildBlock3dData(b.folder)));
-    grid.appendChild(card);
-  }
-}
-
-function openBookModalForItem(item) {
-  if (!item) return;
-  selectedBagItem = item;
-  renderEnvBag();
-
-  $('bookItemTitle').textContent = `Kitap — ${item.title}`;
-
-  const oldData = buildOldCanvasDataUrl(item);
-  $('bookOldImg').src = oldData.url;
-  $('bookOldMeta').textContent = `Kare çizim alanı: ${oldData.size}×${oldData.size} px`;
-
-  $('bookNewImg').src = item.imgEl ? item.imgEl.src : item.path;
-  $('bookNewPath').textContent = item.path;
-  $('bookStatusBadge').textContent = item.exists ? 'EKLİ' : 'EKSİK';
-  $('bookStatusBadge').className = `badge ${item.exists ? 'ok' : 'miss'}`;
-
-  $('modalBook').classList.add('open');
+function updateDoneCounterButton() {
+  const doneCount = entries.filter(e => e.exists).length;
+  if ($('doneBtnCount')) $('doneBtnCount').textContent = doneCount;
 }
 
 function isActiveIconItem(e) {
-  return e.exists && (
+  return (e.exists || e.shared) && (
     e.fileName === 'icon.png' ||
     e.path.includes('/textures/pick/') ||
     e.path.includes('/textures/sword/') ||
@@ -1254,86 +722,100 @@ function isActiveIconItem(e) {
 
 function renderEnvBag() {
   const bagGrid = $('bagGrid');
+  if (!bagGrid) return;
   bagGrid.innerHTML = '';
-
   const bagItems = entries.filter(isActiveIconItem);
-  $('bagCount').textContent = `${bagItems.length} eşya`;
-
+  if ($('bagCount')) $('bagCount').textContent = `${bagItems.length} eşya`;
   if (!bagItems.length) {
     bagGrid.innerHTML = '<div class="sub">Çantada gösterilecek ekli ikon bulunamadı.</div>';
     return;
   }
-
-  if (!selectedBagItem || !bagItems.includes(selectedBagItem)) {
-    selectedBagItem = bagItems[0];
-  }
-
+  if (!selectedBagItem || !bagItems.includes(selectedBagItem)) selectedBagItem = bagItems[0];
   for (const item of bagItems) {
     const slot = document.createElement('div');
     slot.className = 'bag-slot' + (selectedBagItem === item ? ' selected' : '');
-    slot.title = `${item.title} — Basınca Eski Canvas Kare Çizimi ile Yeni PNG görünür`;
-
     const img = document.createElement('img');
     img.src = item.imgEl.src;
     img.alt = item.title;
-
-    const shortName = TR_NAMES[item.folderName] || item.title.replace(/\s*—\s*icon\.png$/i, '');
     const lbl = document.createElement('div');
     lbl.className = 'bag-label';
-    lbl.textContent = shortName;
-
+    lbl.textContent = TR_NAMES[item.folderName] || item.title;
     slot.append(img, lbl);
-    slot.addEventListener('click', () => openBookModalForItem(item));
+    slot.addEventListener('click', () => {
+      selectedBagItem = item;
+      renderEnvBag();
+      if ($('bookItemTitle')) {
+        const oldData = buildOldCanvasDataUrl(item);
+        $('bookItemTitle').textContent = `Kitap — ${item.title}`;
+        $('bookOldImg').src = oldData.url;
+        $('bookNewImg').src = item.imgEl.src;
+        $('bookNewPath').textContent = item.shared ? `${item.path} (Ortak: ${item.sharedPath})` : item.path;
+        $('bookStatusBadge').textContent = item.exists ? 'EKLİ' : 'ORTAK';
+        $('bookStatusBadge').className = `badge ${item.exists ? 'ok' : 'shared'}`;
+        $('modalBook').classList.add('open');
+      }
+    });
     bagGrid.appendChild(slot);
   }
 }
 
-$('openBookBtn').addEventListener('click', () => {
-  const firstBag = entries.find(isActiveIconItem) || entries.find(e => e.exists);
-  openBookModalForItem(selectedBagItem || firstBag);
-});
-$('closeBookModal').addEventListener('click', () => $('modalBook').classList.remove('open'));
-$('modalBook').addEventListener('click', e => {
-  if (e.target.id === 'modalBook') $('modalBook').classList.remove('open');
-});
-
-$('activeItemsBtn').addEventListener('click', () => {
-  activeItemsOnly = !activeItemsOnly;
-  $('activeItemsBtn').classList.toggle('active-items', activeItemsOnly);
-  currentPage = 0;
-  render();
-  if (activeItemsOnly) {
-    $('envBagSection').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+function render3dBlockTextures() {
+  const grid = $('tex3dGrid');
+  if (!grid) return;
+  grid.innerHTML = '';
+  const blockMap = new Map();
+  for (const e of entries) {
+    if ((!e.exists && !e.shared) || !e.path.includes('/textures/blocks/')) continue;
+    if (!['side.png', 'top.png', 'bottom.png', 'front.png', 'button.png'].includes(e.fileName)) continue;
+    if (!blockMap.has(e.folderName)) {
+      blockMap.set(e.folderName, { folder: e.folderName, name: TR_NAMES[e.folderName] || e.folderName, faces: {} });
+    }
+    blockMap.get(e.folderName).faces[e.fileName] = e.imgEl;
   }
-});
+  const blocks = [...blockMap.values()];
+  if ($('tex3dCount')) $('tex3dCount').textContent = `${blocks.length} blok`;
+  for (const b of blocks) {
+    const card = document.createElement('div');
+    card.className = 'cube-card';
+    const canvas = document.createElement('canvas');
+    canvas.width = 96; canvas.height = 96;
+    const ctx = canvas.getContext('2d');
+    const faceImg = b.faces['side.png'] || b.faces['top.png'] || Object.values(b.faces)[0];
+    if (faceImg) ctx.drawImage(faceImg, 0, 0, 96, 96);
+    const cname = document.createElement('div');
+    cname.className = 'cube-name';
+    cname.textContent = b.name;
+    card.append(canvas, cname);
+    grid.appendChild(card);
+  }
+}
 
 function getFilteredEntries() {
-  const q = $('q').value.trim().toLowerCase();
-  const cat = $('catSelect').value;
-  const filter = $('filter').value;
-
+  const q = ($('q')?.value || '').trim().toLowerCase();
+  const cat = $('catSelect')?.value || 'ALL';
+  const filter = $('filter')?.value || 'all';
   return entries.filter(e => {
     if (activeItemsOnly && !isActiveIconItem(e)) return false;
     if (cat !== 'ALL' && e.group !== cat) return false;
     const isIcon = e.fileName === 'icon.png';
+    if (filter === 'shared' && !e.shared) return false;
     if (filter === 'icons' && !isIcon) return false;
-    if (filter === 'icons_miss' && (!isIcon || e.exists)) return false;
+    if (filter === 'icons_miss' && (!isIcon || e.exists || e.shared)) return false;
     if (filter === 'ok' && !e.exists) return false;
-    if (filter === 'miss' && e.exists) return false;
+    if (filter === 'miss' && (e.exists || e.shared)) return false;
     if (!q) return true;
-    return e.title.toLowerCase().includes(q) ||
-           e.role.toLowerCase().includes(q) ||
-           e.path.toLowerCase().includes(q) ||
-           e.group.toLowerCase().includes(q);
+    return e.title.toLowerCase().includes(q) || e.role.toLowerCase().includes(q) || e.path.toLowerCase().includes(q) || e.group.toLowerCase().includes(q);
   });
 }
 
 function render() {
   const okCount = entries.filter(e => e.exists).length;
-  const missCount = entries.length - okCount;
-  $('sTotal').textContent = entries.length;
-  $('sOk').textContent = okCount;
-  $('sMiss').textContent = missCount;
+  const sharedCount = entries.filter(e => !e.exists && e.shared).length;
+  const missCount = entries.length - okCount - sharedCount;
+  if ($('sTotal')) $('sTotal').textContent = entries.length;
+  if ($('sOk')) $('sOk').textContent = okCount;
+  if ($('sShared')) $('sShared').textContent = sharedCount;
+  if ($('sMiss')) $('sMiss').textContent = missCount;
 
   const filtered = getFilteredEntries();
   const groupOrder = [...new Set(filtered.map(e => e.group))];
@@ -1343,85 +825,42 @@ function render() {
 
   const activeGroup = groupOrder[currentPage] || '';
   const pageItems = activeGroup ? filtered.filter(e => e.group === activeGroup) : [];
-
-  $('pageInfo').textContent = `Sayfa ${currentPage + 1} / ${totalPages}${activeGroup ? ' — ' + activeGroup : ''}`;
-  $('prevPageBtn').disabled = currentPage <= 0;
-  $('nextPageBtn').disabled = currentPage >= totalPages - 1;
+  if ($('pageInfo')) $('pageInfo').textContent = `Sayfa ${currentPage + 1} / ${totalPages}${activeGroup ? ' — ' + activeGroup : ''}`;
+  if ($('prevPageBtn')) $('prevPageBtn').disabled = currentPage <= 0;
+  if ($('nextPageBtn')) $('nextPageBtn').disabled = currentPage >= totalPages - 1;
 
   const grid = $('grid');
+  if (!grid) return;
   grid.innerHTML = '';
-
   if (!pageItems.length) {
     grid.innerHTML = '<div class="sub">Bu filtrede gösterilecek öğe bulunamadı.</div>';
     return;
   }
 
-  const { ok: okInGroup, total: totalInGroup } = getGroupCounts(activeGroup);
-  const isComplete = totalInGroup > 0 && okInGroup === totalInGroup;
-
-  const banner = document.createElement('div');
-  banner.className = `group-banner ${groupThemeClass(activeGroup)}`;
-
-  const meta = document.createElement('div');
-  meta.className = 'group-meta';
-
-  const gt = document.createElement('div');
-  gt.className = 'group-title';
-  gt.textContent = `${activeGroup} (${okInGroup}/${totalInGroup})`;
-
-  const gd = document.createElement('div');
-  gd.className = 'group-desc';
-  gd.textContent = groupMetaMap[activeGroup] || '';
-  meta.append(gt, gd);
-
-  const right = document.createElement('div');
-  right.className = 'group-right';
-
-  const gc = document.createElement('span');
-  gc.className = 'group-count';
-  gc.textContent = `(${okInGroup}/${totalInGroup})`;
-  right.appendChild(gc);
-
-  if (isComplete) {
-    const done = document.createElement('span');
-    done.className = 'group-done';
-    done.textContent = 'Tamamlandı';
-    right.appendChild(done);
-  }
-
-  banner.append(meta, right);
-  grid.appendChild(banner);
-
   for (const item of pageItems) {
+    const stateCls = item.exists ? 'ok' : (item.shared ? 'shared' : 'miss');
+    const stateText = item.exists ? 'EKLİ' : (item.shared ? 'ORTAK' : 'EKSİK');
     const card = document.createElement('div');
-    card.className = `item ${item.exists ? 'ok' : 'miss'}`;
+    card.className = `item ${stateCls}`;
 
     const badge = document.createElement('span');
-    badge.className = `badge ${item.exists ? 'ok' : 'miss'}`;
-    badge.textContent = item.exists ? 'EKLİ' : 'EKSİK';
+    badge.className = `badge ${stateCls}`;
+    badge.textContent = stateText;
 
     const thumb = document.createElement('div');
     thumb.className = 'thumb';
-    if (item.exists && item.imgEl) {
-      const clone = item.imgEl.cloneNode();
-      thumb.appendChild(clone);
-    } else {
-      thumb.textContent = '✕';
-    }
+    if ((item.exists || item.shared) && item.imgEl) thumb.appendChild(item.imgEl.cloneNode());
+    else thumb.textContent = '✕';
 
     const title = document.createElement('div');
     title.className = 'title';
     title.textContent = item.title;
 
-    const role = document.createElement('div');
-    role.className = 'tr-role';
-    role.textContent = item.role;
-
     const path = document.createElement('div');
     path.className = 'path';
-    path.textContent = item.path;
+    path.textContent = item.shared ? `${item.path} (← ${item.sharedPath})` : item.path;
 
-    card.append(badge, thumb, title, role, path);
+    card.append(badge, thumb, title, path);
     grid.appendChild(card);
   }
 }
@@ -1433,17 +872,14 @@ async function scanAll() {
   renderFaceQuickResult();
 
   await Promise.all(entries.map(async item => {
-    const res = await checkPath(item.path);
-    item.exists = res.ok;
+    const res = await checkItem(item);
+    item.exists = res.exists;
+    item.shared = res.shared;
     item.imgEl = res.img;
   }));
 
-  const newlyAdded = new Set();
   for (const item of entries) {
-    if (item.exists && !previouslyAddedPaths.has(item.path)) {
-      newlyAdded.add(item.path);
-      previouslyAddedPaths.add(item.path);
-    }
+    if (item.exists) previouslyAddedPaths.add(item.path);
   }
 
   populateCategorySelect();
@@ -1453,29 +889,21 @@ async function scanAll() {
   render();
   renderEnvBag();
   if (tex3dOpen) render3dBlockTextures();
-  if ($('modalList').classList.contains('open')) renderListModal(newlyAdded);
-  if ($('modalDone').classList.contains('open')) renderDoneModal();
 }
 
 $('pathList').value = DEFAULT_TEXTURE_PATHS;
-
-$('prevPageBtn').addEventListener('click', () => {
-  if (currentPage > 0) { currentPage--; render(); }
-});
-$('nextPageBtn').addEventListener('click', () => {
-  currentPage++; render();
-});
-$('tex3dBtn').addEventListener('click', () => {
+$('prevPageBtn')?.addEventListener('click', () => { if (currentPage > 0) { currentPage--; render(); } });
+$('nextPageBtn')?.addEventListener('click', () => { currentPage++; render(); });
+$('tex3dBtn')?.addEventListener('click', () => {
   tex3dOpen = !tex3dOpen;
-  $('tex3dPanel').classList.toggle('open', tex3dOpen);
-  $('tex3dBtn').classList.toggle('active-3d', tex3dOpen);
+  $('tex3dPanel')?.classList.toggle('open', tex3dOpen);
   if (tex3dOpen) render3dBlockTextures();
 });
-
-$('q').addEventListener('input', () => { currentPage = 0; render(); });
-$('catSelect').addEventListener('change', () => { currentPage = 0; render(); });
-$('filter').addEventListener('change', () => { currentPage = 0; render(); });
-$('scanBtn').addEventListener('click', scanAll);
-$('applyBtn').addEventListener('click', scanAll);
+$('q')?.addEventListener('input', () => { currentPage = 0; render(); });
+$('catSelect')?.addEventListener('change', () => { currentPage = 0; render(); });
+$('filter')?.addEventListener('change', () => { currentPage = 0; render(); });
+$('verInput')?.addEventListener('change', scanAll);
+$('scanBtn')?.addEventListener('click', scanAll);
+$('applyBtn')?.addEventListener('click', scanAll);
 
 scanAll();
