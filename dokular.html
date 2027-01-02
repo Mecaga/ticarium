@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Eşya &amp; Blok Dokuları Durum Paneli</title>
+  <title>BlokDiyar — Eşya &amp; Blok Dokuları Durum Paneli</title>
   <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
   <style>
     :root {
@@ -15,6 +15,8 @@
       --muted: #8b949e;
       --ok: #3fb950;
       --ok-bg: rgba(63, 185, 80, 0.14);
+      --shared: #79c0ff;
+      --shared-bg: rgba(121, 192, 255, 0.15);
       --miss: #f85149;
       --miss-bg: rgba(248, 81, 73, 0.14);
       --accent: #58a6ff;
@@ -30,7 +32,21 @@
       padding-bottom: 84px;
     }
     h1 { margin: 0 0 6px; font-size: 20px; }
-    .sub { color: var(--muted); font-size: 13px; margin-bottom: 14px; }
+    .sub { color: var(--muted); font-size: 13px; margin-bottom: 12px; }
+    .plan-note {
+      background: rgba(88, 166, 255, 0.08);
+      border: 1px solid rgba(88, 166, 255, 0.32);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12px;
+      color: #c9d1d9;
+      margin-bottom: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
     .bar {
       display: flex;
       flex-wrap: wrap;
@@ -51,6 +67,7 @@
       font-size: 13px;
     }
     input { flex: 1 1 180px; }
+    .ver-input { flex: 0 0 84px; font-family: ui-monospace, monospace; }
     button { cursor: pointer; font-weight: 600; }
     button:hover:not(:disabled) { border-color: var(--accent); }
     button:disabled { opacity: 0.4; cursor: not-allowed; }
@@ -58,11 +75,6 @@
       background: rgba(88, 166, 255, 0.2);
       border-color: var(--accent);
       color: #9ecbff;
-    }
-    button.active-items {
-      background: rgba(227, 179, 65, 0.22);
-      border-color: var(--gold);
-      color: #f8dc8c;
     }
     button.list-btn {
       background: rgba(88, 166, 255, 0.14);
@@ -80,7 +92,6 @@
       color: #9be7a8;
     }
 
-    /* Sağ Alt Köşe Sabit Buton ve Açılır Seçenek Paneli */
     .corner-fab {
       position: fixed;
       right: 16px;
@@ -95,9 +106,7 @@
       font-weight: 700;
       box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
     }
-    .corner-fab:hover {
-      background: #388bfd;
-    }
+    .corner-fab:hover { background: #388bfd; }
 
     .corner-drawer {
       display: none;
@@ -114,9 +123,7 @@
       flex-direction: column;
       gap: 10px;
     }
-    .corner-drawer.open {
-      display: flex;
-    }
+    .corner-drawer.open { display: flex; }
     .drawer-head {
       display: flex;
       align-items: center;
@@ -178,12 +185,7 @@
       border-radius: 10px;
       padding: 8px 10px;
     }
-    .drawer-preview {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-    }
+    .drawer-preview { display: flex; align-items: center; gap: 10px; min-width: 0; }
     .drawer-thumb {
       width: 48px;
       height: 48px;
@@ -196,18 +198,8 @@
       overflow: hidden;
       flex-shrink: 0;
     }
-    .drawer-thumb img {
-      width: 40px;
-      height: 40px;
-      image-rendering: pixelated;
-      object-fit: contain;
-    }
-    .drawer-meta {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-      min-width: 0;
-    }
+    .drawer-thumb img { width: 40px; height: 40px; image-rendering: pixelated; object-fit: contain; }
+    .drawer-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
     .drawer-path {
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-size: 11px;
@@ -230,12 +222,7 @@
     .pager-btns { display: flex; align-items: center; gap: 8px; }
     .page-info { font-size: 13px; font-weight: 700; color: var(--accent); }
 
-    .stats {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
+    .stats { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
     .stat {
       background: var(--panel);
       border: 1px solid var(--border);
@@ -245,6 +232,7 @@
     }
     .stat b { font-size: 16px; margin-right: 4px; }
     .ok-c { color: var(--ok); }
+    .shared-c { color: var(--shared); }
     .miss-c { color: var(--miss); }
 
     .grid {
@@ -262,44 +250,20 @@
       gap: 8px;
       padding: 11px 14px;
       border-radius: 10px;
-      border: 1px solid var(--g-border, var(--border));
-      border-left: 5px solid var(--g-accent, var(--accent));
-      background: var(--g-bg, var(--panel));
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--accent);
+      background: var(--panel);
     }
-    .group-meta { display: flex; flex-direction: column; gap: 2px; }
-    .group-title { font-size: 14px; font-weight: 700; color: var(--text); }
+    .group-title { font-size: 14px; font-weight: 700; }
     .group-desc { font-size: 12px; color: var(--muted); }
-    .group-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .group-count {
       font-size: 12px;
       font-weight: 700;
-      color: var(--g-accent, var(--accent));
+      color: var(--accent);
       background: rgba(0, 0, 0, 0.3);
       padding: 3px 10px;
       border-radius: 999px;
     }
-    .group-done {
-      font-size: 11px;
-      font-weight: 700;
-      color: var(--ok);
-      background: var(--ok-bg);
-      border: 1px solid rgba(63, 185, 80, 0.4);
-      padding: 3px 9px;
-      border-radius: 999px;
-    }
-
-    .g-tools    { --g-bg: rgba(88, 166, 255, 0.13);  --g-border: rgba(88, 166, 255, 0.36);  --g-accent: #58a6ff; }
-    .g-oak      { --g-bg: rgba(63, 185, 80, 0.13);   --g-border: rgba(63, 185, 80, 0.36);   --g-accent: #3fb950; }
-    .g-birch    { --g-bg: rgba(46, 160, 140, 0.14);  --g-border: rgba(46, 160, 140, 0.38);  --g-accent: #39d353; }
-    .g-spruce   { --g-bg: rgba(20, 145, 110, 0.14);  --g-border: rgba(20, 145, 110, 0.38);  --g-accent: #2ea043; }
-    .g-ore      { --g-bg: rgba(210, 153, 34, 0.14);  --g-border: rgba(210, 153, 34, 0.38);  --g-accent: #e3b341; }
-    .g-util     { --g-bg: rgba(188, 140, 255, 0.14); --g-border: rgba(188, 140, 255, 0.36); --g-accent: #bc8cff; }
-    .g-wool     { --g-bg: rgba(247, 120, 186, 0.14); --g-border: rgba(247, 120, 186, 0.36); --g-accent: #f778ba; }
-    .g-redstone { --g-bg: rgba(248, 81, 73, 0.14);  --g-border: rgba(248, 81, 73, 0.38);  --g-accent: #ff7b72; }
-    .g-newblk   { --g-bg: rgba(57, 211, 224, 0.13);  --g-border: rgba(57, 211, 224, 0.36);  --g-accent: #39d3e0; }
-    .g-newitm   { --g-bg: rgba(255, 166, 87, 0.14);  --g-border: rgba(255, 166, 87, 0.36);  --g-accent: #ffa657; }
-    .g-armor    { --g-bg: rgba(163, 113, 247, 0.14); --g-border: rgba(163, 113, 247, 0.36); --g-accent: #a371f7; }
-    .g-other    { --g-bg: rgba(255, 123, 114, 0.13); --g-border: rgba(255, 123, 114, 0.35); --g-accent: #ff7b72; }
 
     .item {
       background: var(--card);
@@ -312,14 +276,9 @@
       text-align: center;
       gap: 6px;
     }
-    .item.ok {
-      border-color: rgba(63, 185, 80, 0.5);
-      background: linear-gradient(180deg, rgba(63, 185, 80, 0.08) 0%, var(--card) 55%);
-    }
-    .item.miss {
-      border-color: rgba(248, 81, 73, 0.55);
-      background: linear-gradient(180deg, rgba(248, 81, 73, 0.09) 0%, var(--card) 55%);
-    }
+    .item.ok { border-color: rgba(63, 185, 80, 0.5); }
+    .item.shared { border-color: rgba(121, 192, 255, 0.5); }
+    .item.miss { border-color: rgba(248, 81, 73, 0.55); }
     .thumb {
       width: 72px;
       height: 72px;
@@ -331,29 +290,12 @@
       justify-content: center;
       overflow: hidden;
     }
-    .thumb img, .thumb canvas {
-      width: 64px;
-      height: 64px;
-      image-rendering: pixelated;
-      object-fit: contain;
-    }
+    .thumb img, .thumb canvas { width: 64px; height: 64px; image-rendering: pixelated; object-fit: contain; }
     .title { font-size: 13px; font-weight: 700; word-break: break-word; }
-    .tr-role {
-      font-size: 11px;
-      font-weight: 600;
-      color: #c9d1d9;
-      background: rgba(255, 255, 255, 0.06);
-      padding: 2px 7px;
-      border-radius: 6px;
-    }
     .path { font-size: 11px; color: var(--muted); word-break: break-all; line-height: 1.3; }
-    .badge {
-      font-size: 11px;
-      font-weight: 700;
-      padding: 2px 8px;
-      border-radius: 999px;
-    }
+    .badge { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
     .badge.ok { background: var(--ok-bg); color: var(--ok); }
+    .badge.shared { background: var(--shared-bg); color: var(--shared); }
     .badge.miss { background: var(--miss-bg); color: var(--miss); }
 
     #tex3dPanel {
@@ -365,20 +307,9 @@
       margin-bottom: 14px;
     }
     #tex3dPanel.open { display: block; }
-    .tex3d-head {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
+    .tex3d-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
     .tex3d-head h2 { margin: 0; font-size: 16px; color: var(--accent); }
-    .tex3d-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
-      gap: 10px;
-    }
+    .tex3d-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 10px; }
     .cube-card {
       background: var(--card);
       border: 1px solid rgba(63, 185, 80, 0.5);
@@ -387,25 +318,10 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      text-align: center;
       gap: 6px;
       cursor: pointer;
-      transition: transform 0.12s ease, border-color 0.12s ease;
     }
-    .cube-card:hover {
-      transform: translateY(-2px);
-      border-color: var(--accent);
-    }
-    .cube-card canvas {
-      width: 96px;
-      height: 96px;
-      border-radius: 8px;
-      background: #141b24;
-      border: 1px solid var(--border);
-      image-rendering: pixelated;
-    }
-    .cube-name { font-size: 13px; font-weight: 700; }
-    .cube-faces { font-size: 11px; color: var(--muted); }
+    .cube-card canvas { width: 96px; height: 96px; border-radius: 8px; background: #141b24; image-rendering: pixelated; }
 
     .inv-bag {
       background: var(--panel);
@@ -414,25 +330,10 @@
       padding: 14px;
       margin-top: 12px;
     }
-    .inv-head {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 10px;
-    }
+    .inv-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
     .inv-head h2 { margin: 0; font-size: 16px; color: var(--gold); }
-    .book-btn {
-      background: rgba(227, 179, 65, 0.16);
-      border-color: var(--gold);
-      color: #f6d37b;
-    }
-    .bag-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
-      gap: 8px;
-    }
+    .book-btn { background: rgba(227, 179, 65, 0.16); border-color: var(--gold); color: #f6d37b; }
+    .bag-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
     .bag-slot {
       background: #11161e;
       border: 1px solid var(--border);
@@ -441,31 +342,13 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
       gap: 4px;
       cursor: pointer;
       min-height: 90px;
-      transition: transform 0.1s ease, border-color 0.1s ease;
     }
-    .bag-slot:hover, .bag-slot.selected {
-      transform: translateY(-2px);
-      border-color: var(--gold);
-      background: rgba(227, 179, 65, 0.14);
-    }
-    .bag-slot img {
-      width: 52px;
-      height: 52px;
-      image-rendering: pixelated;
-      object-fit: contain;
-    }
-    .bag-label {
-      font-size: 11px;
-      color: var(--text);
-      max-width: 100%;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
+    .bag-slot.selected { border-color: var(--gold); background: rgba(227, 179, 65, 0.14); }
+    .bag-slot img { width: 52px; height: 52px; image-rendering: pixelated; object-fit: contain; }
+    .bag-label { font-size: 11px; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
     .modal-backdrop {
       display: none;
@@ -490,284 +373,41 @@
       align-items: center;
       gap: 12px;
     }
-    .modal-box.wide {
-      max-width: 740px;
-      max-height: 88vh;
-      align-items: stretch;
-      overflow-y: auto;
-    }
-    .modal-top {
-      width: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
+    .modal-box.wide { max-width: 740px; max-height: 88vh; align-items: stretch; overflow-y: auto; }
+    .modal-top { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .modal-title { font-size: 16px; font-weight: 700; }
 
-    /* 3D Küp ve Köşelerden Bloğa Göre Sabit Yön Okları */
-    .cube-3d-stage {
-      position: relative;
-      width: 340px;
-      height: 310px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
+    .cube-3d-stage { position: relative; width: 340px; height: 310px; display: flex; align-items: center; justify-content: center; }
     #bigCanvas3d {
-      width: 210px;
-      height: 210px;
-      border-radius: 12px;
-      background: #141b24;
-      border: 1px solid var(--border);
-      image-rendering: pixelated;
-      cursor: grab;
-      touch-action: none;
+      width: 210px; height: 210px; border-radius: 12px; background: #141b24;
+      border: 1px solid var(--border); image-rendering: pixelated; cursor: grab; touch-action: none;
     }
-    #bigCanvas3d:active { cursor: grabbing; }
-    .corner-dir-arrow {
-      position: absolute;
-      font-size: 11px;
-      font-weight: 700;
-      padding: 4px 8px;
-      border-radius: 999px;
-      background: rgba(13, 17, 23, 0.94);
-      border: 1px solid var(--accent);
-      color: #c2e0ff;
-      pointer-events: none;
-      white-space: nowrap;
-    }
-    .corner-dir-arrow.pos-top-left     { top: 8px; left: 8px; }
-    .corner-dir-arrow.pos-top-right    { top: 8px; right: 8px; border-color: var(--gold); color: #f8dc8c; }
-    .corner-dir-arrow.pos-bottom-left  { bottom: 8px; left: 8px; border-color: var(--ok); color: #9be7a8; }
-    .corner-dir-arrow.pos-bottom-right { bottom: 8px; right: 8px; border-color: #bc8cff; color: #dcc2ff; }
-    .corner-dir-arrow.pos-mid-left     { top: 50%; left: 4px; transform: translateY(-50%); }
-    .corner-dir-arrow.pos-mid-right    { top: 50%; right: 4px; transform: translateY(-50%); }
-
-    .list-nav {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 8px 10px;
-    }
-    .list-nav-title {
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--accent);
-      text-align: center;
-      flex: 1 1 180px;
-    }
-    .list-cat-block {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
-      margin-bottom: 10px;
-    }
-    .list-cat-head {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      margin-bottom: 8px;
-      padding-bottom: 6px;
-      border-bottom: 1px solid var(--border);
-    }
-    .list-cat-title { font-size: 13px; font-weight: 700; color: var(--accent); }
-    .list-paths {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
-    .list-path-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      font-size: 11px;
-      background: #11161e;
-      border: 1px solid rgba(255, 255, 255, 0.05);
-      border-radius: 6px;
-      padding: 6px 8px;
-      max-height: 80px;
-      overflow: hidden;
-      opacity: 1;
-      transform: translateX(0);
-      transition: opacity 0.85s ease, transform 0.85s ease, max-height 0.85s ease, padding 0.85s ease, margin 0.85s ease, border-width 0.85s ease;
-    }
-    .list-path-row.fading-out {
-      opacity: 0;
-      transform: translateX(18px);
-      max-height: 0;
-      padding-top: 0;
-      padding-bottom: 0;
-      margin-top: 0;
-      margin-bottom: 0;
-      border-width: 0;
-      pointer-events: none;
-    }
-    .list-path-code {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      color: var(--text);
-      word-break: break-all;
-    }
-    .list-path-name {
-      color: var(--muted);
-      margin-left: 6px;
-    }
-
-    .done-item-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      background: #11161e;
-      border: 1px solid rgba(63, 185, 80, 0.28);
-      border-radius: 8px;
-      padding: 7px 10px;
-      font-size: 12px;
-    }
-    .done-item-left {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      min-width: 0;
-    }
-    .done-item-thumb {
-      width: 34px;
-      height: 34px;
-      border-radius: 6px;
-      background: #0b0e14;
-      border: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      overflow: hidden;
-    }
-    .done-item-thumb img {
-      width: 28px;
-      height: 28px;
-      image-rendering: pixelated;
-      object-fit: contain;
-    }
-    .done-item-meta {
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
-    }
-    .done-item-title {
-      font-weight: 700;
-      color: var(--text);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .done-item-path {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 11px;
-      color: var(--muted);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .book-compare {
-      width: 100%;
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
+    .book-compare { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .book-pane {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 8px;
-      text-align: center;
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center;
     }
-    .book-pane-title { font-size: 12px; font-weight: 700; color: var(--muted); }
     .book-preview-box {
-      position: relative;
-      width: 128px;
-      height: 128px;
-      aspect-ratio: 1 / 1;
-      border-radius: 8px;
-      background: #0b0f17;
-      border: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      overflow: hidden;
-      padding: 8px;
+      width: 128px; height: 128px; border-radius: 8px; background: #0b0f17;
+      border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; padding: 8px;
     }
-    .book-preview-box::before,
-    .book-preview-box::after {
-      content: "";
-      position: absolute;
-      width: 10px;
-      height: 10px;
-      border-color: rgba(230, 237, 243, 0.72);
-      pointer-events: none;
-    }
-    .book-preview-box::before {
-      top: 5px;
-      left: 5px;
-      border-top: 2px solid;
-      border-left: 2px solid;
-    }
-    .book-preview-box::after {
-      bottom: 5px;
-      right: 5px;
-      border-bottom: 2px solid;
-      border-right: 2px solid;
-    }
-    .book-preview-box img {
-      width: 100%;
-      height: 100%;
-      aspect-ratio: 1 / 1;
-      image-rendering: pixelated;
-      image-rendering: crisp-edges;
-      object-fit: contain;
-      display: block;
-    }
-    .book-sub {
-      font-size: 10px;
-      color: var(--muted);
-      word-break: break-all;
-      line-height: 1.25;
-    }
+    .book-preview-box img { width: 100%; height: 100%; image-rendering: pixelated; object-fit: contain; }
 
-    details {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
-      margin-bottom: 12px;
-    }
+    details { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; }
     summary { cursor: pointer; font-weight: 600; font-size: 13px; }
-    textarea {
-      width: 100%;
-      min-height: 170px;
-      margin-top: 8px;
-      font-family: monospace;
-      font-size: 12px;
-    }
+    textarea { width: 100%; min-height: 140px; margin-top: 8px; font-family: monospace; font-size: 12px; }
   </style>
 </head>
 <body>
-  <h1>Eşya &amp; Blok Dokuları Durum Paneli</h1>
-  <div class="sub">Sağ alt köşedeki butondan <b>side / button / front / top</b> yönlerini seçip resim ekleyebilir ve <b>3D Göster</b> ile küpü yön oklarıyla inceleyebilirsin.</div>
+  <h1>BlokDiyar — Eşya &amp; Blok Dokuları Durum Paneli</h1>
+  <div class="sub">Yeni plana göre güncellendi: ortak doku eşlemeleri (<code>oak_planks</code>, <code>birch_planks</code>, <code>spruce_planks</code>, <code>stone</code>), <code>TYPES YOK</code> kontrolü ve önbellek kırma (<code>?v=</code>).</div>
+
+  <div class="plan-note">
+    <div>
+      <b>TYPES YOK (20):</b> KATMAN_KAYASI, SU, LAV, AMBER, YATAK_SONU, KAR_1..3, BUGDAY_0..3, ALTIN_MIGFER/ZIRH/PANTOLON/BOT, KOFTE_PATATES, CANTA_BOGCA, SEKER, DEFTER
+    </div>
+    <button id="copyDiagBtn" type="button">Teşhis Komutunu Kopyala</button>
+  </div>
 
   <div class="bar">
     <input id="q" type="search" placeholder="Türkçe ad, kategori veya dosya yolu ara..." />
@@ -778,17 +418,18 @@
     <button id="doneListBtn" class="done-btn" type="button">✅ Yaptıklarımız (<span id="doneBtnCount">0</span>)</button>
     <select id="filter" title="Durum Filtresi">
       <option value="all">Tümü</option>
+      <option value="shared">Ortak PNG (Çit / Basamak / Merdiven)</option>
       <option value="icons">Sadece icon.png (Envanter)</option>
       <option value="icons_miss">Eksik icon.png</option>
       <option value="ok">Sadece Sitede Olanlar (EKLİ)</option>
       <option value="miss">Sadece Eksik Olanlar (EKSİK)</option>
     </select>
-    <button id="activeItemsBtn" type="button">Oyunda Aktif İkonlar (Eşyalar)</button>
+    <input id="verInput" class="ver-input" type="text" value="162" title="Önbellek Sürümü (?v=)" />
+    <button id="activeItemsBtn" type="button">Oyunda Aktif İkonlar</button>
     <button id="tex3dBtn" class="active-3d" type="button">Ekli Blok 3D Textures</button>
     <button id="scanBtn" type="button">Yeniden Tara</button>
   </div>
 
-  <!-- Sağ Alt Köşe Sabit Buton ve Açılır Yön / Doku / 3D Paneli -->
   <button id="cornerFaceBtn" class="corner-fab" type="button">🧭 side / button / front / top</button>
 
   <aside id="cornerFaceDrawer" class="corner-drawer" aria-label="Yön Tarafları ve Doku Paneli">
@@ -796,24 +437,18 @@
       <span>Yön Tarafları Paneli</span>
       <button id="closeCornerDrawer" type="button" style="padding:4px 9px;font-size:11px;">✕</button>
     </div>
-
     <select id="faceBlockSelect" title="Blok Seç"></select>
-
     <div id="facePills" class="face-pills">
       <button type="button" class="face-pill active" data-face="side">→ side<br/>Yan</button>
       <button type="button" class="face-pill" data-face="button">🔘 button<br/>Buton</button>
       <button type="button" class="face-pill" data-face="front">↙ front<br/>Ön</button>
       <button type="button" class="face-pill" data-face="top">↑ top<br/>Üst</button>
     </div>
-
     <div class="drawer-actions">
-      <label class="upload-label" for="customTexFile">
-        📁 Resim / Texture Ekle
-      </label>
+      <label class="upload-label" for="customTexFile">📁 Resim / Texture Ekle</label>
       <input id="customTexFile" type="file" accept="image/png,image/*" style="display:none;" />
       <button id="showSelected3dBtn" class="show3d-btn" type="button">🧊 3D Görünüm</button>
     </div>
-
     <div id="faceResultStrip" class="drawer-result"></div>
   </aside>
 
@@ -830,7 +465,7 @@
       <h2>Ekli Blok 3D Textures Alanı</h2>
       <span id="tex3dCount" class="group-count">0 blok</span>
     </div>
-    <div class="sub" style="margin-bottom:10px;">Sitede var olan veya eklediğin blok dokularının küp halleri. 3D görünümü açmak için herhangi bir küpe bas.</div>
+    <div class="sub" style="margin-bottom:10px;">Sitede var olan, ortak PNG kullanan veya eklediğin blok dokularının küp halleri.</div>
     <div id="tex3dGrid" class="tex3d-grid"></div>
   </section>
 
@@ -845,7 +480,6 @@
         <span id="listPageInfo" class="list-nav-title">Sayfa 1 / 1</span>
         <button id="listNextBtn" type="button">Sağ (Sonraki) »</button>
       </div>
-      <div class="sub" style="margin:0;">Siteye eklenen (`EKLİ`) dosyalar listeden yavaşça silinir. Eklediklerini görmek için <b>Yaptıklarımız</b> butonuna bas.</div>
       <div id="listModalBody"></div>
     </div>
   </div>
@@ -856,7 +490,7 @@
         <span class="modal-title">Yaptıklarımız — Siteye Eklenen Eşya ve Bloklar</span>
         <button id="closeDoneModal" type="button">Kapat</button>
       </div>
-      <div id="doneModalBody" class="list-paths"></div>
+      <div id="doneModalBody"></div>
     </div>
   </div>
 
@@ -882,17 +516,13 @@
       <div class="book-compare">
         <div class="book-pane">
           <span class="book-pane-title">Eski Hali (Canvas Kare)</span>
-          <div class="book-preview-box">
-            <img id="bookOldImg" alt="Eski Canvas hali" />
-          </div>
-          <div id="bookOldMeta" class="book-sub">Kare çizim alanı: 64×64 px</div>
+          <div class="book-preview-box"><img id="bookOldImg" alt="Eski Canvas hali" /></div>
+          <div id="bookOldMeta" class="path">Kare çizim alanı: 64×64 px</div>
         </div>
         <div class="book-pane">
           <span class="book-pane-title">Yeni Hali (Siteye Eklenen PNG)</span>
-          <div class="book-preview-box">
-            <img id="bookNewImg" alt="Yeni hal" />
-          </div>
-          <div id="bookNewPath" class="book-sub">-</div>
+          <div class="book-preview-box"><img id="bookNewImg" alt="Yeni hal" /></div>
+          <div id="bookNewPath" class="path">-</div>
           <span id="bookStatusBadge" class="badge ok">EKLİ</span>
         </div>
       </div>
@@ -910,7 +540,8 @@
   <div class="stats">
     <div class="stat"><b id="sTotal">0</b>Toplam Yol</div>
     <div class="stat"><b id="sOk" class="ok-c">0</b>Sitede Var (EKLİ)</div>
-    <div class="stat"><b id="sMiss" class="miss-c">0</b>Eksik / Bulunamadı (EKSİK)</div>
+    <div class="stat"><b id="sShared" class="shared-c">0</b>Ortak PNG</div>
+    <div class="stat"><b id="sMiss" class="miss-c">0</b>Eksik (EKSİK)</div>
   </div>
 
   <div id="grid" class="grid"></div>
@@ -920,10 +551,28 @@
       <h2>Env Çanta (Ekli İkonlar) — <span id="bagCount">0</span></h2>
       <button id="openBookBtn" class="book-btn" type="button">📖 Kitap (Canvas vs Yeni PNG)</button>
     </div>
-    <div class="sub" style="margin-bottom:10px;">Eşyanın üstüne bastığında solda <b>Sitenin Eski Canvas Kare Çizimi</b>, sağda <b>Siteye Eklenen Yeni PNG</b> görünür.</div>
     <div id="bagGrid" class="bag-grid"></div>
   </section>
 
+  <script>
+    window.BLOKDIYAR_SHARED_MAP = {
+      CIT_MESE: 'oak_planks', KAPI_CIT_MESE: 'oak_planks', TUZAK_MESE: 'oak_planks', KOSELI_MESE: 'oak_planks', BASAMAK_MESE: 'oak_planks',
+      CIT_HUS: 'birch_planks', KAPI_CIT_HUS: 'birch_planks', TUZAK_HUS: 'birch_planks', KOSELI_HUS: 'birch_planks', BASAMAK_HUS: 'birch_planks',
+      CIT_SPRUCE: 'spruce_planks', KAPI_CIT_SPRUCE: 'spruce_planks', TUZAK_SPRUCE: 'spruce_planks', KOSELI_SPRUCE: 'spruce_planks', SPRUCE_BASAMAK: 'spruce_planks',
+      KOSELI_TAS: 'stone', BASAMAK_TAS: 'stone'
+    };
+    window.BLOKDIYAR_PANEL_CONFIG = {
+      storagePrefix: 'blokdiyar_dokular_v162_',
+      getVersionQuery: () => {
+        const v = (document.getElementById('verInput')?.value || '').trim();
+        return v ? `?v=${encodeURIComponent(v)}` : '';
+      }
+    };
+    document.getElementById('copyDiagBtn')?.addEventListener('click', async () => {
+      const cmd = `Promise.all([import('/ticarium/js/game/recipes.js'), import('/ticarium/js/world/world.js'), import('/ticarium/js/world/idtable.js')]).then(([r, w, i]) => { const out = new Set(r.RECIPES.map(x => x.out[0])); console.log('PERF', JSON.stringify(window.__perf?.())); console.log('TARIFSIZ', Object.keys(w.TYPES).filter(id => !out.has(+id)).map(id => w.TYPES[id].name).join(', ')); console.log('TYPES YOK', Object.keys(i.N).filter(k => !w.TYPES[i.N[k]]).join(', ')); });`;
+      try { await navigator.clipboard.writeText(cmd); } catch (e) {}
+    });
+  </script>
   <script src="dokular.js"></script>
 </body>
 </html>
