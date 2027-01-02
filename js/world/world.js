@@ -586,18 +586,24 @@ function pushPngQ(s, pts, brs, uvs, flipInd) {
   s.n += 4;
 }
 
-const BOX_UV = [[0, 0], [1, 0], [1, 1], [0, 1]];
+// 1'den yüksek parçalar (çit direği) resme sığacak şekilde kaydırılır
+const vr = (a, b) => (b > 1 ? [Math.max(0, 1 - (b - a)), 1] : [a, b]);
 function boxPng(sinkFor, name, b, x, y, z) {
   if (!pngMat(name, 'side')) return false;
   const topN = pngMat(name, 'top') ? 'top' : 'side', botN = pngMat(name, 'bottom') ? 'bottom' : 'side';
-  const X0 = x + b[0], Y0 = y + b[1], Z0 = z + b[2], X1 = x + b[3], Y1 = y + b[4], Z1 = z + b[5];
-  const q = (f, p, sh) => pushPngQ(sinkFor(name + '/' + f), p, [sh, sh, sh, sh], BOX_UV, false);
-  q(topN, [[X0, Y1, Z0], [X1, Y1, Z0], [X1, Y1, Z1], [X0, Y1, Z1]], 1);
-  if (!opaque(get(x, y - 1, z))) q(botN, [[X0, Y0, Z0], [X1, Y0, Z0], [X1, Y0, Z1], [X0, Y0, Z1]], 0.55);
-  q('side', [[X0, Y0, Z0], [X1, Y0, Z0], [X1, Y1, Z0], [X0, Y1, Z0]], 0.68);
-  q('side', [[X0, Y0, Z1], [X1, Y0, Z1], [X1, Y1, Z1], [X0, Y1, Z1]], 0.68);
-  q('side', [[X0, Y0, Z0], [X0, Y0, Z1], [X0, Y1, Z1], [X0, Y1, Z0]], 0.82);
-  q('side', [[X1, Y0, Z0], [X1, Y0, Z1], [X1, Y1, Z1], [X1, Y1, Z0]], 0.82);
+  const [x0, y0, z0, x1, y1, z1] = b;
+  const X0 = x + x0, Y0 = y + y0, Z0 = z + z0, X1 = x + x1, Y1 = y + y1, Z1 = z + z1;
+  const [v0, v1] = vr(y0, y1);
+  const q = (f, p, sh, u) => pushPngQ(sinkFor(name + '/' + f), p, [sh, sh, sh, sh], u, false);
+  const flat = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
+  const ux = [[x0, v0], [x1, v0], [x1, v1], [x0, v1]];
+  const uz = [[z0, v0], [z1, v0], [z1, v1], [z0, v1]];
+  q(topN, [[X0, Y1, Z0], [X1, Y1, Z0], [X1, Y1, Z1], [X0, Y1, Z1]], 1, flat);
+  if (!opaque(get(x, y - 1, z))) q(botN, [[X0, Y0, Z0], [X1, Y0, Z0], [X1, Y0, Z1], [X0, Y0, Z1]], 0.55, flat);
+  q('side', [[X0, Y0, Z0], [X1, Y0, Z0], [X1, Y1, Z0], [X0, Y1, Z0]], 0.68, ux);
+  q('side', [[X0, Y0, Z1], [X1, Y0, Z1], [X1, Y1, Z1], [X0, Y1, Z1]], 0.68, ux);
+  q('side', [[X0, Y0, Z0], [X0, Y0, Z1], [X0, Y1, Z1], [X0, Y1, Z0]], 0.82, uz);
+  q('side', [[X1, Y0, Z0], [X1, Y0, Z1], [X1, Y1, Z1], [X1, Y1, Z0]], 0.82, uz);
   return true;
 }
 
