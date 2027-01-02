@@ -14,6 +14,11 @@ export function onBlockLoad(fn) { listeners.push(fn); }
 
 // Oyun blok numarası -> PNG klasör adı
 export const PNG_NAME = {
+  // Arazi & doğal bloklar
+  ...(N.TOPRAK !== undefined ? { [N.TOPRAK]: 'dirt' } : {}),
+  ...(N.CIMEN !== undefined ? { [N.CIMEN]: 'grass' } : {}),
+  ...(N.TAS !== undefined ? { [N.TAS]: 'stone' } : {}),
+
   [N.ODUN]: 'oak_log', [N.YAPRAK]: 'oak_leaves', [N.TAHTA]: 'oak_planks',
   [N.HUS_ODUN]: 'birch_log', [N.HUS_YAPRAK]: 'birch_leaves',
   [N.KATMAN_KAYASI]: 'bedrock',
@@ -51,6 +56,9 @@ export const PNG_NAME = {
 
 // Blok adı -> dosyası olabilecek yüzler (ön yükleme için)
 export const BLOCK_FACES = {
+  dirt: ['side'],
+  grass: ['top', 'bottom', 'side'],
+  stone: ['side'],
   oak_log: ['top', 'side'], oak_planks: ['side'], oak_slab: ['side'], oak_leaves: ['side'],
   birch_log: ['top', 'side'], birch_planks: ['side'], birch_slab: ['side'], birch_leaves: ['side'],
   bedrock: ['side'],
@@ -102,11 +110,14 @@ function load(key, path) {
   if (!loading.has(key)) {
     loading.add(key);
     const img = new Image();
+    img.crossOrigin = 'anonymous';
     img.onload = () => {
       loading.delete(key);
       const tex = new THREE.Texture(img);
       tex.magFilter = THREE.NearestFilter;
-      tex.minFilter = THREE.LinearFilter;
+      tex.minFilter = THREE.NearestFilter;
+      tex.generateMipmaps = false;
+      if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
       tex.needsUpdate = true;
       cache.set(key, tex);
       listeners.forEach(f => f(key));
@@ -161,7 +172,11 @@ export const ICON_ITEM = {
   [N.KAGIT]: 'paper', [N.SEKER_KAMISI]: 'sugar_cane', [N.SAAT]: 'clock', [N.PUSULA]: 'compass',
   [N.HARITA]: 'map', [N.KALKAN]: 'shield', [N.XP_SISESI]: 'xp_bottle', [N.KAYIK]: 'boat',
   [N.VAGON]: 'minecart', [N.OLTA]: 'fishing_rod', [N.YAY]: 'bow', [N.OK]: 'arrow',
-  [N.MAKAS]: 'shears', [N.KOVA]: 'bucket', [N.CAKMAK_TASI]: 'flint', [N.KAR_TOPU]: 'snowball'
+  [N.MAKAS]: 'shears', [N.KOVA]: 'bucket', [N.CAKMAK_TASI]: 'flint', [N.KAR_TOPU]: 'snowball',
+  ...(N.KIZILTAS !== undefined ? { [N.KIZILTAS]: 'redstone' } : {}),
+  ...(N.DEMIR_HOT !== undefined ? { [N.DEMIR_HOT]: 'iron_hot' } : {}),
+  ...(N.ALTIN_HOT !== undefined ? { [N.ALTIN_HOT]: 'gold_hot' } : {}),
+  ...(N.TUGLA_ITEM !== undefined ? { [N.TUGLA_ITEM]: 'brick_item' } : {})
 };
 
 // Tanı: hangi PNG yüklü, hangisi eksik, hangisi hâlâ yükleniyor
