@@ -369,7 +369,6 @@ js/world/textures/armor/gold_leggings.png
 js/world/textures/armor/gold_boots.png`;
 
 const $ = id => document.getElementById(id);
-const STORAGE_KEY = (window.BLOKDIYAR_PANEL_CONFIG?.storagePrefix || 'blokdiyar_dokular_') + 'custom_imgs_v1';
 let entries = [];
 let groupMetaMap = {};
 let tex3dOpen = true;
@@ -380,30 +379,6 @@ let selectedBagItem = null;
 let selectedFace = 'side';
 const customUploadedImgs = new Map();
 const previouslyAddedPaths = new Set();
-
-function persistCustomUploads() {
-  try {
-    const obj = {};
-    for (const [k, img] of customUploadedImgs.entries()) {
-      if (img && img.src && img.src.startsWith('data:')) obj[k] = img.src;
-    }
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(obj));
-  } catch (e) {}
-}
-
-function restoreCustomUploads() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return;
-    const obj = JSON.parse(raw);
-    for (const [path, dataUrl] of Object.entries(obj)) {
-      if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:')) continue;
-      const img = new Image();
-      img.src = dataUrl;
-      customUploadedImgs.set(path, img);
-    }
-  } catch (e) {}
-}
 
 const TR_NAMES = {
   pick: 'Kazma', sword: 'Kılıç', shovel: 'Kürek', axe: 'Balta', hoe: 'Çapa',
@@ -1017,7 +992,6 @@ $('customTexFile').addEventListener('change', e => {
     const img = new Image();
     img.onload = () => {
       customUploadedImgs.set(info.path, img);
-      persistCustomUploads();
       const matched = entries.find(item => item.path === info.path);
       if (matched) {
         matched.exists = true;
@@ -1049,10 +1023,9 @@ function checkPath(path) {
       return;
     }
     const img = new Image();
-    const ver = window.BLOKDIYAR_PANEL_CONFIG?.getVersionQuery?.() || ('?v=' + Date.now());
     img.onload = () => resolve({ ok: img.naturalWidth > 0, img });
     img.onerror = () => resolve({ ok: false, img: null });
-    img.src = path + ver;
+    img.src = path + '?v=' + Date.now();
   });
 }
 
@@ -1527,5 +1500,4 @@ $('filter').addEventListener('change', () => { currentPage = 0; render(); });
 $('scanBtn').addEventListener('click', scanAll);
 $('applyBtn').addEventListener('click', scanAll);
 
-restoreCustomUploads();
 scanAll();
